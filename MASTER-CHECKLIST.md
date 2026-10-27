@@ -1,0 +1,77 @@
+# IRONCLAD Master Development Checklist
+
+Use `[x]` only for verified working functionality. The codebase must be audited before marking tasks complete.
+
+## Phase 1 — Login, Authentication, Sessions (FIRST)
+- [ ] Audit and preserve existing auth provider, accounts and route guards
+- [ ] Implement Login → Authentication → Server Selection → Character Selection → Enter Game
+- [ ] Persist valid authenticated sessions across refresh/browser reopening
+- [ ] Remember last valid server, character, and game destination
+- [ ] Restore returning players directly to their game when the authenticated session and selections remain valid
+- [ ] Show server selection when no valid server is selected
+- [ ] Show character selection when no valid character is selected
+- [ ] Allow Switch Server, Switch Character and manual Logout without unnecessary reauthentication
+- [ ] Never force Garage as an entry page; it is an in-game destination
+- [ ] Show inactivity warning at minute 18 with Stay Logged In control
+- [ ] End inactive sessions at 20 minutes and require fresh authentication
+- [ ] Count meaningful click/touch/keyboard/game actions, not passive polling, animations or mouse movement
+- [ ] Enforce expiry on the server; handle multiple tabs, mobile suspend/resume and expired-session API requests
+- [ ] Validate server and character ownership on every protected request
+- [ ] Safely persist completed actions and define active-match disconnect/forfeit handling
+- [ ] Test login, refresh, browser reopen, timeout, logout, switching, mobile, multiple tabs and saved progress
+
+## Phase 2 — Garage, Character, Inventory
+- [ ] Audit existing Garage and finish approved layout
+- [ ] Character stats left; level, HP, MP, XP, currencies and resources right
+- [ ] Finish item comparison, inventory actions, persistence and mobile usability
+- [ ] Keep 3 seasonal character slots separate from 3 Eternal slots
+
+## Phase 3 — Items and Equipment
+- [ ] Rarity Common/Uncommon/Rare/Legendary/Mythic and slot-specific generation
+- [ ] Maximum 5 natural affixes; optional sixth only via approved Tempering
+- [ ] Maximum 5 Greater Affixes; none on Common; correct tier thresholds and displays
+- [ ] Preserve approved Voidreign equipment-card layout, art and content-fit dimensions
+- [ ] Equipment origin Crafted/Found, sockets, durability, set display and unique abilities
+- [ ] Complete BP rules with regression tests for approved examples
+
+## Phase 4 — Workshop and Gems
+- [ ] Enhancement +0 to +12, costs, odds and database persistence
+- [ ] Endowment +0 to +12, +4% stat scaling per success, failure -1
+- [ ] Enchanting one eligible affix and Tempering sixth affix
+- [ ] Transmutation up to 5 successes, +10% per success, locking failure rules
+- [ ] Repair, salvage, crafting and material/currency costs
+- [ ] Red Core offense, Blue Matrix defense, Green Circuit utility gems, 10 ranks and sockets
+
+## Phase 5 — Progression and PvE
+- [ ] Finalize attributes, resistances, statuses, damage calculation and skill interactions
+- [ ] Level 140, XP, rebirth cap 100 and approved rebirth rewards
+- [ ] Finish enemy AI, missions, elites, bosses, drops and anti-duplication checks
+
+## Phase 6 — PvP
+- [ ] Authoritative competitive combat, damage, match results and rewards
+- [ ] Matchmaking, ranked/unranked, stats, tournaments, disconnect rules and rankings
+- [ ] Validate all combat outcomes server-side
+
+## Phase 7 — Economy, Banking, Guilds
+- [ ] Secure crafting, transactions, shared bank, marketplace and trade
+- [ ] Guilds, membership, leadership, ranking and guild-vs-guild
+- [ ] Validate ownership, prices and all atomic economy transactions
+
+## Phase 8 — Worlds and Competition
+- [ ] Server groups Ruby and Sapphire, initially 3 servers in each
+- [ ] Seasonal rounds with archived individual/guild rankings and resets
+- [ ] Persistent Eternal server, characters, economy and guild rankings
+- [ ] Server vs Server and top-25 Global Championship qualification
+- [ ] Isolate Eternal data from seasonal reset operations
+
+## Phase 9 — Safety, Admin, Testing, Release
+- [ ] Authorization, session security, logs, backups and restoration testing
+- [ ] Admin tools, moderation, reliability and concurrency testing
+- [ ] Mobile/desktop performance, tutorials, accessibility and polish
+- [ ] Comprehensive automated regression tests and final beta validation
+
+## Future — Not started until 2D game complete
+- [ ] Hybrid text RPG client
+- [ ] 3D MMORPG client
+
+Do not guess unresolved balance values; keep approved mechanics unchanged unless specifically instructed.
