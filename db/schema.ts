@@ -89,3 +89,9 @@ export const rewardClaims = sqliteTable('reward_claims', {
   credits: integer('credits').notNull(),
   createdAt: text('created_at').notNull(),
 });
+
+export const playerPlayContext = sqliteTable('player_play_context', {
+ userId: text('user_id').notNull(), serverId: text('server_id').notNull(),
+ pilot: integer('pilot').notNull(), destination: text('destination').notNull(),
+ updatedAt: text('updated_at').notNull(),
+}, table => [primaryKey({columns:[table.userId,table.serverId]})]);

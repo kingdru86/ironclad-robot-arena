@@ -4,14 +4,14 @@ Use `[x]` only for verified working functionality. The codebase must be audited 
 
 ## Phase 1 — Login, Authentication, Sessions (FIRST)
 - [x] Audit and preserve existing auth provider, accounts and route guards — see AUTH-AUDIT.md (October 27, 2026)
-- [ ] Implement Login → Authentication → Server Selection → Character Selection → Enter Game
+- [ ] Implement Login → Authentication → Server Selection → Character Selection → Enter Game — selection/entry implemented; real provider round-trip verification pending
 - [ ] Persist valid authenticated sessions across refresh/browser reopening
-- [ ] Remember last valid server, character, and game destination
-- [ ] Restore returning players directly to their game when the authenticated session and selections remain valid
-- [ ] Show server selection when no valid server is selected
-- [ ] Show character selection when no valid character is selected
+- [x] Remember last valid server, character, and game destination
+- [x] Restore returning players directly to their game when the authenticated session and selections remain valid
+- [x] Show server selection when no valid server is selected
+- [x] Show character selection when no valid character is selected
 - [ ] Allow Switch Server, Switch Character and manual Logout without unnecessary reauthentication
-- [ ] Never force Garage as an entry page; it is an in-game destination
+- [x] Never force Garage as an entry page; it is an in-game destination
 - [ ] Show inactivity warning at minute 18 with Stay Logged In control
 - [ ] End inactive sessions at 20 minutes and require fresh authentication
 - [ ] Count meaningful click/touch/keyboard/game actions, not passive polling, animations or mouse movement

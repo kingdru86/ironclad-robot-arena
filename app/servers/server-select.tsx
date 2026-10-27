@@ -16,7 +16,7 @@ export default function ServerSelect({ currentServerId, rosters, servers }: { cu
       const response = await fetch('/api/server', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ serverId: selected }) });
       const result = await response.json() as { error?: string };
       if (!response.ok) throw new Error(result.error || 'Server selection failed.');
-      window.location.assign('/newspaper');
+      window.location.assign('/characters');
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'Try again.'); setSaving(false); }
   }
   return <div className="server-selector"><div className="server-grid">{servers.map(server => {

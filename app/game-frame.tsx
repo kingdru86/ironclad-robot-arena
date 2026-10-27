@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { gameDestinations } from '../lib/game-destinations';
 
-export default function GameFrame({ view, title }: { view: string; title: string }) {
+export default function GameFrame({ view, title, pilot, serverId }: { view: string; title: string; pilot:number; serverId:string }) {
   const frame = useRef<HTMLIFrameElement>(null);
   // Keep the live game/save session mounted during district navigation.
   const initialView = useRef(view);
@@ -22,5 +22,5 @@ export default function GameFrame({ view, title }: { view: string; title: string
     window.addEventListener('popstate', back);
     return () => { window.removeEventListener('message', receive); window.removeEventListener('popstate', back); };
   }, []);
-  return <iframe ref={frame} title={title} src={`/game/index.html?view=${encodeURIComponent(initialView.current)}`} className="garage-frame" />;
+  return <iframe ref={frame} title={title} src={`/game/index.html?view=${encodeURIComponent(initialView.current)}&pilot=${pilot}&server=${encodeURIComponent(serverId)}`} className="garage-frame" />;
 }

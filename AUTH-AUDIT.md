@@ -12,7 +12,7 @@
 Selecting a server checked isOpen only, while already-selected saves/pages/history accepted any active server, even offline/maintenance. Added getPlayableServer: active registry entry, isOpen and status online are all required. Invalid stored status now fails closed. Game/Newspaper redirect to server selection; saves, equipment, history and friendly-room operations reject unavailable worlds. The selector cannot preselect or enter an unavailable current server. Existing saves are retained; reopening restores access. Registry/roster viewing and administration remain available for recovery.
 
 ## Remaining Phase 1 work (not claimed complete)
-1. Dedicated character selection and persisted active character/destination. Current server is saved but pilot selection remains in the running game; login returns through the server/newspaper path.
+1. Real provider login/logout and browser-reopen verification remains pending. Application character selection and return context are now implemented (see below).
 2. Application sessions with server-enforced 20-minute idle expiry and an 18-minute warning. Sites owns its authentication cookies; no evidence of its exact browser-reopen lifetime is available from this source.
 3. Explicit meaningful activity across iframe/game and multiple tabs. PresenceHeartbeat sends a passive 45-second visibility ping; it must never renew an inactivity session.
 4. Reauthentication after expiry, logout invalidation, tab synchronization, mobile resume and pending-save/match-disconnect behavior.
@@ -22,5 +22,12 @@ Selecting a server checked isOpen only, while already-selected saves/pages/histo
 ## Verification scope
 Automated account, database, admin, match-history and friendly-multiplayer regressions exercise existing guards, ownership, persistence and unavailable-server admission. Newly added cases close an already selected world, reject load/crafting without altering payload/revision, then reopen it. These tests emulate trusted identity headers; they do not prove production edge-header isolation or real provider login/browser-reopen behavior. Those end-to-end checks remain required.
 
+## Character selection and return context — October 27, 2026
+- Added /characters, /play, and an account/server-scoped player_play_context migration. Selection leads to Newspaper; valid returning players resume the saved destination and robot. Missing/invalid selections return to the appropriate selector.
+- Entry cards use saved roster summaries. A server without a save exposes the three established starter slots; selection itself does not regenerate equipment.
+- Context writes require trusted identity, matching origin, current playable server, valid character slot and an allowlisted destination. Game navigation and character changes persist independently of equipment saves.
+- Verified: TypeScript, account/context tests, database regression tests; local browser selected GHOST-02, entered Newspaper, loaded that robot in Garage, and restored Explore via /play with the same robot.
+- Limits: provider cookie lifetime/reopen behavior and real provider login/logout remain unverified. Multiple tabs currently use last completed context write; coordinated idle sessions and stale-tab synchronization remain next-phase work. Context does not restore an active battle.
+
 ## Next checklist item
-Implement explicit server → character → enter-game selection while preserving the current authentication provider. Then add persistent return context and application idle sessions; do not label the entire Phase 1 complete.
+Add application idle sessions with an 18-minute warning and server-enforced 20-minute expiry, meaningful activity tracking, and multiple-tab handling. Do not label the entire Phase 1 complete.

@@ -40,9 +40,9 @@ export default async function Home() {
 
         {!accountError && user ? <div className="welcome-account">
           <span>{callsign ? `WELCOME BACK, ${callsign.toUpperCase()}` : 'ACCOUNT AUTHENTICATED'}</span>
-          <a className="portal-primary" href={callsign ? '/servers' : '/register'}>{callsign ? 'CONTINUE TO SERVER SELECT →' : 'FINISH REGISTRATION →'}</a>
+          <a className="portal-primary" href={callsign ? '/play' : '/register'}>{callsign ? 'CONTINUE PLAYING →' : 'FINISH REGISTRATION →'}</a>
         </div> : !accountError && <div className="welcome-auth" aria-label="Account access">
-          <a className="portal-primary" href={chatGPTSignInPath('/servers')} target="_top">LOGIN →</a>
+          <a className="portal-primary" href={chatGPTSignInPath('/play')} target="_top">LOGIN →</a>
           <a className="portal-secondary" href={chatGPTSignInPath('/register')} target="_top">REGISTER</a>
           <a className="welcome-recovery" href="/forgot-password">FORGOT PASSWORD?</a>
         </div>}

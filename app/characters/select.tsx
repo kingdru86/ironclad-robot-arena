@@ -1,0 +1,9 @@
+ 'use client';
+import { useState } from 'react';
+import type { CharacterSummary } from '../../lib/character-roster';
+export default function CharacterSelect({serverId,characters}:{serverId:string;characters:CharacterSummary[]}){
+ const [selected,setSelected]=useState<number|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
+ const starters=['ATLAS-01','GHOST-02','NOVA-03'];
+ async function enter(){if(selected===null||busy)return;setBusy(true);setError('');try{const response=await fetch('/api/play-context',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({serverId,pilot:selected,destination:'newspaper'})});const data=await response.json() as {error?:string;destination:string};if(!response.ok)throw new Error(data.error);window.location.assign(data.destination);}catch(e){setError(e instanceof Error?e.message:'Try again.');setBusy(false);}}
+ return <><div className="server-grid">{starters.map((name,pilot)=>{const c=characters.find(c=>c.slot===pilot+1);return <button key={pilot} type="button" className={'server-card '+(selected===pilot?'selected':'')} aria-pressed={selected===pilot} disabled={busy} onClick={()=>setSelected(pilot)}><span className="server-card-top">CHARACTER {pilot+1}<span>{c?'SAVED':'STARTER'}</span></span><strong>{c?.name||name}</strong><span className="server-card-motto">{c?`Level ${c.level} · ${c.frame} · ${c.archetype}`:'Begin with this starter robot'}</span><span className="server-card-description">{c?`${c.battlePower} Battle Power`:'Progression begins at level 1. Equipment is saved when your roster initializes.'}</span><span className="server-card-pick">{selected===pilot?'SELECTED':'SELECT CHARACTER'}</span></button>})}</div>{error&&<p role="alert" className="portal-error">{error}</p>}<div className="server-submit"><button className="portal-primary" disabled={selected===null||busy} onClick={enter}>{busy?'ENTERING…':'ENTER GAME →'}</button></div></>;
+}
