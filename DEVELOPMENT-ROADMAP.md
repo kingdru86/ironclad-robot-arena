@@ -1,0 +1,240 @@
+# IRONCLAD development agreement
+
+User checklist received October 25, 2026. Latest instruction: continue without requesting approval between tasks. Work through the checklist incrementally, audit existing functionality before changing it, and verify each completed feature. Preserve the approved design and leave undecided numeric balance rules pending.
+
+## Phase 1 — Garage & Character Panel
+
+Requested layout refinement: garage contains the centered character with side stats and inventory below. Item inspection opens on selection and uses a compact card (maximum 360px wide) with a close control. Explore links to independent bank, blacksmith, gemworks, shop, bounty, arena, build lab, appearance, power and match-history pages. These screens reuse the saved character and item controls; numeric rules remain unchanged. Browser checks cover destination navigation, Back/Forward, direct reload, phone layout, and a bank deposit/withdrawal round trip.
+
+- [x] Diablo IV-inspired garage layout using the existing approved design
+
+Layout correction: the combat stats and progression panels must remain beside the robot at every screen size. Phone and tablet views scale the three-column composition together instead of stacking sidebars underneath. Verified at 390px and 1024px.
+- [x] Center robot with clickable equipment slots
+
+Slot review: preserved the centered static robot and all ten slot positions. A native modal keeps equipment selection readable outside the scaled phone character sheet, with component thumbnails, rarity/BP, equipped labels, actual GA stars, keyboard dismissal and focus return. Slot inventory navigation filters to the selected equipment type. Verified a server-saved equipment swap and restoration, phone layout, Escape, and inventory navigation.
+- [x] All currently implemented combat stats on the left, with expandable attributes and weapon details
+- [x] Level, HP, MP, XP and XP to next level on the right
+- [x] Total Battle Power and equipment BP breakdown
+- [ ] Credits, currencies and resources
+- [x] Inventory grid with equipment icons
+- [ ] Filtering by rarity, type and slot
+- [x] Sorting and search
+- [x] Side-by-side equipment comparisons
+- [x] Preview stat and BP changes before equipping
+- [x] Robot naming and appearance customization
+- [x] Robot color customization
+- [x] Mobile garage navigation
+- [ ] Clean, functional character panel and inventory
+
+Character insight pass: the sheet uses live combat formulas, shows the full critical damage multiplier, and exposes attributes, weapon cadence/cost and selected programs. Right-side details sum equipped item BP plus level and full-set bonus. Saved sale credits and combat consumables are displayed; XP, next-level requirements and undefined resource balances stay pending. Compact current/preview tables calculate proposed equipment on a clone, including set thresholds and Crafted Mythic restrictions. Tests cover equivalence to an actual equip, unchanged original state, combined filters, name sorting and multiword search. Phone browser checks retain side panels beside the robot and bound the comparison list to 230px. Equipment type filtering now supports ranged weapons, close-quarters weapons, all weapons, and armor/components. Consumables and materials are still separate from the equipment backpack, so the overall item-type checklist remains open.
+
+## Phase 2 — Equipment & Item Generation
+
+Layout validation (October 25, 2026): retained the existing robot art and orange/cyan theme; refined rounded panels with combat stats left, equipment center, and progression/resources right. Moved character selection above the panels and grouped appearance controls below. Garage opens at the character overview instead of jumping to inventory. Verified desktop, 1024px tablet, and 390px phone widths without horizontal overflow, plus character switching, the equipment picker, and appearance disclosure.
+
+- [x] Common +1 BP, Uncommon +2 BP, Rare +3 BP, Legendary +4 BP, Mythic +5 BP
+- [x] Randomized equipment by type and rarity
+- [x] Slot-eligible randomized affixes; at most five natural affixes
+- [ ] Greater Affixes upgrade existing affixes; maximum five GAs per item
+- [x] Each GA grants +2 BP and one filled purple star
+- [x] Rarity-specific holographic frames
+- [x] Preserve the approved equipment card template
+- [x] Base damage or armor shown separately
+- [x] Found and Crafted Mythic origins
+- [x] Maximum two Crafted Mythics equipped; Found Mythics limited only by slots
+- [ ] Equipment sets and set bonuses
+- [ ] Unique abilities for eligible Legendary and Mythic items
+- [ ] Complete equipment BP calculations with equipment BP maximum 255
+- [x] Persist generated items and every property
+
+## Phase 3 — Equipment Workshop
+
+- [ ] Workshop interface
+- [ ] Enhancement through +12; +1 BP per level
+- [ ] Equipment Endowment
+- [ ] Tempering; rare sixth affix obtainable only here
+- [ ] Transmutation: maximum five stages, +10% all item stats per success
+- [ ] Initial guaranteed Transmutation opportunity
+- [ ] Progressively lower continuation chances
+- [ ] Failure can permanently lock an item; display UNMODIFIABLE
+- [ ] Maximum two sockets per item
+- [ ] Red Offense Pearl, blue Defense Trillion, green Utility Rose gems
+- [ ] Ten gem ranks; rank 10 grants 15 BP per gem
+- [ ] Gem upgrade materials, socketing and removal
+- [ ] Repair and durability
+- [x] Salvage
+- [ ] Upgrade costs and materials shown before action
+- [ ] Success chances and risks shown before action
+
+## Phase 4 — Robot Stats & Combat
+
+- [ ] HP, MP and attack damage calculations
+- [ ] Armor and defense
+- [ ] Elemental and damage resistances
+- [ ] Attack speed
+- [ ] Critical chance and critical damage
+- [ ] Dodge, block and damage reduction
+- [ ] Active skills and passive abilities
+- [ ] Skill cooldowns and MP/energy costs
+- [ ] Status effects, buffs and debuffs
+- [ ] Combat animations and damage indicators
+- [ ] AI practice combat
+- [ ] Combat logs and results
+- [ ] Experience and reward distribution
+
+## Phase 5 — PvP Arena
+
+- [ ] 1v1 duels
+- [ ] Ranked matchmaking
+- [ ] Unranked friendly battles
+- [ ] Opponent level and BP
+- [ ] Seasonal rankings and leaderboards
+- [ ] Wins and losses
+- [ ] Match history and PvP rewards
+- [ ] Seasonal achievements
+- [ ] Replays and spectators
+- [ ] Tournaments
+- [ ] Server combat validation and anti-cheat
+
+## Phase 6 — PvE Missions & AI
+
+- [ ] AI enemy robots: normal, elite and bosses
+- [ ] Mission selection and difficulty tiers
+- [ ] XP progression and leveling
+- [ ] Loot tables and randomized drops
+- [ ] Salvage and resource missions
+- [ ] Daily and weekly challenges
+- [ ] Boss encounters
+- [ ] Rare Legendary and Mythic drops
+- [ ] PvE achievements and mission rewards
+
+## Phase 7 — Economy & Crafting
+
+- [ ] Define currencies, crafting materials and upgrade resources
+- [ ] Vendor shops, purchases and sales
+- [ ] Recipes and crafting
+- [ ] Material storage and conversion
+- [ ] Equipment dismantling
+- [ ] Balance prices and upgrade costs
+- [ ] Secure player trading
+- [ ] Marketplace listings and purchase history
+- [ ] Prevent duplication exploits
+
+## Phase 8 — Multiplayer & Community
+
+- [ ] Public profiles and robot showcases
+- [ ] Friends and direct PvP challenges
+- [ ] Guild creation, membership, rankings and rewards
+- [ ] Guild and global tournaments
+- [ ] Notifications and inbox
+- [ ] Reporting and moderation
+
+## Phase 9 — Database & Backend
+
+- [ ] Persistent accounts and secure authentication
+- [ ] Save builds, levels, stats and XP
+- [ ] Save inventory, equipped items, rarity and affix rolls
+- [ ] Save GAs, enhancement, Endowment and Transmutation
+- [ ] Save locked status, sockets, gem types/ranks and durability
+- [ ] Save materials, currencies and transactions
+- [ ] Save PvP history/rankings and PvE progression/achievements
+- [ ] Validate equipment changes and Battle Power on the server
+- [ ] Prevent duplication and currency exploits
+- [ ] Database transactions
+- [ ] Automated backups and tested restores
+- [ ] Admin tools, error logging and performance monitoring
+
+## Phase 10 — UI, Polish & Release
+
+- [ ] Desktop and mobile garage responsiveness
+- [ ] Tooltips and stat comparison indicators
+- [ ] Rarity animations and holographic effects
+- [ ] Upgrade and combat animations
+- [ ] Combat, equipment, upgrade and menu sounds
+- [ ] Tutorial and help screens
+- [ ] Tests for BP, affixes, GAs, enhancement and Transmutation
+- [ ] Tests for persistence and upgrade failures
+- [ ] PvP balance testing and multiplayer load tests
+- [ ] Bug reporting
+- [ ] Public testing release
+- [ ] Version tracking, updates and patch notes
+
+## Recommended development sequence supplied by the user
+
+Garage/character panel → equipment generation → database persistence → inventory/comparison → workshop → BP calculations → stats/skills → AI testing → PvP → PvE → economy/crafting → multiplayer/community → polish/balance/release. Confirm each next task with the user, including any changes in phase order.
+
+## Binding design rules
+
+Preserve approved designs and established BP rules. Equipment BP max 255. Five natural affixes; rare sixth only through Tempering. At most five GAs, improving existing affixes, each displayed as one filled purple star. Enhancement max +12. Two sockets max. Ten gem ranks; rank 10 gives 15 BP each. Transmutation max five stages; each success adds 10% to all item stats, continuation odds decrease and failure can permanently lock equipment. At most two Crafted Mythics equipped. Eligible Legendary/Mythic items may have unique abilities.
+
+Persist all generated properties; never reroll on refresh. Validate equipment changes on the server. Persist currencies, upgrades and inventory. Build for real multiplayer PvP. Preserve undecided numeric ranges, prices, material costs and RNG odds until approved; do not invent final balance values.
+
+## Current multiplayer delivery scope
+
+Friendly 1v1 rooms on the selected server. The host simulates the existing combat; a guest replaces an AI seat and AI covers guest disconnects. Saved builds are read from the database; only equipped gear is shared. Room state persists in the existing friend_rooms table. Consumables are practice copies for these unranked matches; no progression, loot or ranking writes. This is not authoritative competitive combat or 10-player online Battle Royale. Those remain future checklist work. The owner enabled public access on October 26, 2026. Game account authentication and administrator checks remain enforced.
+
+## October 26 — Progression and rebirth
+
+The user authorized Diablo IV as a balance template adapted to IRONCLAD, level cap 140, and a Conquer-inspired rebirth system extended to 100 rebirths. See BALANCE.md for sourced numbers versus custom tuning.
+
+Implemented persistent XP with server-calculated encounter rewards, weighted enemy-tier loot, level-dependent life/damage, layered armor and six resistance ratings, toughness, and 35% repair kits. Explore now includes the Rebirth Chamber: level 140 resets to level 15 with cumulative +1% life/damage and +5 BP, preserving equipment, credits and bank. The garage shows XP and rebirth count alongside the existing centered robot. Regular build saves cannot edit progression. Reward receipts and inventory/XP changes are committed atomically with revision checks.
+
+Tests cover level thresholds/overflow, all 100 rebirths, persistence after database reopen, retained equipment, forged progression, old-cycle claims, duplicate claims, rollback on failure, server-derived reward snapshots, character comparisons, AI and friendly multiplayer. Match outcomes are still client reported; authoritative combat validation remains a later PvP requirement. Workshop odds, new gem effects/material costs, complete affix generation, economy balancing and additional skill systems remain open.
+
+## October 26 — Combat stats made obtainable
+
+Added 18 slot-eligible combat affixes and five unique natural rolls on new items. Actual effects and comparison values cover armor/damage, crit/haste/dodge, block, cooldowns, energy capacity/cost/generation, life on hit/kill, thorns, Lucky Hit, Vulnerable damage, physical resistance, movement and healing. Fixed flat damage being ignored by explicit weapon base damage. Kept existing item cards and saved rolls. Added tests for 5,000 slot/rarity rolls, every new affix effect, database persistence, damage/recovery guards and Battle Royale parity. Remaining stat systems are tracked in STATS-STATUS.md.
+
+
+## October 26: inventory and arena expansion
+- 33-slot backpack, 11 columns × 3 rows, hover/focus/tap details with equip and comparison.
+- Server rejects new loot/withdrawals at 33; old overflow remains accessible, never truncated.
+- Ranged pulse/rail/scatter and melee sword/bat/hammer weapon metadata persists with drops.
+- Live melee range, cover checks, criticals, dodge/block and equipment effects; AI closes distance.
+- FAQ in game navigation and newspaper, equipment guide and common save/reward issues.
+- Explore Text Arena: turn-based practice using a snapshot of equipped stats, Attack/Guard/Recover/Retreat.
+- Text Arena is currently session-only practice: no persisted battles, XP, loot or currency rewards.
+- Verified database, combat, NPC AI, multiplayer and rarity regressions plus browser grid/overlay/FAQ/text turns.
+
+
+## Current next work — reviewed October 26
+Completed this pass: combined equipment type/slot/rarity/search filters; clear filters;
+matching item count and empty-state guidance; pinned item details take keyboard focus,
+Escape/Close returns to the originating tile, and filter changes dismiss stale details.
+Existing 33-slot shape and overflow pages are preserved.
+Verified by test-character-preview.mjs and browser navigation/keyboard checks.
+
+Phase 1 remains open for unified consumables/material inventory and resource balances.
+Phase 2 has working rarity generation, persistence, BP markers and display rules.
+Automatic GA generation, obtaining sets/unique abilities through loot and the complete
+economy/workshop remain unfinished. Existing reference-item behavior alone does not
+complete those checklist entries. Next implementation target: server-owned material
+inventory and salvage, keeping undefined recipe quantities and costs explicit.
+
+
+## Materials and salvage — implementation
+- Persistent shared Scrap vault scoped to the selected server, visible in Bank and character resources.
+- Blacksmith review/confirm/cancel, exact yield preview, consumed-upgrade warning and result feedback.
+- Server-owned yields; atomic item removal/material credit; equipped/loadout/socketed-gem protection.
+- Tests cover all five rarities, database reopen, forged balances, duplicate/revision requests, and failed writes.
+- FAQ documents salvage. Consumables/materials are still separate from the 33 equipment slots.
+- Next: material spending/recipes and additional resources; these remain uncompleted and their costs undefined.
+
+
+## Starter crafting — implementation
+- Blacksmith recipe selection, ten slots and ranged/melee weapon choices.
+- Review/confirm/cancel with exact shared Scrap cost and remaining balance.
+- Common/Uncommon/Rare recipes generate and persist actual Crafted equipment.
+- Server owns costs, rarity, RNG and IDs; full inventories and insufficient balances rejected.
+- Database tests cover failed writes, duplicate revisions, forged price/rarity, and reload stability.
+- Higher-tier equipment, gem recipes and upgrade costs remain separate unfinished work.
+
+
+## Inventory categories — October 26
+- Garage inventory now switches between Equipment, Consumables and Materials.
+- Equipment retains its 33-slot grid, combined filters, comparison and item overlay.
+- Consumables display the selected character’s existing Repair Kit/Energy Cell stacks and build-derived recovery.
+- Materials display the existing server-shared Scrap vault and links to Blacksmith/Bank.
+- Category changes dismiss stale item details; service pages always return to equipment operations.
+- These are views of existing saved values, not a second inventory or new resources. Consumable earning/spending still uses the existing client-driven combat system; server-authoritative consumable accounting remains unfinished.
+- Every future published change must include a fresh source-code ZIP download (user request).

@@ -1,0 +1,18 @@
+const combatBalance=await readFile('public/game/combat-balance.js','utf8');
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import {readFile} from 'node:fs/promises';
+const itemEngine=await readFile('public/game/items-engine.js','utf8'),itemUi=await readFile('public/game/equipment-ui.js','utf8');
+const awaitableAi=await readFile('public/game/npc-ai.js','utf8');
+const enemyTiers=await readFile('public/game/enemy-tiers.js','utf8');
+let stored=null,revision=0,failNext=false;
+const source=(await readFile('public/game/game.js','utf8')).replace("renderGarage();$('garage').inert=true;loadCloud();requestAnimationFrame(frame);",'');
+function client(){const elements=new Map();const el=()=>({style:{},dataset:{},classList:{toggle(){},add(){},remove(){}},querySelector(){return {value:null}},querySelectorAll(){return[]}});const context={document:{getElementById(id){if(!elements.has(id))elements.set(id,el());return elements.get(id)},querySelectorAll(){return[]}},localStorage:{getItem(){return null}},window:{addEventListener(){}},requestAnimationFrame(){},structuredClone,Math,console,setTimeout,clearTimeout,Date,AbortSignal,confirm(){return true},fetch:async(url,options={})=>{if(url==='/api/items'){const body=JSON.parse(options.body);if(body.revision!==revision)return{ok:false,status:409,json:async()=>({error:'Conflict'})};stored.forEach((b,i)=>context.window.IroncladItems.migrate(b,i,{},()=>.4));revision++;return{ok:true,status:200,json:async()=>({builds:structuredClone(stored),revision})};}if(options.method==='PUT'){if(failNext){failNext=false;throw Error('offline');}const body=JSON.parse(options.body);if(body.revision!==revision)return{ok:false,status:409};stored=structuredClone(body.builds);revision++;return{ok:true,status:200,json:async()=>({revision})};}return{ok:true,status:200,json:async()=>({builds:structuredClone(stored),revision})};}};for(const id of ['preview','arena']){const e=el();e.getContext=()=>({});elements.set(id,e);}vm.createContext(context);vm.runInContext(combatBalance,context);vm.runInContext(itemEngine,context);vm.runInContext(itemUi,context);vm.runInContext(awaitableAi,context);vm.runInContext(enemyTiers,context);vm.runInContext(source,context);return{run:code=>vm.runInContext(code,context),elements};}
+const a=client();await a.run('loadCloud()');assert.equal(revision,2);assert.equal(a.elements.get('cloudBar').dataset.status,'saved');assert.equal(stored.length,3);
+a.run("builds[0].name='CLOUD ATLAS';builds[0].npc={profile:'reaper',difficulty:'veteran'};save()");await a.run('flushSave()');assert.equal(stored[0].name,'CLOUD ATLAS');
+const b=client();await b.run('loadCloud()');assert.equal(b.run('builds[0].name'),'CLOUD ATLAS');assert.equal(b.run('builds[0].npc.profile'),'reaper');
+failNext=true;a.run("builds[0].name='PENDING';save()");await a.run('flushSave()');assert.equal(a.run('saveDirty'),true);assert.equal(a.elements.get('cloudBar').dataset.status,'error');assert.equal(stored[0].name,'CLOUD ATLAS');await a.run('flushSave()');assert.equal(stored[0].name,'PENDING');
+b.run("builds[0].name='STALE DEVICE';save()");await b.run('flushSave()');assert.equal(b.run('conflicted'),true);assert.equal(b.run('cloudReady'),false);assert.equal(stored[0].name,'PENDING');
+await b.run('loadCloud()');assert.equal(b.run('builds[0].name'),'PENDING');assert.equal(b.elements.get('garage').inert,false);
+stored=stored.slice(0,2);const beforeMigration=revision;const migrated=client();await migrated.run('loadCloud()');assert.equal(stored.length,3);assert.equal(stored[0].name,'PENDING');assert.equal(stored[2].name,'NOVA-03');assert.ok(revision>beforeMigration);
+console.log('PASS: three-character save, legacy two-character migration, cross-client reload, failure retry, and conflict recovery.');

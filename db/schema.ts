@@ -1,0 +1,91 @@
+import { sqliteTable, text, integer, index, primaryKey } from 'drizzle-orm/sqlite-core';
+export const robotSaves = sqliteTable('robot_saves', {
+  userId: text('user_id').primaryKey(),
+  payload: text('payload').notNull(),
+  revision: integer('revision').notNull().default(1),
+  updatedAt: text('updated_at').notNull(),
+});
+export const serverRobotSaves = sqliteTable('server_robot_saves', {
+  userId: text('user_id').notNull(),
+  serverId: text('server_id').notNull(),
+  payload: text('payload').notNull(),
+  revision: integer('revision').notNull().default(1),
+  updatedAt: text('updated_at').notNull(),
+}, table => [
+  primaryKey({ columns: [table.userId, table.serverId] }),
+  index('server_robot_saves_user_idx').on(table.userId),
+]);
+export const serverSettings = sqliteTable('server_settings', {
+  serverId: text('server_id').primaryKey(),
+  number: text('number').notNull(),
+  name: text('name').notNull(),
+  motto: text('motto').notNull(),
+  description: text('description').notNull(),
+  status: text('status').notNull().default('online'),
+  isOpen: integer('is_open', { mode: 'boolean' }).notNull().default(true),
+  isActive: integer('is_active', { mode: 'boolean' }).notNull().default(true),
+  onlineSince: text('online_since'),
+  updatedAt: text('updated_at').notNull(),
+  updatedBy: text('updated_by').notNull(),
+});
+export const playerPresence = sqliteTable('player_presence', {
+  userId: text('user_id').primaryKey(),
+  serverId: text('server_id'),
+  lastSeen: text('last_seen').notNull(),
+}, table => [index('player_presence_server_seen_idx').on(table.serverId, table.lastSeen)]);
+export const playerAccounts = sqliteTable('player_accounts', {
+  userId: text('user_id').primaryKey(),
+  callsign: text('callsign').notNull().unique(),
+  ipHash: text('ip_hash').unique(),
+  serverId: text('server_id'),
+  createdAt: text('created_at').notNull(),
+});
+export const playerActivity = sqliteTable('player_activity', {
+  id: text('id').primaryKey(),
+  userId: text('user_id').notNull(),
+  category: text('category').notNull(),
+  title: text('title').notNull(),
+  detail: text('detail').notNull(),
+  amount: integer('amount'),
+  serverId: text('server_id'),
+  occurredAt: text('occurred_at').notNull(),
+});
+export const friendRooms = sqliteTable('friend_rooms', {
+  code: text('code').primaryKey(),
+  hostId: text('host_id').notNull(),
+  guestId: text('guest_id'),
+  hostBuild: text('host_build').notNull(),
+  guestBuild: text('guest_build'),
+  guestInput: text('guest_input').notNull().default('{}'),
+  state: text('state'),
+  status: text('status').notNull().default('waiting'),
+  updatedAt: integer('updated_at').notNull(),
+  expiresAt: integer('expires_at').notNull(),
+});
+export const matchHistory = sqliteTable('match_history', {
+  id: text('id').primaryKey(),
+  userId: text('user_id').notNull(),
+  serverId: text('server_id'),
+  summary: text('summary').notNull(),
+  replay: text('replay').notNull(),
+  createdAt: text('created_at').notNull(),
+  lootClaimedAt: text('loot_claimed_at'),
+});
+export const serverResults = sqliteTable('server_results', {
+  matchId: text('match_id').primaryKey(),
+  userId: text('user_id').notNull(),
+  serverId: text('server_id').notNull(),
+  mode: text('mode').notNull(),
+  winnerIndex: integer('winner_index').notNull(),
+  createdAt: text('created_at').notNull(),
+}, table => [index('server_results_server_player_idx').on(table.serverId, table.userId)]);
+export const rewardClaims = sqliteTable('reward_claims', {
+  matchId: text('match_id').primaryKey(),
+  userId: text('user_id').notNull(),
+  serverId: text('server_id').notNull(),
+  pilot: integer('pilot').notNull(),
+  token: text('token').notNull(),
+  xp: integer('xp').notNull(),
+  credits: integer('credits').notNull(),
+  createdAt: text('created_at').notNull(),
+});

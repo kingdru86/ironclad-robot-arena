@@ -1,0 +1,18 @@
+.server-main{width:min(1480px,calc(100% - 40px))}
+.server-card{min-height:510px}
+.server-card>strong{margin-top:48px}
+.server-character-count{display:flex;align-items:baseline;gap:7px;margin-top:18px;padding:10px 0;border-top:1px solid #ffffff1d;border-bottom:1px solid #ffffff1d;color:#a8b0b4;font:700 10px ui-monospace,Consolas,monospace;letter-spacing:1px}
+.server-character-count b{font:900 23px Impact,sans-serif;color:#f2eee5}
+.server-roster{display:flex;flex-direction:column;gap:7px;margin-top:10px;position:relative;z-index:1}
+.server-character{display:grid;grid-template-columns:29px minmax(0,1fr) auto;align-items:center;gap:9px;padding:9px;background:#0e1318b8;border:1px solid #38424b}
+.server-character-slot{display:grid;place-items:center;width:29px;height:29px;color:#ff8a4f;background:#ff6b2d13;border:1px solid #ff6b2d42;font:700 10px ui-monospace,Consolas,monospace}
+.server-character>span:nth-child(2){min-width:0;display:flex;flex-direction:column;gap:3px}
+.server-character b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#e9e6dc;font:800 11px Arial,sans-serif;letter-spacing:.5px}
+.server-character small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#7f8b91;font:8px ui-monospace,Consolas,monospace;letter-spacing:.4px}
+.server-character em{color:#72d6ff;font:700 9px ui-monospace,Consolas,monospace;font-style:normal;white-space:nowrap}
+.server-empty-roster{min-height:108px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:7px;text-align:center;color:#707b81;border:1px dashed #3e4851;background:#11161b80;padding:15px}
+.server-empty-roster b{font:800 10px ui-monospace,Consolas,monospace;letter-spacing:1px}
+.server-empty-roster small{max-width:210px;font-size:10px;line-height:1.45}
+.server-card-pick{margin-top:auto}
+@media(max-width:1120px){.server-grid{grid-template-columns:1fr}.server-card{min-height:0}.server-card>strong{margin-top:42px}.server-character small{font-size:9px}}
+@media(max-width:520px){.server-character{grid-template-columns:28px minmax(0,1fr)}.server-character em{grid-column:2}.server-main{width:min(100% - 24px,1480px)}}

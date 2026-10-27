@@ -14,7 +14,11 @@ Authenticated users should keep their session through page refreshes and return 
 See [MASTER-CHECKLIST.md](MASTER-CHECKLIST.md) and [CODEX-INSTRUCTIONS.md](CODEX-INSTRUCTIONS.md).
 
 ## Source import
-This repository currently contains project planning files. The prepared IRONCLAD source archive must be imported separately before Codex can work on game implementation.
+The complete existing application was imported on October 27, 2026 from deployed source commit `976d518c6a1be975097d088bbcc27b5985eb53ae`. It includes the inventory Equipment/Consumables/Materials views. See [SOURCE-GUIDE.md](SOURCE-GUIDE.md) for architecture, Docker setup and tests.
+
+Live game: https://ironclad-robot-arena.drewpeters1986.chatgpt.site
+
+GitHub is the source repository for future changes. Sites remains the current hosting provider. Each completed update should include a fresh source ZIP as requested. GitHub pushes alone do not automatically deploy the live Site.
 
 ## Design protection
 Keep the existing approved Garage, character inventory, equipment cards, Battle Power, GA, set, gem, enhancement, seasonal and Eternal designs. Audit existing source before editing.

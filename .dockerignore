@@ -1,0 +1,14 @@
+.git
+.wrangler
+.sites-runtime
+node_modules
+dist
+.next
+.vinext
+coverage
+outputs
+work
+.env*
+.dev.vars*
+*.tar.gz
+*.pem

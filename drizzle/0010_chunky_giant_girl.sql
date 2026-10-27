@@ -1,0 +1,1 @@
+ALTER TABLE `player_activity` ADD `server_id` text;

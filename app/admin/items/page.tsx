@@ -1,0 +1,3 @@
+import AdminSectionPage from '../admin-section-page';
+export const dynamic = 'force-dynamic';
+export default function ItemsAdministration() { return <AdminSectionPage active="items" eyebrow="ITEMS" title="ITEM" accent="MANAGEMENT." description="Organize equipment definitions, affix pools, gems, sets, rarity rules, and reward availability." cards={[{ number:'03.1', title:'Equipment Catalog', description:'Manage equipment templates and their allowed slots.', status:'PLANNED' },{ number:'03.2', title:'Affixes & Gems', description:'Maintain affix pools, Greater Affix eligibility, sockets, and gem ranks.', status:'PLANNED' },{ number:'03.3', title:'Sets & Mythics', description:'Configure set membership, unique abilities, and Mythic origins.', status:'PLANNED' }]} />; }

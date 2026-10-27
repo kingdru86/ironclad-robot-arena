@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import {readFile} from 'node:fs/promises';
+await import('../public/game/items-engine.js');
+const I=globalThis.IroncladItems,P=I.progression;
+assert.equal(P.xpRequired(1),300);assert.equal(P.xpRequired(69),3972769);assert.equal(P.xpRequired(70),Math.round(3972769*1.06));assert.equal(P.xpRequired(140),0);
+for(let level=1;level<139;level++)assert.ok(P.xpRequired(level+1)>P.xpRequired(level));
+const build={progression:{level:1,rebirth:0},inventoryV2:{items:[I.reference()],equipped:{chassis:'voidreign-reference'},silver:4321,stash:[I.reference('vault')]},attributes:{strength:10},name:'Atlas'};
+assert.equal(P.addExperience(build,300+2250+25),2);assert.equal(build.progression.level,3);assert.equal(build.progression.xp,25);
+assert.throws(()=>P.addExperience(build,-1),/Invalid/);assert.throws(()=>P.rebirth(build,'new'),/140/);
+build.progression.level=139;build.progression.xp=P.xpRequired(139)-1;assert.equal(P.addExperience(build,100),1);assert.equal(build.progression.xp,0);assert.equal(build.progression.level,140);
+const gear=JSON.stringify(build.inventoryV2),lifetime=build.progression.lifetimeXp;
+for(let rebirth=1;rebirth<=100;rebirth++){
+ build.progression.level=140;P.rebirth(build,'cycle-'+rebirth);
+ assert.equal(build.progression.level,15);assert.equal(build.progression.rebirth,rebirth);assert.equal(build.progression.xp,0);assert.equal(build.progression.lifetimeXp,lifetime);assert.equal(build.progression.cycle,'cycle-'+rebirth);
+ assert.equal(JSON.stringify(build.inventoryV2),gear);assert.equal(I.power(build).rebirth,rebirth*5);
+}
+build.progression.level=140;const max=JSON.stringify(build);assert.throws(()=>P.rebirth(build,'101'),/100 rebirths/);assert.equal(JSON.stringify(build),max);
+const summary={mode:'npc',winner:0,pilot:0,difficulty:'rookie',progressionSnapshot:{level:1,rebirth:0,cycle:'first'}};
+assert.equal(P.matchRewards(summary).xp,60);assert.equal(P.matchRewards(summary).credits,38);
+assert.throws(()=>P.matchRewards({...summary,winner:1}),/Win/);assert.throws(()=>P.matchRewards({...summary,mode:'training'}),/Win/);
+assert.equal(P.matchRewards({...summary,progressionSnapshot:{level:140}}).xp,0);
+for(const [tier,rules] of Object.entries(P.rewardTiers)){
+ assert.ok(Math.abs(rules.rarity.reduce((a,b)=>a+b,0)-100)<1e-9);
+ assert.equal(P.rollRarity(tier,()=>.99999),4);
+ assert.ok(P.matchRewards({...summary,mode:'hunt',enemyTier:tier}).credits>=38);
+}
+const context={Items:I,combatFor:()=>({passive:'none'}),Math};vm.createContext(context);vm.runInContext(await readFile('public/game/combat-balance.js','utf8'),context);
+const base=()=>({hp:1000,damage:100,armor:300,attributes:{intelligence:25},energyCost:8,regen:20,crit:.1,dodge:.05});
+const scaled=(level,rebirth)=>context.applyCombatBalance({progression:{level,rebirth}},base(),{});
+assert.ok(scaled(140,0).hp>scaled(15,0).hp);assert.equal(scaled(15,100).hp,scaled(15,0).hp*2);assert.ok(Math.abs(scaled(15,100).damage-scaled(15,0).damage*2)<=1);
+assert.ok(scaled(140,0).toughness>scaled(140,0).hp);
+const original=scaled(70,0),resisted=context.applyCombatBalance({progression:{level:70}},base(),{lightningResistance:200});assert.ok(context.damageReduction(resisted,'lightning')>context.damageReduction(original,'lightning'));
+console.log('PASS: level 140 XP curve, overflow, all 100 rebirths, reset/preservation, caps, reward tiers and real combat scaling.');

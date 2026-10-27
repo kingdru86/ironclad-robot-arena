@@ -1,0 +1,103 @@
+/* Character screen hierarchy: combat stats, equipped robot, progression and resources. */
+/* Garage layout pass: fluid columns, quieter chrome and one page scroll. */
+.garage{grid-template-columns:320px minmax(520px,1fr) 300px}
+.garage .stats-panel{grid-column:1;grid-row:1}
+.garage .stage{grid-column:2;grid-row:1}
+.garage .parts-panel{grid-column:3;grid-row:1;max-height:640px;overflow:auto;scrollbar-color:#495261 #191c22}
+.character-progression{display:grid;gap:14px}
+.character-panel-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.character-panel-heading .section-label{margin:0}
+.combat-ready{border:1px solid #668a36;border-radius:4px;padding:5px 7px;color:var(--green);font:8px monospace;letter-spacing:.8px;white-space:nowrap}
+.progression-level{display:grid;grid-template-columns:58px 1fr;gap:12px;align-items:center;padding:3px 0 5px}
+.level-badge{display:grid;place-items:center;width:58px;height:58px;border:1px solid #a54b25;border-radius:12px;background:radial-gradient(circle,#432315,#11151b 70%);color:#ff7b38;font:800 31px 'Barlow Condensed',Impact,sans-serif;box-shadow:inset 0 0 14px #000,0 0 14px #ff6b2d20}
+.progression-level small,.resource-heading{display:block;color:#9aa4b1;font:9px monospace;letter-spacing:1px}
+.progression-level strong{display:block;margin-top:3px;color:#fff;font:800 26px 'Barlow Condensed',Impact,sans-serif;letter-spacing:.6px}
+.progression-level .bar{margin-top:8px;height:5px}
+.progression-level .bar i{width:100%;background:linear-gradient(90deg,#ff6b2d,#ffc15d)}
+.progression-note{margin:0;color:#7f8997;font:9px/1.5 monospace}
+.resource-section{border-top:1px solid #343b47;padding-top:11px}
+.resource-heading{margin-bottom:6px;color:#ff9b68}
+.resource-row{display:grid;grid-template-columns:20px 1fr auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #ffffff0a;font-size:10px}
+.resource-row i{color:#69d8f5;font-style:normal;text-align:center}
+.resource-row span{color:#aeb7c3}
+.resource-row b{color:#edf1f5;font-size:11px}
+.resource-row.pending b{color:#6f7885}
+.panel-rule{border-top:1px solid #343b47;margin:17px 0}
+.garage .stats-panel>.section-label:first-child{color:#ff9b68}
+@media(max-width:1180px){.garage{grid-template-columns:270px minmax(390px,1fr) 260px}.garage .panel{padding:15px}.resource-row{gap:5px}.garage .stage{min-height:620px}}
+@media(max-width:800px){.garage{grid-template-columns:1fr}.garage .stats-panel{grid-column:1;grid-row:auto;order:0;max-height:none;overflow:visible}.garage .stage{grid-column:1;grid-row:auto;order:1}.garage .parts-panel{grid-column:1;grid-row:auto;order:2;max-height:none;overflow:visible}.garage .parts-panel>.section-label,.garage .parts-panel>.serial{display:block}.garage .parts-list{display:grid;grid-template-columns:repeat(2,1fr)}.garage .part{justify-content:flex-start}.garage .part .symbol,.garage .part .arrow,.garage .part small{display:block}}
+.combat-systems{margin-top:24px;background:linear-gradient(135deg,#171c24,#15181f)}
+.combat-systems-head{display:flex;align-items:center;justify-content:space-between;gap:20px}
+.combat-systems-head h2{font-size:28px;margin-top:7px}.combat-systems-head p{font-size:11px}
+.combat-system-grid{display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:16px;margin-top:19px;align-items:stretch}
+.combat-system-grid>label{font-size:10px;color:var(--muted)}.combat-system-grid select{width:100%;min-height:45px}
+.combat-consumables{display:grid;grid-template-columns:1fr 1fr;gap:8px}.combat-consumables>span{grid-column:1/-1;color:#ff9b68;font:9px monospace;letter-spacing:1px}.combat-consumables>div{padding:10px;border:1px solid #384453;border-radius:5px;background:#0e141c}.combat-consumables b,.combat-consumables small{display:block}.combat-consumables b{font-size:10px;color:#dce7ef}.combat-consumables small{margin-top:6px;color:#8f9aa8;font:9px monospace}.combat-consumables strong{color:#f3cb75}
+.combat-program-summary{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:16px}.combat-program-summary>div{padding:12px;border:1px solid #303946;background:#10151d;border-radius:4px}.combat-program-summary span{display:block;color:#8f9aa8;font-size:9px}.combat-program-summary b{display:block;margin-top:6px;color:#e9edf2;font:17px monospace}
+@media(max-width:800px){.combat-systems-head{align-items:flex-start}.combat-system-grid{grid-template-columns:1fr}.combat-program-summary{grid-template-columns:repeat(2,1fr)}}
+
+#garage{max-width:1760px;padding:28px clamp(16px,2.8vw,48px) 36px;background:radial-gradient(ellipse at 50% 18%,#30251c33,transparent 55%)}
+#garage .garage-heading{margin-bottom:20px;align-items:center}
+#garage .garage-heading h1{font-size:clamp(30px,3vw,44px);letter-spacing:1.6px}
+#garage .garage-heading p{font-size:13px;color:#abb0ba}
+.garage-toolbar{display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap;margin-bottom:18px;padding:10px 14px;background:#14191f;border:1px solid #474035;border-radius:12px;box-shadow:inset 0 1px #ffffff07}
+.garage-shortcuts{display:flex;gap:6px;flex-wrap:wrap}
+.garage-shortcuts a{padding:10px 13px;border-radius:7px;color:#bfc5ce;text-decoration:none;font:600 11px Barlow,Arial,sans-serif;text-transform:uppercase;letter-spacing:1px}
+.garage-shortcuts a:first-child{color:#ffc294;background:#ff8b4b12;box-shadow:inset 0 -2px #d8864d}
+.garage-shortcuts a:hover{background:#ffffff08;color:#ffb47f}
+.garage-shortcuts a:focus-visible,.garage-customization summary:focus-visible{outline:2px solid #ff9e62;outline-offset:3px}
+.character-selector{display:flex;align-items:center;gap:12px}.character-selector>span{font:9px monospace;color:#929daa;letter-spacing:1px}.character-selector .pilot-switch{margin:0;background:#090e13;padding:3px;border:1px solid #303b46;border-radius:8px}.character-selector .pilot-switch button{min-height:36px;min-width:66px;border-radius:5px}.character-selector .pilot-switch button.on{background:#39404a;box-shadow:inset 0 1px #ffffff1a;color:#ffe2bd}
+#garage .garage{grid-template-columns:minmax(230px, .85fr) minmax(360px,2fr) minmax(230px,.85fr);gap:16px;align-items:stretch;scroll-margin-top:12px}
+#garage .garage>.panel,#garage .stage{border:1px solid #514435;border-radius:15px;box-shadow:0 12px 30px #0003,inset 0 1px #ffffff09}
+#garage .garage>.panel{padding:20px;max-height:none;overflow:visible;min-width:0;background:linear-gradient(150deg,#20242b,#141a21 60%)}
+#garage .garage .stats-panel{grid-area:1/1;order:0}#garage .garage .stage{grid-area:1/2;order:0;min-width:0;min-height:750px;background:radial-gradient(ellipse at 50% 46%,#35434a 0,#19232b 48%,#0c1117 90%)}#garage .garage .parts-panel{grid-area:1/3;order:0}
+#garage .section-label{color:#c1ac90;line-height:1.5;letter-spacing:1.4px}
+#garage .name-input{min-height:44px;padding:11px 12px;border-color:#4e504e;border-radius:8px;background:#0a1017;font-size:17px;color:#f3ede1}
+#garage .character-stat-group{margin-top:16px;padding-top:12px;border-color:#ffffff12}
+#garage .character-stat-group h3{font-size:16px;letter-spacing:1.4px;color:#eeb187;margin-bottom:7px}
+#garage .character-stat-group>div{padding:6px 0;font-size:11px;line-height:1.4;gap:12px}
+#garage .character-stat-group b{font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#garage .character-stat-group span{color:#aebac7}
+#garage .stage-top{top:21px;left:20px;right:20px;color:#cbbda5;align-items:center}
+#garage .stage .tag{display:inline-block;color:#b9db9a;border-color:#77905466;border-radius:6px;background:#122013aa;font-size:8px}
+#garage .stage-bottom{left:22px;right:22px;bottom:20px;padding-top:12px;border-top:1px solid #9d8d7338}
+#garage .stage-bottom h2{color:#f2e4ce;font-size:32px;margin:4px 0;letter-spacing:1.5px}
+#garage .robot-equip-box{border-radius:9px;background:linear-gradient(140deg,#1d2934ed,#0a1119f5);box-shadow:0 6px 16px #0007,inset 0 1px #ffffff09;border-color:#877254;border-left-color:#d88f4e;min-height:56px}
+#garage .robot-equip-box.active{border-color:#ff9a59}
+#garage .robot-equip-picker{border-radius:12px}
+#garage .character-progression{gap:20px}.character-panel-heading{flex-wrap:wrap}.character-panel-heading .combat-ready{display:none}
+#garage .progression-level{padding:8px 0;gap:15px}.level-badge{border-color:#8e623d;background:radial-gradient(circle,#4c3523,#131a22 80%);border-radius:13px;color:#f5be7b}
+#garage .progression-level strong{color:#f2c982;font-size:34px}#garage .progression-level .bar{display:none}#garage .progression-note{font:10px/1.6 Barlow,Arial,sans-serif;color:#96a0ae;margin-top:6px}
+#garage .resource-section{padding-top:16px;border-color:#ffffff15}#garage .resource-heading{color:#dbb28c;font-size:10px;letter-spacing:1.6px;margin-bottom:9px}
+#garage .resource-row{font-size:12px;padding:9px 0;gap:8px;line-height:1.3}#garage .resource-row b{font-size:13px;font-variant-numeric:tabular-nums}#garage .resource-row.pending b{color:#97a1ad}
+.garage-customization{margin:16px 0 24px!important;padding:0!important;background:#151b22!important;border-color:#3d4652!important;border-radius:12px!important;scroll-margin-top:12px}
+.garage-customization summary{cursor:pointer;padding:17px 20px;color:#dbb68e;font:600 11px Barlow,Arial,sans-serif;letter-spacing:1px}.garage-customization summary small{font:11px Barlow,Arial,sans-serif;letter-spacing:0;color:#98a6b5;margin-left:14px}.customization-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:28px;padding:8px 22px 22px}.customization-grid>section{min-width:0}.customization-grid .part{border-radius:8px}.customization-grid .swatch{width:30px;height:30px}.customization-grid .cosmetic-options select{min-height:40px;border-radius:7px}
+#garage .gear-system{scroll-margin-top:12px;margin-top:20px}#garage .gear-system>header{border-bottom:1px solid #6d523a;padding:0 0 18px;height:auto;min-height:72px}#garage .gear-system>header h2{font-size:28px;letter-spacing:.8px}#garage .gear-system>header p{font-size:12px;color:#9eacba}
+#garage .loadout-panel,#garage .gear-browser,#garage .bp-panel,#garage .rpg{border-radius:12px}
+@media(max-width:1180px) and (min-width:1041px){#garage .garage{grid-template-columns:220px minmax(330px,1fr) 220px;gap:12px}#garage .garage>.panel{padding:15px}#garage .character-stat-group>div{font-size:10px}#garage .robot-equip-box{width:98px}}
+@media(max-width:1040px){#garage .garage{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}#garage .garage .stage{grid-area:1/1/2/3;min-height:680px}#garage .garage .stats-panel{grid-area:2/1}#garage .garage .parts-panel{grid-area:2/2}.garage-toolbar{gap:10px}.customization-grid{grid-template-columns:1fr 1fr}.customization-grid>section:last-child{grid-column:1/-1}.customization-grid .parts-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}}
+@media(max-width:600px){#garage{padding:20px 14px 28px}#garage .garage-heading{align-items:flex-start;gap:12px}#garage .garage-heading p{font-size:12px}#garage .garage-heading .outline{white-space:nowrap;font-size:10px;padding:10px}#garage .garage{grid-template-columns:minmax(0,1fr)}#garage .garage .stage{grid-area:1/1;min-height:610px}#garage .garage .parts-panel{grid-area:2/1}#garage .garage .stats-panel{grid-area:3/1}.garage-toolbar{padding:8px}.garage-shortcuts{width:100%;justify-content:space-between;gap:0}.garage-shortcuts a{padding:10px 8px;font-size:10px}.character-selector{width:100%;justify-content:space-between;padding:4px}.character-selector .pilot-switch{flex:1;max-width:260px}#garage .stage-top{left:14px;right:14px;font-size:9px}#garage .stage-bottom h2{font-size:27px}#garage .character-progression{gap:15px}#garage .resource-row{padding:9px 0}.garage-customization summary{line-height:1.7;padding:14px}.garage-customization summary small{display:block;margin:3px 0 0 16px}.customization-grid{grid-template-columns:1fr;padding:8px 16px 20px}.customization-grid .parts-list{grid-template-columns:1fr 1fr}#garage .gear-system>header{align-items:flex-start;gap:10px}#garage .gear-system>header .tag{display:none}}
+@media(prefers-reduced-motion:reduce){#garage button,#garage .bar i{transition:none}}
+#garage #characterOverview,#garage #customize,#garage #armory,#garage #arenaModes{scroll-margin-top:62px}
+/* Keep the reference's three-panel composition on phones and tablets. */
+@media(max-width:1040px){
+  #garage #characterOverview{width:var(--character-width,720px);zoom:var(--character-scale,1);grid-template-columns:minmax(0,1fr) minmax(0,1.7fr) minmax(0,1fr);gap:10px;scroll-margin-top:calc(62px / var(--character-scale,1))}
+  #garage #characterOverview .stats-panel{grid-area:1/1}
+  #garage #characterOverview .stage{grid-area:1/2;min-height:750px}
+  #garage #characterOverview .parts-panel{grid-area:1/3}
+  #garage #characterOverview>.panel{padding:12px}
+  #garage #characterOverview .section-label{display:block;font-size:10px;letter-spacing:.7px}
+  #garage #characterOverview .name-input{font-size:16px;padding:8px}
+  #garage #characterOverview .character-stat-group>div{font-size:11px;gap:6px}
+  #garage #characterOverview .character-stat-group b{font-size:12px}
+  #garage #characterOverview .character-stat-group h3{font-size:16px;letter-spacing:.5px}
+  #garage #characterOverview .progression-level{grid-template-columns:44px 1fr;gap:8px}
+  #garage #characterOverview .level-badge{width:44px;height:48px;font-size:27px}
+  #garage #characterOverview .progression-level strong{font-size:28px}
+  #garage #characterOverview .resource-row{grid-template-columns:14px 1fr auto;gap:5px;font-size:11px}
+  #garage #characterOverview .resource-row b{font-size:12px}
+  #garage #characterOverview .robot-equip-box{width:87px;min-height:54px;padding:6px}
+  #garage #characterOverview .robot-equip-box span{font-size:8px}
+  #garage #characterOverview .robot-equip-box strong{font-size:10px}
+  #garage #characterOverview .stage-top{left:12px;right:12px;font-size:9px}
+  #garage #characterOverview .stage-bottom{left:14px;right:14px}
+}

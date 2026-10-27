@@ -1,0 +1,125 @@
+/* District pages and compact inventory inspection, using the existing item art and order. */
+.district-page{max-width:1440px;min-height:calc(100vh - 220px)}
+.district-page>.heading{margin:20px 0;gap:20px;flex-wrap:wrap}
+.district-page .heading h1{font-size:clamp(32px,4vw,48px)}
+.district-page .heading p{max-width:660px;font-size:13px}
+.district-back,.item-service-links a{color:#ffc294;text-decoration:none;font-size:12px}
+.district-back:hover,.item-service-links a:hover{text-decoration:underline}
+.destination-character{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font:11px monospace;color:#e5c69b}
+.destination-character button{font-size:10px;padding:10px}
+.district-page>.panel{border-radius:12px}
+.district-page .garage-customization{margin-top:20px!important}
+#explore .explore-layout{display:block}
+#explore .district-map{grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:auto;min-height:0;border-radius:14px}
+#explore .district-node{min-height:170px;text-decoration:none;color:var(--ink);border-radius:10px;transition:border-color .15s,background .15s}
+#explore .district-node:hover{border-color:#ed9c65;background:#2c3540}
+#explore .district-node:focus-visible{outline:2px solid var(--orange);outline-offset:3px}
+#bank .district-detail{border-radius:12px}
+#bank #exploreKicker,#bank #exploreTitle,#bank #exploreDescription{display:none}
+#bank .bank-list{max-height:65vh}
+#bank [data-explore-switch]{display:none}
+#armory{border-radius:14px;padding:18px;margin-top:20px}
+#garage #armory>header,#armory>header{min-height:0;height:auto;padding:0 0 14px}
+#garage #armory>header h2,#armory>header h2{font-size:24px;margin:4px 0}
+#armory>header .eyebrow{font-size:9px}
+#armory>header p{font-size:12px;margin:5px 0 0}
+#equipmentSlots{display:none}
+.inventory-loadouts{margin:0 0 14px;border-bottom:1px solid #343d48;padding:10px 0}
+.inventory-loadouts>summary{cursor:pointer;color:#b9c6d4;font:10px monospace;letter-spacing:1px}
+.inventory-loadouts .loadout-panel{margin:10px 0;padding:12px}
+#armory .gear-workspace{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;margin-top:12px;align-items:start}
+#armory.inspecting .gear-workspace{grid-template-columns:minmax(0,1fr) minmax(300px,360px)}
+#armory .gear-browser{padding:14px;border-radius:10px}
+#armory .backpack-filters{grid-template-columns:2fr 1fr 1fr 1fr;gap:10px}
+#armory .inventory-list{grid-template-columns:repeat(auto-fill,minmax(110px,1fr));max-height:520px;gap:9px}
+#armory .inventory-tile{min-height:132px;border-radius:8px}
+#armory .tile-art{height:60px}
+#armory .tile-art .component-art{height:56px}
+#armory .gear-browser>.rules-note{display:none}
+#armory .gear-inspector{display:none;max-width:360px;width:100%;justify-self:center;scroll-margin-top:62px}
+#armory.inspecting .gear-inspector{display:block}
+.inspector-close{display:block;margin:0 0 10px auto;padding:7px 10px;font-size:10px}
+#armory .inventory-compare{margin:0 0 10px;display:block}
+#armory .comparison-items{display:grid;grid-template-columns:1fr 1fr;gap:10px;background:#11181e}
+#armory .comparison-items>div{display:flex;flex-direction:column;gap:5px;min-width:0}
+#armory .comparison-items strong{font-size:9px;color:#f1a477;letter-spacing:1px}
+#armory .comparison-items small{color:#9eaebc;font-size:10px}
+#armory .comparison-stats{width:100%;border-collapse:collapse;table-layout:fixed;font-size:10px;margin:10px 0}
+#armory .comparison-changes{max-height:230px;overflow:auto;padding:0;scrollbar-width:thin}
+#armory .comparison-changes:focus-visible{outline:1px solid #ff9b60;outline-offset:2px}
+#armory .comparison-stats th,#armory .comparison-stats td{padding:7px 3px;border-bottom:1px solid #ffffff10;text-align:right;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#armory .comparison-stats th:first-child{width:46%;text-align:left;font-weight:500;color:#b4c2cf}
+#armory .comparison-stats thead th{font-size:8px;letter-spacing:.5px;color:#8c9dad}
+#armory .comparison-stats .gain{color:#b9ef83}#armory .comparison-stats .loss{color:#ff9797}
+#armory .comparison-note{font-size:10px;line-height:1.5;margin:7px 0;color:#9aabba}
+#armory .comparison-blocked{font-size:12px;color:#ffb395;border:1px solid #ff6b2d55;padding:10px;border-radius:8px}
+#armory .comparison-all summary{cursor:pointer;font-size:11px;color:#e9bb97;padding:8px 0}
+#armory .comparison-all[open]{max-height:300px;overflow:auto}
+#garage .character-extra{border-top:1px solid #ffffff15;margin-top:14px;padding-top:10px}
+#garage .character-extra summary{font-size:11px;cursor:pointer;color:#e9bb97;line-height:1.5}
+#garage .character-extra p{font-size:11px;line-height:1.5}
+#garage .power-details .resource-row{padding:7px 0;font-size:11px}
+#armory .inventory-compare>div{min-width:0;padding:8px;border-radius:7px}
+#armory .inventory-compare span{font-size:11px;line-height:1.4}
+#armory .inventory-compare>b{grid-column:1/-1;text-align:right;font-size:16px}
+#armory .loot-card{border-width:3px;border-radius:12px;padding:12px 14px 8px;box-shadow:0 0 0 1px #a9894c55,inset 0 0 18px #030409}
+#armory .loot-top{gap:10px}
+#armory .loot-power small{font-size:7px;letter-spacing:.7px}
+#armory .loot-power b{font-size:38px;letter-spacing:-1px}
+#armory .loot-power>span{font-size:23px;padding-left:5px}
+#armory .loot-quality{gap:3px}
+#armory .loot-quality strong{font-size:16px}
+#armory .loot-quality>span{font-size:8px;padding:3px 8px;letter-spacing:.6px}
+#armory .loot-name{margin-top:7px;padding-top:8px}
+#armory .loot-name h2{font-size:20px;letter-spacing:0;line-height:1.2}
+#armory .ga-stars{font-size:17px;letter-spacing:4px;margin-top:3px}
+#armory .loot-hero{gap:10px;margin:6px 0;grid-template-columns:90px minmax(0,1fr)}
+#armory .loot-art,#armory .loot-art .component-art{height:90px;max-height:90px}
+#armory .plate-art{width:100%;max-height:90px}
+#armory .loot-type{font-size:9px;letter-spacing:.6px;padding:4px 0}
+#armory .loot-meta p{font-size:11px;line-height:1.4;margin-top:5px}
+#armory .equipped-badge{font-size:8px;letter-spacing:.4px;margin-top:6px}
+#armory .loot-set-name{font-size:9px;margin-top:5px;letter-spacing:.5px}
+#armory .loot-base{padding:8px 0;font-size:17px}
+#armory .loot-base>span{font-size:19px}
+#armory .loot-affix{grid-template-columns:12px 14px minmax(0,1fr) auto;gap:5px;padding:6px 0;font-size:11px}
+#armory .affix-mark,#armory .affix-symbol{font-size:13px}
+#armory .loot-affix>b{font-size:12px}
+#armory .loot-affix>small{grid-column:3/-1;font-size:9px;white-space:normal;margin-top:-3px}
+#armory .loot-card h3{font-size:11px;letter-spacing:.5px}
+#armory .loot-card h3>span{font-size:10px}
+#armory .loot-sockets,#armory .loot-ability,#armory .loot-endowment,#armory .loot-set{margin-top:8px;padding:8px}
+#armory .loot-sockets>div{gap:5px;margin-top:5px;font-size:11px}
+#armory .socket-card{padding:5px;gap:5px}
+#armory .gem-art{width:24px;min-width:24px;height:30px}
+#armory .socket-card strong{font-size:9px}
+#armory .socket-card small,#armory .socket-card span{font-size:8px}
+#armory .empty-gem{font-size:22px}
+#armory .loot-ability>div{gap:7px}
+#armory .void-icon{font-size:25px}
+#armory .loot-ability p{font-size:11px;margin-top:5px}
+#armory .loot-ability p strong{font-size:15px}
+#armory .loot-endowment{gap:6px}
+#armory .loot-endowment>span{font-size:18px}
+#armory .loot-endowment p{font-size:11px;line-height:1.4;margin-top:5px}
+#armory .loot-endowment p small{font-size:9px}
+#armory .loot-footer{font-size:9px;padding:8px 0;margin-top:7px;gap:6px}
+#armory .set-components{gap:6px;margin:8px 0}
+#armory .set-components>div{width:29px;height:29px;font-size:20px}
+#armory .set-bonuses p{font-size:10px}
+#armory .item-actions{gap:6px;margin:12px 0}
+#armory .item-actions button{padding:9px;font-size:10px}
+#armory .gear-inspector>.panel{padding:12px;border-radius:10px}
+.item-service-links{display:flex;gap:16px;margin-top:10px}
+/* Each activity exposes only its own operations; server validation is unchanged. */
+#armory #advancedWorkshop,#armory #socketWorkshop,#armory .gear-inspector>details{display:none}
+#armory [data-item-action]{display:none}
+body[data-view="garage"] #armory [data-item-action="equip"],body[data-view="garage"] #armory [data-item-action="unequip"],body[data-view="garage"] #armory [data-item-action="discard"]{display:inline-block}
+body[data-view="blacksmith"] #armory [data-item-action="enhance"],body[data-view="blacksmith"] #armory [data-item-action="endow"],body[data-view="blacksmith"] #armory [data-item-action="repair"],body[data-view="gems"] #armory [data-item-action="socket"],body[data-view="shop"] #armory [data-item-action="sell"]{display:inline-block}
+body[data-view="blacksmith"] #advancedWorkshop:not(.hidden),body[data-view="blacksmith"] #armory .gear-inspector>details,body[data-view="gems"] #socketWorkshop:not(.hidden){display:block}
+.district-page .inventory-loadouts{display:none}
+body:not([data-view="garage"]) .item-service-links{display:none}
+@media(max-width:1050px){#explore .district-map{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:760px){#armory.inspecting .gear-workspace{grid-template-columns:minmax(0,1fr)}#armory .backpack-filters{grid-template-columns:1fr 1fr}#armory{padding:12px}#armory .inventory-list{max-height:360px;grid-template-columns:repeat(auto-fill,minmax(95px,1fr))}#armory .gear-browser{padding:10px}#explore .district-map{grid-template-columns:repeat(2,minmax(0,1fr))}#explore .district-node{min-height:130px}.district-page{padding:22px 14px}.district-page>.heading{align-items:flex-start}.destination-character{gap:8px}.district-page .heading p{font-size:12px}}
+.xp-track{height:6px;overflow:hidden;border-radius:5px;background:#18252b;margin:12px 0 8px}.xp-track i{display:block;height:100%;background:linear-gradient(90deg,#178a9b,#58e5ed);border-radius:inherit;transition:width .25s}.rebirth-link{display:block;color:var(--orange);font:10px monospace;padding:10px 0;border-top:1px solid var(--line);text-decoration:none}.rebirth-panel{max-width:860px;margin:auto;padding:clamp(20px,4vw,40px);border:1px solid #68452d;background:radial-gradient(ellipse at top right,#3b281b66,transparent 65%),#10161b;border-radius:18px}.rebirth-panel h2{font-size:clamp(42px,7vw,68px);margin:18px 0;color:#ffb77c}.rebirth-panel h2 small{font:12px monospace;color:var(--muted)}.rebirth-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:20px 0}.rebirth-summary>div{padding:15px;border:1px solid var(--line);border-radius:10px;background:#0c1116}.rebirth-summary span,.rebirth-summary b{display:block}.rebirth-summary span{font:11px monospace;color:var(--muted);margin-bottom:8px}.rebirth-summary b{font-size:22px}.rebirth-panel p{color:#b4bec4;line-height:1.75;max-width:72ch}.rebirth-preview{width:100%;border-collapse:collapse;margin:24px 0;font-size:14px}.rebirth-preview th,.rebirth-preview td{padding:12px;border-bottom:1px solid var(--line);text-align:right}.rebirth-preview th:first-child,.rebirth-preview td:first-child{text-align:left}.rebirth-preview th{font:11px monospace;color:var(--muted)}.rebirth-preview td:last-child{color:#58dce6}.rebirth-panel .rebirth-message{color:#f3c79c}.rebirth-panel button{margin:10px 10px 0 0;min-height:44px}.rebirth-panel button:disabled{opacity:.45;cursor:not-allowed}@media(max-width:520px){.rebirth-summary{grid-template-columns:1fr}.rebirth-summary>div{display:flex;align-items:center;justify-content:space-between;gap:12px}.rebirth-summary span{margin:0}.rebirth-panel button{width:100%}.rebirth-preview th,.rebirth-preview td{padding:10px 4px}}
+

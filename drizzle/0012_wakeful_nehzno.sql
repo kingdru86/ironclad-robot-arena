@@ -1,0 +1,1 @@
+ALTER TABLE `server_settings` ADD `is_active` integer DEFAULT true NOT NULL;

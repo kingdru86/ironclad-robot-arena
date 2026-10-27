@@ -1,0 +1,71 @@
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import {readFile} from 'node:fs/promises';
+
+const els=new Map(),element=()=>({style:{},dataset:{},classList:{toggle(){},add(){},remove(){}},querySelector(){return{value:''}},querySelectorAll(){return[]}});
+const context={document:{getElementById(id){if(!els.has(id))els.set(id,element());return els.get(id)},querySelectorAll(){return[]}},localStorage:{getItem(){return null}},window:{addEventListener(){}},requestAnimationFrame(){},structuredClone,Math,console,setTimeout,clearTimeout,Date,AbortSignal,assert};
+for(const id of ['arena','preview']){const el=element();el.getContext=()=>({});els.set(id,el);}
+vm.createContext(context);vm.runInContext(await readFile('public/game/combat-balance.js','utf8'),context);
+for(const name of ['items-engine','equipment-ui','npc-ai','enemy-tiers'])vm.runInContext(await readFile('public/game/'+name+'.js','utf8'),context);
+const source=(await readFile('public/game/game.js','utf8')).replace("renderGarage();$('garage').inert=true;loadCloud();requestAnimationFrame(frame);",'');
+vm.runInContext(source,context);
+vm.runInContext(`
+ {
+ const build=structuredClone(builds[0]);Items.migrate(build,0,{});
+ const candidate=Items.reference('preview-candidate');build.inventoryV2.items.push(candidate);
+ const snapshot=JSON.stringify(build),preview=equipmentPreview(build,candidate.id);
+ assert.equal(JSON.stringify(build),snapshot,'Preview must not mutate inventory, equipment or model');
+ assert.ok(!preview.error);
+ const actual=structuredClone(build);Items.equipItem(actual,candidate.id);
+ assert.equal(preview.rows.find(row=>row.label==='Maximum Life').next,stats(actual).hp.toLocaleString());
+ assert.equal(preview.rows.find(row=>row.label==='Total Battle Power').next,battlePower(actual).total.toLocaleString());
+ assert.ok(preview.rows.find(row=>row.label==='Maximum Life').changed,'Real life change should be visible');
+ assert.equal(equipmentPreview(actual,candidate.id).rows.filter(row=>row.changed).length,0,'Equipped item should have no changes');
+ const limited=structuredClone(build);limited.inventoryV2.items=[];limited.inventoryV2.equipped={};
+ for(const [index,slot] of ['head','arms','chassis'].entries()){const item=Items.reference('crafted-'+index);item.slot=slot;item.origin='crafted';limited.inventoryV2.items.push(item);if(index<2)Items.equipItem(limited,item.id);}
+ const limitedSnapshot=JSON.stringify(limited);
+ assert.match(equipmentPreview(limited,'crafted-2').error,/two Crafted Mythics/);
+ assert.equal(JSON.stringify(limited),limitedSnapshot);
+ limited.inventoryV2.items[2].origin='found';assert.ok(!equipmentPreview(limited,'crafted-2').error,'Found Mythic must remain eligible');
+ const setBuild=structuredClone(build);setBuild.inventoryV2.items=[];setBuild.inventoryV2.equipped={};
+ Items.setSlots.forEach((slot,index)=>{const item=Items.reference('set-'+index);item.slot=slot;setBuild.inventoryV2.items.push(item);if(index<4)Items.equipItem(setBuild,item.id);});
+ const setPreview=equipmentPreview(setBuild,'set-4'),fifth=setBuild.inventoryV2.items[4];
+ assert.equal(setPreview.setsBefore,4);assert.equal(setPreview.setsAfter,5);
+ const afterSet=structuredClone(setBuild);Items.equipItem(afterSet,fifth.id);
+ assert.equal(battlePower(afterSet).total-battlePower(setBuild).total,Items.itemBP(fifth)+10,'Full-set BP must be included');
+ assert.equal(setPreview.rows[0].next,battlePower(afterSet).total.toLocaleString());
+ candidate.name='<img onerror=bad>';const html=renderEquipmentComparison(build,candidate,null);
+ assert.ok(html.includes('&lt;img'));assert.ok(!html.includes('<img onerror'));
+ renderCharacterStats(build,stats(build));assert.ok($('stats').innerHTML.includes('total'));
+ assert.ok($('stats').innerHTML.includes('Energy per Attack'));
+ build.inventoryV2.silver=1234;renderCharacterProgression(build,stats(build));
+ assert.ok($('characterProgression').innerHTML.includes('1,234'));
+ assert.ok($('characterProgression').innerHTML.includes('Battle Power breakdown'));
+ assert.ok($('characterProgression').innerHTML.includes('XP to level'));
+ builds[0]=build;pilot=0;candidate.name='Iron Gauntlets';
+ $('inventorySearch').oninput({target:{value:'Iron '}});
+ assert.equal($('inventorySearch').value,'Iron ','Typing must preserve spaces and case');
+ $('inventorySearch').oninput({target:{value:'Iron Gauntlets'}});
+ assert.ok($('choices').innerHTML.includes('Iron Gauntlets'));
+ assert.ok(!$('choices').innerHTML.includes('Pulse cannon'));
+ inventorySearchValue='';inventoryFilterValue='chassis';inventoryRarityValue='4';renderEquipment();
+ assert.ok($('choices').innerHTML.includes('Iron Gauntlets'));
+ assert.ok(!$('choices').innerHTML.includes('Vanguard'));
+ inventoryFilterValue='all';inventoryRarityValue='all';inventorySortValue='name';renderEquipment();
+ const labels=Array.from($('choices').innerHTML.matchAll(/class="tile-name">([^<]+)/g),match=>match[1]);
+ assert.deepEqual(labels,[...labels].sort((a,b)=>a.localeCompare(b)));
+ const sword=Items.makeItem({id:'type-sword',slot:'weapon',model:0,rarity:2,origin:'found',weaponKind:'sword'},()=>.5);
+ const gun=Items.makeItem({id:'type-gun',slot:'weapon',model:0,rarity:2,origin:'found',weaponKind:'pulse'},()=>.5);
+ build.inventoryV2.items.push(sword,gun);
+ inventoryTypeValue='melee';inventoryRarityValue='2';inventoryFilterValue='weapon';renderEquipment();
+ assert.ok($('choices').innerHTML.includes('type-sword'));assert.ok(!$('choices').innerHTML.includes('type-gun'));
+ assert.equal(($('choices').innerHTML.match(/class="inventory-empty"/g)||[]).length,32);
+ inventoryTypeValue='ranged';renderEquipment();assert.ok($('choices').innerHTML.includes('type-gun'));assert.ok(!$('choices').innerHTML.includes('type-sword'));
+ inventoryTypeValue='armor';renderEquipment();assert.equal(($('choices').innerHTML.match(/class="inventory-empty"/g)||[]).length,33);
+ assert.ok($('inventoryResults').textContent.includes('0 matching'));
+ assert.ok(matchesInventoryType({slot:'weapon',model:0},'ranged'),'Legacy weapons remain ranged');
+ console.log('PASS: combined type/rarity/slot filters, legacy ranged fallback, empty results and fixed 33-slot layout.');
+ console.log('PASS: previews match actual equip results without mutation, include full-set BP, enforce Crafted Mythic limits, escape names, and show saved balances.');
+ console.log('PASS: multiword inventory search preserves input, combined rarity/slot filters work, and name sorting is alphabetical.');
+ }
+`,context);

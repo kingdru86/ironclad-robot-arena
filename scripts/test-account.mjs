@@ -1,0 +1,76 @@
+import assert from 'node:assert/strict';
+import { readFile, writeFile, mkdtemp, rm } from 'node:fs/promises';
+import path from 'node:path';
+import os from 'node:os';
+import { pathToFileURL } from 'node:url';
+import { DatabaseSync } from 'node:sqlite';
+import ts from 'typescript';
+
+const temp = await mkdtemp(path.join(os.tmpdir(), 'ironclad-account-test-'));
+const sql = new DatabaseSync(':memory:');
+try {
+  for (const file of ['0000_damp_dorian_gray.sql', '0001_lying_iron_fist.sql', '0002_polite_pete_wisdom.sql', '0003_last_supernaut.sql', '0004_huge_sersi.sql', '0005_typical_slipstream.sql', '0006_yummy_starbolt.sql', '0007_broken_sharon_ventura.sql', '0008_naive_forge.sql', '0009_outstanding_proteus.sql', '0010_chunky_giant_girl.sql', '0011_sweet_jetstream.sql', '0012_wakeful_nehzno.sql', '0013_fuzzy_domino.sql']) sql.exec(await readFile('drizzle/' + file, 'utf8'));
+  globalThis.__ironcladTestEnv = { ACCOUNT_IP_SALT: 'test-only-ip-salt', DB: { prepare(query) { return { query, values: [], bind(...values) { return { query, values, async first() { return sql.prepare(query).get(...values) ?? null; }, async all() { return { results: sql.prepare(query).all(...values) }; }, async run() { const result = sql.prepare(query).run(...values); return { meta: { changes: Number(result.changes) } }; } }; }, async first() { return sql.prepare(query).get() ?? null; }, async all() { return { results: sql.prepare(query).all() }; } }; }, async batch(statements) { sql.exec('BEGIN'); try { for (const statement of statements) sql.prepare(statement.query).run(...statement.values); sql.exec('COMMIT'); } catch (error) { sql.exec('ROLLBACK'); throw error; } } } };
+  globalThis.__ironcladTestUser = null;
+  let helper = await readFile('lib/player-account.ts', 'utf8');
+  helper = helper.replace("import { env } from 'cloudflare:workers';", 'const env = globalThis.__ironcladTestEnv;');
+  await writeFile(path.join(temp, 'player-account.mjs'), ts.transpileModule(helper, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText);
+  await writeFile(path.join(temp, 'servers.mjs'), ts.transpileModule((await readFile('lib/servers.ts', 'utf8')).replace("import { env } from 'cloudflare:workers';", 'const env = globalThis.__ironcladTestEnv;'), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText);
+  const newspaper = (await readFile('lib/newspaper.ts', 'utf8')).replace("import { env } from 'cloudflare:workers';", 'const env = globalThis.__ironcladTestEnv;').replace("'./servers'", "'./servers.mjs'");
+  await writeFile(path.join(temp, 'newspaper.mjs'), ts.transpileModule(newspaper, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText);
+  const accountIp = (await readFile('lib/account-ip.ts', 'utf8')).replace("import { env } from 'cloudflare:workers';", 'const env = globalThis.__ironcladTestEnv;');
+  await writeFile(path.join(temp, 'account-ip.mjs'), ts.transpileModule(accountIp, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText);
+  let source = await readFile('app/api/account/route.ts', 'utf8');
+  source = source.replace("import { env } from 'cloudflare:workers';", 'const env = globalThis.__ironcladTestEnv;')
+    .replace("import { getChatGPTUser } from '../../chatgpt-auth';", 'const getChatGPTUser = async () => globalThis.__ironcladTestUser;')
+    .replace("'../../../lib/player-account'", "'./player-account.mjs'")
+    .replace("'../../../lib/newspaper'", "'./newspaper.mjs'")
+    .replace("'../../../lib/account-ip'", "'./account-ip.mjs'");
+  await writeFile(path.join(temp, 'route.mjs'), ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText);
+  const { GET, POST } = await import(pathToFileURL(path.join(temp, 'route.mjs')));
+  const serverSource = (await readFile('app/api/server/route.ts', 'utf8'))
+    .replace("import { env } from 'cloudflare:workers';", 'const env = globalThis.__ironcladTestEnv;')
+    .replace("import { getChatGPTUser } from '../../chatgpt-auth';", 'const getChatGPTUser = async () => globalThis.__ironcladTestUser;')
+    .replace("'../../../lib/player-account'", "'./player-account.mjs'")
+    .replace("'../../../lib/servers'", "'./servers.mjs'")
+    .replace("'../../../lib/newspaper'", "'./newspaper.mjs'");
+  await writeFile(path.join(temp, 'server-route.mjs'), ts.transpileModule(serverSource, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText);
+  const { POST: selectServer } = await import(pathToFileURL(path.join(temp, 'server-route.mjs')));
+  const request = (callsign, origin = 'https://arena.example', ip = '203.0.113.10') => new Request('https://arena.example/api/account', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: origin, ...(ip ? { 'CF-Connecting-IP': ip } : {}) }, body: JSON.stringify({ callsign }) });
+  const getRequest = (ip = '203.0.113.10') => new Request('https://arena.example/api/account', { headers: { 'CF-Connecting-IP': ip } });
+  const serverRequest = (serverId, origin = 'https://arena.example') => new Request('https://arena.example/api/server', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: origin }, body: JSON.stringify({ serverId }) });
+  assert.equal((await GET(getRequest())).status, 401);
+  assert.equal((await POST(request('ATLAS'))).status, 401);
+  assert.equal((await selectServer(serverRequest('vanguard'))).status, 401);
+  globalThis.__ironcladTestUser = { userId: 'pilot-a', email: 'pilot@example.com' };
+  assert.equal((await selectServer(serverRequest('vanguard'))).status, 409);
+  assert.equal((await POST(request('ATLAS', 'https://evil.example'))).status, 403);
+  assert.equal((await POST(request('a'))).status, 400);
+  assert.equal((await POST(request('A B C'))).status, 400);
+  assert.deepEqual(await (await GET(getRequest())).json(), { account: null });
+  assert.equal((await POST(request('NOIP', 'https://arena.example', null))).status, 503);
+  let response = await POST(request('Atlas_01'));
+  assert.equal(response.status, 201);
+  assert.equal((await response.json()).account.callsign, 'ATLAS_01');
+  assert.equal((await (await GET(getRequest())).json()).account.serverId, null);
+  assert.equal((await selectServer(serverRequest('forge', 'https://evil.example'))).status, 403);
+  assert.equal((await selectServer(serverRequest('unknown'))).status, 400);
+  assert.equal((await selectServer(serverRequest('vanguard'))).status, 200);
+  assert.equal((await (await GET(getRequest())).json()).account.serverId, 'vanguard');
+  assert.equal((await selectServer(serverRequest('forge'))).status, 200);
+  assert.equal((await (await GET(getRequest())).json()).account.serverId, 'forge');
+  assert.equal((await POST(request('Different'))).status, 200);
+  assert.equal((await (await GET(getRequest())).json()).account.callsign, 'ATLAS_01');
+  globalThis.__ironcladTestUser = { userId: 'pilot-b', email: 'other@example.com' };
+  assert.equal((await POST(request('REAPER'))).status, 409);
+  assert.equal((await POST(request('atlas_01', 'https://arena.example', '198.51.100.20'))).status, 409);
+  assert.equal((await (await GET(getRequest('198.51.100.20'))).json()).account, null);
+  assert.equal((await selectServer(serverRequest('horizon'))).status, 409);
+  response = await POST(request('REAPER', 'https://arena.example', '198.51.100.20'));
+  assert.equal(response.status, 201);
+  assert.equal(sql.prepare('SELECT count(*) AS count FROM player_accounts').get().count, 2);
+  assert.equal(sql.prepare('SELECT count(*) AS count FROM player_activity').get().count, 4);
+  assert.equal(sql.prepare('SELECT server_id FROM player_accounts WHERE user_id=?').get('pilot-a').server_id, 'forge');
+  assert.equal(sql.prepare('SELECT server_id FROM player_accounts WHERE user_id=?').get('pilot-b').server_id, null);
+  console.log('PASS: authenticated registration, callsign validation, server selection and switching, account isolation, and persistence.');
+} finally { sql.close(); delete globalThis.__ironcladTestEnv; delete globalThis.__ironcladTestUser; await rm(temp, { recursive: true, force: true }); }

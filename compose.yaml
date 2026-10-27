@@ -1,0 +1,36 @@
+services:
+  game:
+    build: .
+    image: ${IRONCLAD_IMAGE:-ironclad-local:latest}
+    command: ["node", "scripts/docker-start.mjs"]
+    init: true
+    volumes:
+      - game-data:/data
+    networks:
+      - arena
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8787/').then(r=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 30s
+
+  gateway:
+    image: ${IRONCLAD_IMAGE:-ironclad-local:latest}
+    command: ["node", "scripts/local-gateway.mjs"]
+    init: true
+    environment:
+      GAME_ORIGIN: http://game:8787
+    ports:
+      - "127.0.0.1:${IRONCLAD_PORT:-8787}:8080"
+    depends_on:
+      game:
+        condition: service_healthy
+    networks:
+      - arena
+
+volumes:
+  game-data:
+
+networks:
+  arena:

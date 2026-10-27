@@ -1,0 +1,3 @@
+import AdminSectionPage from '../admin-section-page';
+export const dynamic = 'force-dynamic';
+export default function ActivityAdministration() { return <AdminSectionPage active="activity" eyebrow="ACTIVITY" title="ACTIVITY" accent="LOGS." description="Inspect important account, combat, economy, equipment, and administrative events." cards={[{ number:'05.1', title:'Player Activity', description:'Filter account, income, combat, equipment, and bank events.', status:'PLANNED' },{ number:'05.2', title:'Administrator Audit', description:'Track server and game configuration changes by operator.', status:'PLANNED' },{ number:'05.3', title:'System Events', description:'Review storage, migration, and server health events.', status:'PLANNED' }]} />; }

@@ -1,0 +1,19 @@
+/* A full-size picker independent of the scaled three-column character sheet. */
+dialog.robot-equip-picker{position:fixed;inset:0;transform:none;margin:auto;width:min(400px,calc(100% - 28px));max-width:400px;max-height:min(640px,calc(100dvh - 32px));padding:18px;border:1px solid #c08a60;border-radius:14px;background:linear-gradient(145deg,#202b36,#101720);color:#eef1f4;box-shadow:0 24px 80px #000b;overflow:auto;overscroll-behavior:contain}
+dialog.robot-equip-picker::backdrop{background:#05090dc9;backdrop-filter:blur(4px)}
+dialog.robot-equip-picker .equip-picker-head{font-size:14px;margin-bottom:4px;gap:12px}
+dialog.robot-equip-picker .equip-picker-head button{width:44px;height:44px;border-radius:8px;flex:none;background:#ffffff08}
+dialog.robot-equip-picker .slot-picker-hint{font-size:12px;line-height:1.5;margin:0 0 12px;padding:0;color:#a9bacb}
+dialog.robot-equip-picker .equip-picker-item{min-height:72px;padding:10px;border-radius:9px;border-left:3px solid var(--item-color);gap:10px}
+dialog.robot-equip-picker .equip-picker-item:disabled{opacity:1;cursor:default;background:#122322;border-color:#355a4d}
+dialog.robot-equip-picker .equip-picker-item:not(:disabled):hover{background:#303e4b;border-color:#f0ad73}
+dialog.robot-equip-picker .equip-picker-item>span{flex:1;white-space:normal;overflow-wrap:anywhere;font-size:13px;font-weight:600;color:var(--item-color)}
+dialog.robot-equip-picker .equip-picker-item small{font-size:10px;line-height:1.4;font-weight:400}
+dialog.robot-equip-picker .equip-picker-item b{font-size:10px;flex:none}
+dialog.robot-equip-picker .picker-art{display:grid;place-items:center;width:40px;height:46px;flex:none}
+dialog.robot-equip-picker .component-art{width:40px;height:46px}
+dialog.robot-equip-picker .picker-stars{color:#d99dff;letter-spacing:2px}
+dialog.robot-equip-picker #slotPickerStatus{padding:0;margin:10px 0;font-size:12px;color:#f4c48d;line-height:1.5}
+dialog.robot-equip-picker #slotPickerStatus:empty{display:none}
+dialog.robot-equip-picker .equip-picker-open{min-height:44px;margin-top:12px;font-size:12px;border-radius:8px;color:#f7dab8}
+#garage .robot-equip-box:focus-visible{outline:3px solid #f5c890;outline-offset:3px}

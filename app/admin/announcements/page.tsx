@@ -1,0 +1,3 @@
+import AdminSectionPage from '../admin-section-page';
+export const dynamic = 'force-dynamic';
+export default function AnnouncementAdministration() { return <AdminSectionPage active="announcements" eyebrow="ANNOUNCEMENTS" title="NEWS" accent="DESK." description="Prepare game announcements, maintenance notices, round updates, and newspaper headlines." cards={[{ number:'04.1', title:'Published Notices', description:'Review announcements currently visible to players.', status:'PLANNED' },{ number:'04.2', title:'Draft Notice', description:'Create and schedule a future newspaper announcement.', status:'PLANNED' },{ number:'04.3', title:'Round Bulletin', description:'Control regular and blitz round messaging.', status:'PLANNED' }]} />; }

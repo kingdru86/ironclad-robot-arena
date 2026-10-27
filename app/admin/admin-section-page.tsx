@@ -1,0 +1,20 @@
+import Link from 'next/link';
+import { chatGPTSignOutPath, requireChatGPTUser } from '../chatgpt-auth';
+import { isAdministrator } from '../../lib/admin';
+import { getPlayerAccount } from '../../lib/player-account';
+import AdminSidebar, { type AdminSection } from './admin-sidebar';
+import AdminStatusRail from './admin-status';
+import PresenceHeartbeat from '../presence-heartbeat';
+import { getAdminStatus } from '../../lib/admin-status';
+import '../portal.css';
+import './admin.css';
+import './mccodes.css';
+
+type AdminCard = { number: string; title: string; description: string; status?: string };
+
+export default async function AdminSectionPage({ active, eyebrow, title, accent, description, cards }: { active: AdminSection; eyebrow: string; title: string; accent: string; description: string; cards: AdminCard[] }) {
+  const user = await requireChatGPTUser(`/admin/${active}`);
+  if (!isAdministrator(user.userId)) return <div className="portal-shell portal-message"><h1>ACCESS DENIED</h1><p>This area is restricted to IRONCLAD administrators.</p><Link href="/newspaper">RETURN TO NEWSPAPER</Link></div>;
+  const [account, status] = await Promise.all([getPlayerAccount(user.userId), getAdminStatus()]);
+  return <div className="portal-shell admin-shell"><PresenceHeartbeat /><header className="portal-header"><Link className="portal-brand" href="/"><span>I</span> IRONCLAD <i>™</i></Link><div className="portal-header-right"><span className="server-pilot">ADMIN / {account?.callsign || 'OPERATOR'}</span><Link className="portal-text-link" href="/newspaper">NEWSPAPER</Link><a className="portal-text-link" href={chatGPTSignOutPath('/')} target="_top">SIGN OUT</a></div></header><div className="admin-workspace"><AdminSidebar active={active} /><main className="admin-main admin-module-main"><div className="portal-eyebrow">IRONCLAD / ADMINISTRATION / {eyebrow}</div><div className="admin-heading admin-module-heading"><div><h1>{title}<br /><em>{accent}</em></h1><p>{description}</p></div><span>SECTION {cards[0]?.number || '00'} / {eyebrow}</span></div><section className="admin-module-grid">{cards.map(card => <article key={card.title} className="admin-module-card"><span>{card.number}</span><div><h2>{card.title}</h2><p>{card.description}</p></div><strong>{card.status || 'READY'}</strong></article>)}</section></main><AdminStatusRail initialStatus={status} /></div><footer className="portal-footer"><span>IRONCLAD / ADMINISTRATION</span><span>AUTHORIZED OPERATORS ONLY</span></footer></div>;
+}

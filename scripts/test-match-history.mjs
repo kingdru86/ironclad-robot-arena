@@ -1,0 +1,55 @@
+import assert from 'node:assert/strict';
+import {readFile,writeFile,mkdtemp,rm} from 'node:fs/promises';
+import path from 'node:path';
+import os from 'node:os';
+import {pathToFileURL} from 'node:url';
+import {DatabaseSync} from 'node:sqlite';
+import ts from 'typescript';
+
+const temp=await mkdtemp(path.join(os.tmpdir(),'ironclad-history-test-'));
+let db;
+try{
+ await writeFile(path.join(temp,'servers.mjs'),ts.transpileModule((await readFile('lib/servers.ts','utf8')).replace("import { env } from 'cloudflare:workers';",'const env=globalThis.__ironcladTestEnv;'),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText);
+ const route=(await readFile('app/api/match-history/route.ts','utf8')).replace("import {env} from 'cloudflare:workers';",'const env=globalThis.__ironcladTestEnv;').replace("from 'zod'",`from '${import.meta.resolve('zod')}'`).replace("'../../../lib/servers'","'./servers.mjs'");
+ await writeFile(path.join(temp,'route.mjs'),ts.transpileModule(route,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText);
+ db=new DatabaseSync(path.join(temp,'history.sqlite'));
+ for(const file of ['0000_damp_dorian_gray.sql','0001_lying_iron_fist.sql','0002_polite_pete_wisdom.sql','0003_last_supernaut.sql','0004_huge_sersi.sql','0005_typical_slipstream.sql','0006_yummy_starbolt.sql','0007_broken_sharon_ventura.sql','0008_naive_forge.sql','0009_outstanding_proteus.sql','0010_chunky_giant_girl.sql','0011_sweet_jetstream.sql','0012_wakeful_nehzno.sql','0013_fuzzy_domino.sql'])db.exec(await readFile('drizzle/'+file,'utf8'));
+ globalThis.__ironcladTestEnv={DB:{prepare(query){return{query,values:[],bind(...values){return{query,values,async first(){return db.prepare(query).get(...values)??null;},async all(){return{results:db.prepare(query).all(...values)};},async run(){db.prepare(query).run(...values);return{meta:{changes:1}};}};},async first(){return db.prepare(query).get()??null;},async all(){return{results:db.prepare(query).all()};}};},async batch(statements){db.exec('BEGIN');try{const results=statements.map(statement=>db.prepare(statement.query).run(...statement.values));db.exec('COMMIT');return results;}catch(error){db.exec('ROLLBACK');throw error;}}}};
+ const {GET,POST}=await import(pathToFileURL(path.join(temp,'route.mjs')));
+ const req=(user,method,body,id,origin)=>new Request('https://arena.example/api/match-history'+(id?'?id='+id:''),{method,headers:{...(user?{'oai-authenticated-user-id':user}:{}),...(body?{'Content-Type':'application/json'}:{}),...(origin?{Origin:origin}:{})},...(body?{body:JSON.stringify(body)}:{})});
+ const gear={shoulders:0,arms:0,hands:0,legs:0,reactor:0,module:0};
+ const robot=name=>({name,chassis:0,head:0,weapon:0,drive:0,color:'#d8c7a0',accent:'#ff6b2d',gear,maxHp:100,bp:58});
+ const report=()=>({shots:1,hits:1,damage:10,crit:0,lightning:10,physical:0,healing:0,ability:0,hazard:0,coreDamage:0,shieldBlocked:0,energyRestored:0,voidMarks:0});
+ const payload={summary:{mode:'control',arena:'crossfire',robots:[robot('ATLAS'),robot('GHOST')],report:[report(),report()],score:[100,50],winner:0,duration:42},replay:[[0,180,0,0,130,330,0,100,970,330,0,100],[42,0,100,50,550,330,0,80,970,330,0,10]]};
+ assert.equal((await GET(req(null,'GET'))).status,401);
+ assert.equal((await POST(req('pilot','POST',payload,null,'https://evil.example'))).status,403);
+ assert.equal((await POST(req('pilot','POST',{...payload,summary:{...payload.summary,winner:3}}))).status,400);
+ assert.equal((await POST(req('pilot','POST',{...payload,summary:{...payload.summary,mode:'duel'}}))).status,400);
+ assert.equal((await POST(req('pilot','POST',{...payload,summary:{...payload.summary,mode:'friend'}}))).status,400);
+ assert.equal((await POST(req('pilot','POST',payload))).status,409);
+ db.prepare('INSERT INTO player_accounts (user_id,callsign,server_id,created_at) VALUES (?,?,?,?)').run('pilot','ATLAS','vanguard',new Date().toISOString());
+ db.prepare('INSERT INTO server_robot_saves (user_id,server_id,payload,revision,updated_at) VALUES (?,?,?,1,?)').run('pilot','vanguard',JSON.stringify([{name:'ATLAS',progression:{level:72,rebirth:4,cycle:'cycle-four'}}]),new Date().toISOString());
+ const snapshotResult=await POST(req('pilot','POST',{...payload,summary:{...payload.summary,pilot:0,difficulty:'elite'}}));assert.equal(snapshotResult.status,200);const snapshotId=(await snapshotResult.json()).id;
+ const snapshotSummary=JSON.parse(db.prepare('SELECT summary FROM match_history WHERE id=?').get(snapshotId).summary);assert.deepEqual(snapshotSummary.progressionSnapshot,{level:72,rebirth:4,cycle:'cycle-four'});
+ assert.equal((await POST(req('pilot','POST',{...payload,summary:{...payload.summary,pilot:1}}))).status,409);
+ assert.equal((await POST(req('pilot','POST',{...payload,summary:{...payload.summary,pilot:0,progressionSnapshot:{level:140}}}))).status,400);
+ db.prepare('DELETE FROM match_history WHERE id=?').run(snapshotId);db.prepare('DELETE FROM server_results WHERE match_id=?').run(snapshotId);
+ console.log('PASS: match snapshots derive character level/rebirth/cycle from the database and reject client snapshot injection.');
+ const created=await POST(req('pilot','POST',payload));assert.equal(created.status,200);const {id}=await created.json();
+ const list=await (await GET(req('pilot','GET'))).json();assert.equal(list.matches.length,1);assert.equal(list.matches[0].summary.mode,'control');assert.equal(list.matches[0].serverId,'vanguard');assert.equal(list.matches[0].replay,undefined);
+ const detail=await (await GET(req('pilot','GET',null,id))).json();assert.deepEqual(detail.replay,payload.replay);assert.equal(detail.serverId,'vanguard');
+ db.prepare('UPDATE player_accounts SET server_id=? WHERE user_id=?').run('forge','pilot');
+ const hunt={...payload,summary:{...payload.summary,mode:'hunt',enemyTier:'world',arena:'reactor',score:[1,0]}};
+ assert.equal((await POST(req('pilot','POST',hunt))).status,200);
+ const huntList=await (await GET(req('pilot','GET'))).json();assert.equal(huntList.matches.length,1);assert.equal(huntList.matches[0].summary.enemyTier,'world');assert.equal(huntList.matches[0].serverId,'forge');assert.equal((await GET(req('pilot','GET',null,id))).status,404);
+ db.prepare('UPDATE player_accounts SET server_id=? WHERE user_id=?').run('vanguard','pilot');
+ assert.equal((await (await GET(req('pilot','GET'))).json()).matches[0].id,id);
+ assert.deepEqual(db.prepare('SELECT server_id FROM server_results WHERE user_id=?').all('pilot').map(row=>row.server_id).sort(),['forge','vanguard']);
+ db.prepare('DELETE FROM match_history WHERE id=?').run(id);
+ assert.equal(db.prepare('SELECT count(*) AS count FROM server_results WHERE user_id=?').get('pilot').count,2);
+ db.prepare('INSERT INTO player_accounts (user_id,callsign,server_id,created_at) VALUES (?,?,?,?)').run('other','OTHER','vanguard',new Date().toISOString());
+ assert.equal((await GET(req('other','GET',null,id))).status,404);
+ assert.equal((await (await GET(req('other','GET'))).json()).matches.length,0);
+ console.log('PASS: match history validation, persistence, private listing, replay retrieval, and account/server isolation.');
+}finally{db?.close();delete globalThis.__ironcladTestEnv;await rm(temp,{recursive:true,force:true});}
+

@@ -1,0 +1,1 @@
+ALTER TABLE `match_history` ADD `loot_claimed_at` text;
