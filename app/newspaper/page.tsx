@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation';
 import { chatGPTSignOutPath, requireChatGPTUser } from '../chatgpt-auth';
 import { getPlayerAccount } from '../../lib/player-account';
-import { getServer } from '../../lib/servers';
+import { getPlayableServer as getServer } from '../../lib/servers';
 import { isAdministrator } from '../../lib/admin';
 import { getNewspaperActivity, type NewsEvent } from '../../lib/newspaper';
 import PresenceHeartbeat from '../presence-heartbeat';

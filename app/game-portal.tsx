@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation';
 import { requireChatGPTUser, chatGPTSignOutPath } from './chatgpt-auth';
 import { getPlayerAccount } from '../lib/player-account';
-import { getServer } from '../lib/servers';
+import { getPlayableServer as getServer } from '../lib/servers';
 import PresenceHeartbeat from './presence-heartbeat';
 import GameFrame from './game-frame';
 import './portal.css';

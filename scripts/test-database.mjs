@@ -210,6 +210,19 @@ try {
   assert.deepEqual(latest.builds[1].inventoryV2.items.find(i=>i.id===crafted.id),crafted);assert.equal(latest.builds[0].inventoryV2.materials.scrap,80);
   assert.ok(buildSchema.safeParse(latest.builds[1]).success);
   assert.equal(sql.prepare("SELECT count(*) AS n FROM player_activity WHERE user_id=? AND title='Crafted equipment'").get('owner-a').n,1);
+
+  // A server closed after login cannot be accessed through cached page/API state.
+  const closedSnapshot=sql.prepare('SELECT payload,revision FROM server_robot_saves WHERE user_id=? AND server_id=?').get('owner-a','vanguard');
+  for(const [status,open] of [['online',0],['maintenance',1],['offline',1],['invalid',1]]){
+    sql.prepare('UPDATE server_settings SET status=?,is_open=? WHERE server_id=?').run(status,open,'vanguard');
+    assert.equal((await GET(request('owner-a'))).status,409);
+    assert.equal((await action('craft',{recipeId:'common-equipment',slot:'head',model:0,confirmed:true})).status,409);
+    assert.deepEqual(sql.prepare('SELECT payload,revision FROM server_robot_saves WHERE user_id=? AND server_id=?').get('owner-a','vanguard'),closedSnapshot);
+  }
+  sql.prepare('UPDATE server_settings SET status=?,is_open=? WHERE server_id=?').run('online',1,'vanguard');
+  assert.equal((await GET(request('owner-a'))).status,200);
+  assert.deepEqual(sql.prepare('SELECT payload,revision FROM server_robot_saves WHERE user_id=? AND server_id=?').get('owner-a','vanguard'),closedSnapshot);
+  console.log('PASS: previously selected closed, maintenance, offline and invalid-state servers reject reads and equipment writes without changing saved data; reopening restores access.');
   console.log('PASS: atomic crafting, insufficient funds, capacity, recipe validation, forged-cost/rarity rejection, duplicate revisions and persisted random rolls.');
   console.log('PASS: salvage confirmation, equipment/loadout/gem protections, shared material persistence, replay conflicts and forged-balance rejection.');
   console.log('PASS: 33-slot server capacity, full inventory claims do not consume rewards, melee metadata persists.');

@@ -59,6 +59,14 @@ try {
   assert.equal((await (await GET(getRequest())).json()).account.serverId, 'vanguard');
   assert.equal((await selectServer(serverRequest('forge'))).status, 200);
   assert.equal((await (await GET(getRequest())).json()).account.serverId, 'forge');
+  for (const [status, open] of [['online',0],['maintenance',1],['offline',1],['invalid',1]]) {
+    sql.prepare('UPDATE server_settings SET status=?,is_open=? WHERE server_id=?').run(status,open,'forge');
+    assert.equal((await selectServer(serverRequest('forge'))).status,409,'Previously selected unavailable server must reject entry');
+    assert.equal(sql.prepare('SELECT server_id FROM player_accounts WHERE user_id=?').get('pilot-a').server_id,'forge');
+  }
+  sql.prepare('UPDATE server_settings SET status=?,is_open=? WHERE server_id=?').run('online',1,'forge');
+  assert.equal((await selectServer(serverRequest('forge'))).status,200);
+
   assert.equal((await POST(request('Different'))).status, 200);
   assert.equal((await (await GET(getRequest())).json()).account.callsign, 'ATLAS_01');
   globalThis.__ironcladTestUser = { userId: 'pilot-b', email: 'other@example.com' };

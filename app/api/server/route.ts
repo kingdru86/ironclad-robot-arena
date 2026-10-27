@@ -21,7 +21,7 @@ export async function POST(request: Request) {
     server = await getServer((JSON.parse(raw) as { serverId?: unknown } | null)?.serverId);
   } catch { return json({ error: 'Invalid request.' }, 400); }
   if (!server) return json({ error: 'Choose an available server.' }, 400);
-  if (!server.isOpen) return json({ error: `${server.name} is not accepting players right now.` }, 409);
+  if (!server.isOpen || server.status !== 'online') return json({ error: `${server.name} is not accepting players right now.` }, 409);
   try {
     const account = await getPlayerAccount(user.userId);
     if (!account) return json({ error: 'Register your pilot first.' }, 409);

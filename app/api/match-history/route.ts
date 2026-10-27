@@ -1,6 +1,6 @@
 import {env} from 'cloudflare:workers';
 import {z} from 'zod';
-import {getServer} from '../../../lib/servers';
+import {getPlayableServer as getServer} from '../../../lib/servers';
 export const dynamic='force-dynamic';
 const headers={'Cache-Control':'private, no-store','Vary':'oai-authenticated-user-id'};
 const json=(body:unknown,status=200)=>Response.json(body,{status,headers});

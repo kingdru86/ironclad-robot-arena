@@ -3,7 +3,7 @@
 Use `[x]` only for verified working functionality. The codebase must be audited before marking tasks complete.
 
 ## Phase 1 — Login, Authentication, Sessions (FIRST)
-- [ ] Audit and preserve existing auth provider, accounts and route guards
+- [x] Audit and preserve existing auth provider, accounts and route guards — see AUTH-AUDIT.md (October 27, 2026)
 - [ ] Implement Login → Authentication → Server Selection → Character Selection → Enter Game
 - [ ] Persist valid authenticated sessions across refresh/browser reopening
 - [ ] Remember last valid server, character, and game destination

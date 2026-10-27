@@ -1,7 +1,7 @@
 import { env } from 'cloudflare:workers';
 import '../public/game/items-engine.js';
 const Items=(globalThis as any).IroncladItems;
-import { getServer, type ServerId } from './servers';
+import { getPlayableServer as getServer, type ServerId } from './servers';
 
 export type ServerSaveRow = { payload: string; revision: number; updated_at: string };
 

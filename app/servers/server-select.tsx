@@ -5,7 +5,7 @@ import type { ManagedServer, ServerId } from '../../lib/servers';
 import type { CharacterSummary } from '../../lib/character-roster';
 
 export default function ServerSelect({ currentServerId, rosters, servers }: { currentServerId: string | null; rosters: Record<ServerId, CharacterSummary[]>; servers: ManagedServer[] }) {
-  const [selected, setSelected] = useState<ServerId | null>(servers.find(server => server.id === currentServerId)?.id ?? null);
+  const [selected, setSelected] = useState<ServerId | null>(servers.find(server => server.id === currentServerId && server.isOpen && server.status === 'online')?.id ?? null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   async function enter() {
@@ -21,9 +21,9 @@ export default function ServerSelect({ currentServerId, rosters, servers }: { cu
   }
   return <div className="server-selector"><div className="server-grid">{servers.map(server => {
     const characters = rosters[server.id] || [];
-    const unavailable = !server.isOpen && currentServerId !== server.id;
+    const unavailable = !server.isOpen || server.status !== 'online';
     return <button type="button" key={server.id} disabled={unavailable} className={`server-card ${selected === server.id ? 'selected' : ''} ${unavailable ? 'unavailable' : ''}`} onClick={() => !unavailable && setSelected(server.id)} aria-pressed={selected === server.id}>
-      <span className="server-card-top"><small>SERVER {server.number}</small><span>{currentServerId === server.id ? 'CURRENT' : server.status.toUpperCase()} · {characters.length}/3 CHARACTERS</span></span>
+      <span className="server-card-top"><small>SERVER {server.number}</small><span>{currentServerId === server.id ? 'CURRENT · '+server.status.toUpperCase() : server.status.toUpperCase()} · {characters.length}/3 CHARACTERS</span></span>
       <span className="server-card-glyph" aria-hidden="true">{server.number}</span>
       <strong>{server.name.toUpperCase()}</strong><span className="server-card-motto">{server.motto}</span><span className="server-card-description">{server.description}</span>
       <span className="server-character-count"><b>{characters.length}</b> / 3 CHARACTERS</span>
