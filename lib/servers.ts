@@ -15,6 +15,10 @@ export const defaultServers: ManagedServer[] = [
   { id: 'horizon', number: '03', name: 'Eternal', motto: 'Your legacy never resets.', description: 'Permanent world · standard 1× XP and credits. Characters and progress carry forward indefinitely.', status: 'online', isOpen: true, mode: 'eternal', rateMultiplier: 1, durationMonths: null, cycleStartedAt: null, cycleEndsAt: null, roundNumber: 1 },
 ];
 
+export function serverModeLabel(server: Pick<ManagedServer, 'mode' | 'roundNumber'>): string {
+  return server.mode === 'eternal' ? 'ETERNAL' : `${server.mode === 'seasonal' ? 'SEASON' : 'BLITZ'} (ROUND ${server.roundNumber})`;
+}
+
 export function validServerId(value: unknown): value is ServerId {
   return typeof value === 'string' && /^[a-z][a-z0-9-]{2,31}$/.test(value);
 }
