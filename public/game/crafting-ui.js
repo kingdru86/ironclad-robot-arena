@@ -3,7 +3,7 @@
  const panel=document.createElement('section');panel.id='craftingPanel';panel.className='panel salvage-panel';$('blacksmith').append(panel);
  let recipeId='common-equipment',slot='head',model=0,weaponKind='pulse',review=null,message='';
  function renderCrafting(){
-  const build=builds[pilot],bank=builds[0].inventoryV2,quote=Items.craftQuote(build,bank,recipeId,slot,model,weaponKind);
+  const build=builds[pilot],bank=sharedBank,quote=Items.craftQuote(build,bank,recipeId,slot,model,weaponKind);
   if(review&&(review.pilot!==pilot||review.revision!==cloudRevision))review=null;
   const recipe=Items.recipes[recipeId],scrap=bank?.materials?.scrap||0;
   panel.innerHTML='<div class="section-label">BLACKSMITH / CRAFTING</div><h2>FORGE YOUR NEXT COMPONENT.</h2><p>Spend shared Scrap to create one item for '+GearUI.escape(build.name)+'. Rolls are saved once; refreshing never rerolls them.</p><div class="craft-selectors">'+

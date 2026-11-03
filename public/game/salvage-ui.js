@@ -4,7 +4,7 @@
  const bankPanel=document.createElement('section');bankPanel.className='panel';bankPanel.id='materialVault';$('bank').append(bankPanel);
  let review=null,message='';
  function renderSalvage(){
-  const b=builds[pilot],item=inspectedItem(),quote=Items.salvageQuote(b,item),scrap=builds[0].inventoryV2?.materials?.scrap||0;
+  const b=builds[pilot],item=inspectedItem(),quote=Items.salvageQuote(b,item),scrap=sharedBank?.materials?.scrap||0;
   if(review&&(review.id!==item?.id||review.pilot!==pilot||review.revision!==cloudRevision))review=null;
   const disabled=!quote.allowed||!cloudReady||itemBusy||scrap+quote.scrap>Items.materialCap;
   bankPanel.innerHTML='<div class="section-label">SHARED MATERIAL VAULT</div><h2>'+scrap.toLocaleString()+' SCRAP</h2><p>Shared by your three characters on this server. Materials do not occupy equipment slots.</p><a href="/blacksmith" data-district="blacksmith">SALVAGE EQUIPMENT →</a>';

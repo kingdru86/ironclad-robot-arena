@@ -8,7 +8,7 @@
  const panel=document.createElement('section');panel.id='inventorySupplies';panel.className='inventory-supplies';panel.hidden=true;armory.append(panel);
  let category='equipment';
  function renderCategories(){
-  const b=builds[pilot],c=combatFor(b).consumables,s=stats(b),scrap=builds[0].inventoryV2?.materials?.scrap||0;
+  const b=builds[pilot],c=combatFor(b).consumables,s=stats(b),scrap=sharedBank?.materials?.scrap||0;
   armory.dataset.inventoryCategory=category;
   tabs.querySelectorAll('[data-inventory-category]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.inventoryCategory===category)));
   tabs.querySelector('[data-category-count="equipment"]').textContent='('+ (b.inventoryV2?.items.length||0)+')';

@@ -16,9 +16,7 @@ export async function POST(request:Request){
   const account=await getPlayerAccount(user.userId),server=await getPlayableServer(account?.serverId);
   if(!server||body.serverId!==server.id)return json({error:'Server selection changed. Select your server again.'},409);
   const saved=await env.DB.prepare('SELECT payload FROM server_robot_saves WHERE user_id=? AND server_id=?').bind(user.userId,server.id).first<{payload:string}>();
-  if(saved && !JSON.parse(saved.payload)?.[body.pilot])return json({error:'Character unavailable.'},409);
-  // No save means one of the three established starter slots. Existing first-load
-  // initialization creates the same roster; selection never generates gear.
+  if(!saved || !JSON.parse(saved.payload)?.[body.pilot])return json({error:'Create a character before selecting it.'},409);
   const result=await env.DB.prepare(`INSERT INTO player_play_context (user_id,server_id,pilot,destination,updated_at)
    SELECT ?,?,?,?,? WHERE EXISTS (SELECT 1 FROM player_accounts WHERE user_id=? AND server_id=?)
    ON CONFLICT(user_id,server_id) DO UPDATE SET pilot=excluded.pilot,destination=excluded.destination,updated_at=excluded.updated_at`).bind(user.userId,server.id,body.pilot,body.destination,new Date().toISOString(),user.userId,server.id).run();

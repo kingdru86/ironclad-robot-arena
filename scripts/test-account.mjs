@@ -95,6 +95,8 @@ try {
   assert.equal((await saveContext(contextRequest({},'https://evil.example'))).status,403);
   for(const patch of [{pilot:-1},{pilot:3},{pilot:'1'},{destination:'//evil.example'},{destination:'constructor'},{destination:'admin'}])assert.equal((await saveContext(contextRequest(patch))).status,400);
   assert.equal((await saveContext(contextRequest({serverId:'vanguard'}))).status,409);
+  assert.equal((await saveContext(contextRequest())).status,409);
+  sql.prepare('INSERT INTO server_robot_saves(user_id,server_id,payload,revision,updated_at) VALUES (?,?,?,?,?)').run('pilot-a','forge','[{},{}]',1,new Date().toISOString());
   assert.equal((await saveContext(contextRequest())).status,200);
   assert.deepEqual(await getPlayContext('pilot-a','forge'),{pilot:1,destination:'blacksmith'});
   assert.equal(await getPlayContext('pilot-b','forge'),null);
@@ -103,7 +105,7 @@ try {
   assert.equal((await saveContext(contextRequest({pilot:2}))).status,409);
   assert.equal((await getPlayContext('pilot-a','forge')).pilot,1);
   sql.prepare('UPDATE server_settings SET status=? WHERE server_id=?').run('online','forge');
-  sql.prepare('INSERT INTO server_robot_saves(user_id,server_id,payload,revision,updated_at) VALUES (?,?,?,?,?)').run('pilot-a','forge','[{}]',1,new Date().toISOString());
+  sql.prepare('UPDATE server_robot_saves SET payload=? WHERE user_id=? AND server_id=?').run('[{}]','pilot-a','forge');
   assert.equal((await saveContext(contextRequest({pilot:2}))).status,409);
   assert.equal((await saveContext(contextRequest({pilot:0,destination:'newspaper'}))).status,200);
   sql.prepare('UPDATE player_play_context SET destination=? WHERE user_id=?').run('//evil.example','pilot-a');

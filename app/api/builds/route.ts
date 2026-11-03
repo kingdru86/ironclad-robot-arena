@@ -1,5 +1,6 @@
 import { env } from 'cloudflare:workers';
 import { saveSchema } from '../../../lib/build-schema';
+import { characterPayload } from '../../../lib/character-payload';
 import { getSelectedServerSave } from '../../../lib/server-saves';
 import '../../../public/game/items-engine.js';
 const Items=(globalThis as any).IroncladItems;
@@ -15,6 +16,13 @@ export async function GET(request:Request){
     const {serverId,save:row}=await getSelectedServerSave(userId);
     if(!serverId)return json({error:'Select a server before loading characters.'},409);
     if(!row)return json({builds:null,revision:0,updatedAt:null});
+    const selected = new URL(request.url).searchParams.get('pilot');
+    if (selected !== null) {
+      if (!/^[0-2]$/.test(selected)) return json({error:'Invalid character.'},400);
+      const builds = JSON.parse(row.payload);
+      if (!builds[Number(selected)]) return json({error:'Select an existing character.'},404);
+      return json({...characterPayload(builds, Number(selected)),revision:row.revision,updatedAt:row.updated_at});
+    }
     return json({builds:JSON.parse(row.payload),revision:row.revision,updatedAt:row.updated_at});
   }catch(error){console.error('Load robot save failed',error instanceof Error?error.message:'unknown');return json({error:'Unable to load saved robots. Please retry.'},503);}
 }
@@ -31,11 +39,20 @@ export async function PUT(request:Request){
   let body:unknown;try{body=JSON.parse(raw);}catch{return json({error:'Invalid JSON.'},400);}
   const parsed=saveSchema.safeParse(body);
   if(!parsed.success)return json({error:'Invalid robot build.',details:parsed.error.issues.map(i=>({path:i.path.join('.'),message:i.message})).slice(0,10)},400);
-  const {revision,builds}=parsed.data;
+  const {revision,pilot}=parsed.data;
+  let builds=parsed.data.builds;
   const updatedAt=new Date().toISOString();
   try{
     const {serverId,save:previous}=await getSelectedServerSave(userId);
     if(!serverId)return json({error:'Select a server before saving characters.'},409);
+    if(previous && pilot === undefined && JSON.parse(previous.payload).length !== builds.length)return json({error:'Character saves cannot add or remove roster slots.'},409);
+    if(pilot !== undefined){
+      if(!previous || builds.length !== 1)return json({error:'Select an existing character.'},409);
+      const stored=JSON.parse(previous.payload);
+      if(!stored[pilot])return json({error:'Character not found.'},404);
+      stored[pilot]={...builds[0],progression:stored[pilot].progression,inventoryV2:stored[pilot].inventoryV2};
+      builds=stored;
+    }
     // Item records may only change through the equipment endpoint.
     if(previous){const stored=JSON.parse(previous.payload);builds.forEach((b:any,i:number)=>{b.progression=stored[i]?.progression||{level:1,rebirth:0,xp:0,lifetimeXp:0,cycle:'initial'};if(stored[i]?.inventoryV2){b.inventoryV2=stored[i].inventoryV2;Items.syncModels(b);}else delete b.inventoryV2;});}
     else builds.forEach((b:any)=>{delete b.inventoryV2;b.progression={level:1,rebirth:0,xp:0,lifetimeXp:0,cycle:'initial'};});
@@ -43,6 +60,6 @@ export async function PUT(request:Request){
       ? await env.DB.prepare('INSERT INTO server_robot_saves (user_id,server_id,payload,revision,updated_at) VALUES (?,?,?,1,?) ON CONFLICT(user_id,server_id) DO NOTHING').bind(userId,serverId,JSON.stringify(builds),updatedAt).run()
       : await env.DB.prepare('UPDATE server_robot_saves SET payload = ?, revision = revision + 1, updated_at = ? WHERE user_id = ? AND server_id = ? AND revision = ?').bind(JSON.stringify(builds),updatedAt,userId,serverId,revision).run();
     if(!result.meta.changes)return json({error:'Your robots changed on another device. Load the latest saved version before editing.'},409);
-    return json({revision:revision+1,updatedAt,progression:builds.map(b=>b.progression)});
+    return json({revision:revision+1,updatedAt,...(pilot === undefined ? {progression:builds.map(b=>b.progression)} : {selectedProgression:builds[pilot].progression})});
   }catch(error){console.error('Save robot build failed',error instanceof Error?error.message:'unknown');return json({error:'Unable to save. Your changes remain on this page; retry saving.'},503);}
 }

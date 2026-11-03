@@ -1,4 +1,5 @@
 import {env} from 'cloudflare:workers';
+import { characterPayload } from '../../../lib/character-payload';
 import '../../../public/game/items-engine.js';
 import { recordActivity } from '../../../lib/newspaper';
 import { getSelectedServerSave } from '../../../lib/server-saves';
@@ -18,7 +19,7 @@ export async function POST(request:Request){
   if(!serverId)return json({error:'Select a server before managing equipment.'},409);
   if(!row)return json({error:'Load your robots before managing gear.'},404);
   if(row.revision!==body.revision)return json({error:'Your save changed on another device. Reload the cloud version.'},409);
-  const builds=JSON.parse(row.payload),b=builds[body.pilot];if(!Array.isArray(builds)||builds.length!==3||!b)return json({error:'Load your three-character save first.'},409);let outcome:string|null=null,claimedMatchId:string|null=null,itemName:string|null=null,saleAmount:number|null=null,rewards:any=null,materialsEarned:any=null,materialsSpent:any=null;
+  const builds=JSON.parse(row.payload),b=builds[body.pilot];if(!Array.isArray(builds)||builds.length<1||builds.length>3||!b)return json({error:'Load your character save first.'},409);let outcome:string|null=null,claimedMatchId:string|null=null,itemName:string|null=null,saleAmount:number|null=null,rewards:any=null,materialsEarned:any=null,materialsSpent:any=null;
   if(body.action==='init'){builds.forEach((build:any,index:number)=>I.migrate(build,index,body.names,{fresh:body.fresh===true||index===2}));}
   else if(body.action==='prune'){builds.forEach((build:any)=>I.pruneStatic(build));outcome='inventory-cleaned';}
   else if(body.action==='rebirth'){I.progression.rebirth(b,crypto.randomUUID());outcome='reborn';}
@@ -112,6 +113,6 @@ export async function POST(request:Request){
   const activityTitle:Record<string,string>={craft:'Crafted equipment',salvage:'Salvaged equipment',bankDeposit:'Deposited equipment',bankWithdraw:'Withdrew equipment',claim:'Claimed match loot',sell:'Sold equipment',equip:'Equipped item',unequip:'Unequipped item',enhance:'Enhanced equipment',endow:'Endowed equipment',socket:'Added socket',gem:'Changed socketed gem',repair:'Repaired equipment',enchant:'Enchanted equipment',temper:'Tempered equipment',transmute:'Transmuted equipment',saveLoadout:'Saved loadout',equipLoadout:'Equipped loadout',deleteLoadout:'Deleted loadout'};
   const title=outcome==='reborn'?'Robot reborn':outcome==='temper-failed'?'Tempering attempt failed':outcome==='transmute-failed'?'Transmutation attempt failed':outcome==='transmute-locked'?'Transmutation locked equipment':activityTitle[body.action];
   if(title)await recordActivity(userId,body.action==='sell'?'income':'equipment',title,`${itemName||body.name||'Equipment'} · ${b.name}${outcome?` · ${outcome}`:''}`,saleAmount,serverId);
-  return json({builds,revision:row.revision+1,updatedAt,itemId:body.itemId??null,outcome,rewards,materialsEarned,materialsSpent});
+  return json({...(body.selectedOnly===true?characterPayload(builds,body.pilot):{builds}),revision:row.revision+1,updatedAt,itemId:body.itemId??null,outcome,rewards,materialsEarned,materialsSpent});
  }catch(error){return json({error:error instanceof Error?error.message:'Unable to update equipment.'},400);}
 }

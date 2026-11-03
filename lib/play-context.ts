@@ -9,6 +9,7 @@ export async function getPlayContext(userId:string,serverId:string) {
  const row=await env.DB.prepare('SELECT pilot,destination FROM player_play_context WHERE user_id=? AND server_id=?').bind(userId,serverId).first<{pilot:number;destination:string}>();
  if(!row || !validPilot(row.pilot)) return null;
  const saved=await env.DB.prepare('SELECT payload FROM server_robot_saves WHERE user_id=? AND server_id=?').bind(userId,serverId).first<{payload:string}>();
+ if(!saved)return null;
  if(saved){try{if(!JSON.parse(saved.payload)?.[row.pilot])return null;}catch{return null;}}
  return {pilot:row.pilot,destination:validDestination(row.destination)?row.destination:'newspaper'};
 }

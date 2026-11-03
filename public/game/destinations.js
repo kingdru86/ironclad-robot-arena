@@ -24,7 +24,7 @@
     const scene = document.createElement('main');
     scene.id = id;
     scene.className = 'district-page hidden';
-    scene.innerHTML = '<a class="district-back" href="/explore" data-district="explore">← EXPLORE</a><div class="heading"><div><div class="eyebrow">IRONCLAD / CITY DISTRICT</div><h1>'+title+'</h1><p>'+description+'</p></div><div class="destination-character"><span data-active-character></span><button class="outline" data-next-character>NEXT CHARACTER</button></div></div>';
+    scene.innerHTML = '<a class="district-back" href="/explore" data-district="explore">← EXPLORE</a><div class="heading"><div><div class="eyebrow">IRONCLAD / CITY DISTRICT</div><h1>'+title+'</h1><p>'+description+'</p></div><div class="destination-character"><span data-active-character></span></div></div>';
     document.querySelector('body > footer').before(scene);
     scenes[id] = scene;
   }
@@ -121,9 +121,7 @@
     if (link && !event.ctrlKey && !event.metaKey && !event.shiftKey && event.button === 0) {
       event.preventDefault(); setPage(link.dataset.district);
     }
-    if (event.target.closest('[data-next-character]')) {
-      pilot = (pilot+1)%builds.length; selectedItemId = null; renderGarage();
-    }
+
   });
   window.addEventListener('message', event => {
     if (event.origin !== window.location.origin || event.source !== window.parent || event.data?.type !== 'ironclad:restore-view') return;
