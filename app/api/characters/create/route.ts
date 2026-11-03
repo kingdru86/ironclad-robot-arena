@@ -26,19 +26,12 @@ export async function POST(request: Request) {
   const requestedSlot = data.get('slot');
   const slot = requestedSlot === null ? firstFreeSlot(roster) : /^[0-2]$/.test(String(requestedSlot)) ? Number(requestedSlot) : -1;
   if (slot < 0 || roster[slot]) return new Response('Choose an empty character slot.', { status: 409 });
-  const keys=['strength','intelligence','willpower','dexterity'] as const;
-  const allocation=Object.fromEntries(keys.map(key=>[key, Number(data.get('attribute_'+key))]));
-  if(keys.some(key=>{
-    const raw=data.get('attribute_'+key);
-    return typeof raw!=='string'||!/^(?:0|[1-9]|10)$/.test(raw);
-  })||keys.reduce((sum,key)=>sum+allocation[key],0)!==30)
-    return new Response('Allocate exactly 30 attribute points, with each starting attribute at most 20.',{status:400});
   const slots = ['head','chassis','shoulders','arms','hands','legs','drive','reactor','module','weapon'];
   const build = buildSchema.parse({
     name, chassis: Number(chassis), head: 0, weapon: 0, drive: 0, color, accent,
-    attributes: Object.fromEntries(keys.map(key=>[key,10+allocation[key]])), archetype,
+    attributes: { strength: 10, intelligence: 10, willpower: 10, dexterity: 10 }, archetype,
     gear: { shoulders: -1, arms: -1, hands: -1, legs: -1, reactor: -1, module: -1 },
-    progression: { level: 1, rebirth: 0, xp: 0, lifetimeXp: 0, cycle: 'initial', attributeBudget: 30 },
+    progression: { level: 1, rebirth: 0, xp: 0, lifetimeXp: 0, cycle: 'initial' },
     forging: Object.fromEntries(slots.map(slot => [slot, Array.from({length:3}, () => ({quality:0,plus:0,sockets:0,gems:0}))])),
     inventoryV2: { version: 2, items: [], equipped: {}, prunedStatic: true },
   });
