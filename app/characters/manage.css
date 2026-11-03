@@ -1,4 +1,6 @@
 .character-manage-card{min-height:300px;display:flex;flex-direction:column}
+.character-back-link{display:inline-flex;margin-bottom:28px;padding:12px 16px;border:1px solid #5d6871;color:#f4bb8c;background:#1a2229;text-decoration:none;font:700 11px ui-monospace,Consolas,monospace;letter-spacing:1px}
+.character-back-link:hover{border-color:#ff8a4f;color:#fff}
 .character-manage-card>strong{font-size:clamp(27px,3vw,44px);overflow-wrap:anywhere}
 .character-card-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:auto;padding-top:28px}
 .character-card-actions .portal-primary,.character-create-button{display:inline-flex;justify-content:center;align-items:center;text-align:center;text-decoration:none}
