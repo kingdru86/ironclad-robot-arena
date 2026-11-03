@@ -5,16 +5,22 @@ await import('../public/game/items-engine.js');
 const I=globalThis.IroncladItems,P=I.progression;
 assert.equal(P.xpRequired(1),300);assert.equal(P.xpRequired(69),3972769);assert.equal(P.xpRequired(70),0);
 for(let level=1;level<69;level++)assert.ok(P.xpRequired(level+1)>P.xpRequired(level));
-const build={progression:{level:1,rebirth:0},inventoryV2:{items:[I.reference()],equipped:{chassis:'voidreign-reference'},silver:4321,stash:[I.reference('vault')]},attributes:{strength:10},name:'Atlas'};
-assert.equal(P.addExperience(build,300+2250+25),2);assert.equal(build.progression.level,3);assert.equal(build.progression.xp,25);
+const build={progression:{level:1,rebirth:0,attributeBudget:0},inventoryV2:{items:[I.reference()],equipped:{chassis:'voidreign-reference'},silver:4321,stash:[I.reference('vault')]},attributes:{strength:10},name:'Atlas'};
+assert.equal(P.addExperience(build,300+2250+25),2);assert.equal(build.progression.level,3);assert.equal(build.progression.xp,25);assert.equal(build.progression.attributeBudget,2);
 assert.throws(()=>P.addExperience(build,-1),/Invalid/);assert.throws(()=>P.rebirth(build,'new'),/70/);
-build.progression.level=69;build.progression.xp=P.xpRequired(69)-1;assert.equal(P.addExperience(build,100),1);assert.equal(build.progression.xp,0);assert.equal(build.progression.level,70);
+build.progression.level=69;build.progression.xp=P.xpRequired(69)-1;assert.equal(P.addExperience(build,100),1);assert.equal(build.progression.xp,0);assert.equal(build.progression.level,70);assert.equal(build.progression.attributeBudget,3);
 const gear=JSON.stringify(build.inventoryV2),lifetime=build.progression.lifetimeXp;
 for(let rebirth=1;rebirth<=3;rebirth++){
  build.progression.level=70;P.rebirth(build,'cycle-'+rebirth);
- assert.equal(build.progression.level,15);assert.equal(build.progression.rebirth,rebirth);assert.equal(build.progression.xp,0);assert.equal(build.progression.lifetimeXp,lifetime);assert.equal(build.progression.cycle,'cycle-'+rebirth);
+ assert.equal(build.progression.level,15);assert.equal(build.progression.attributeBudget,3);assert.equal(build.progression.rebirth,rebirth);assert.equal(build.progression.xp,0);assert.equal(build.progression.lifetimeXp,lifetime);assert.equal(build.progression.cycle,'cycle-'+rebirth);
  assert.equal(JSON.stringify(build.inventoryV2),gear);assert.equal(I.power(build).rebirth,rebirth*5);
 }
+// The first rebirth retains points; leveling again after rebirth grants new points.
+const fresh={progression:{level:15,rebirth:1,attributeBudget:69},attributes:{strength:10,intelligence:10,willpower:10,dexterity:10}};
+assert.equal(P.addExperience(fresh,P.xpRequired(15)),1);
+assert.equal(fresh.progression.attributeBudget,70);
+assert.equal(P.addExperience(fresh,0),0);
+assert.equal(fresh.progression.attributeBudget,70);
 build.progression.level=70;const max=JSON.stringify(build);assert.throws(()=>P.rebirth(build,'4'),/3 rebirths/);assert.equal(JSON.stringify(build),max);
 const summary={mode:'npc',winner:0,pilot:0,difficulty:'rookie',progressionSnapshot:{level:1,rebirth:0,cycle:'first'}};
 assert.equal(P.matchRewards(summary).xp,60);assert.equal(P.matchRewards(summary).credits,38);
