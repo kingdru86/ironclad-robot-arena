@@ -62,6 +62,11 @@ export async function PUT(request:Request){
     builds.forEach((b:any,i:number)=>{if(b.combat||supplySource[i]?.combat)b.combat={passive:b.combat?.passive||'assault-calibration',skill:b.combat?.skill||'shock-burst',consumables:supplySource[i]?.combat?.consumables||{repairKits:3,energyCells:3}};});
     if(previous){const stored=JSON.parse(previous.payload);builds.forEach((b:any,i:number)=>{b.progression=stored[i]?.progression||{level:1,rebirth:0,xp:0,lifetimeXp:0,cycle:'initial'};if(stored[i]?.inventoryV2){b.inventoryV2=stored[i].inventoryV2;Items.syncModels(b);}else delete b.inventoryV2;});}
     else builds.forEach((b:any)=>{delete b.inventoryV2;b.progression={level:1,rebirth:0,xp:0,lifetimeXp:0,cycle:'initial'};});
+    // Revalidate after restoring server-owned progression so clients cannot forge a larger attribute budget.
+    for (const build of builds) {
+      if (build && !saveSchema.shape.builds.element.safeParse(build).success)
+        return json({error:'Attributes exceed the saved character allocation budget.'},400);
+    }
     const result=revision===0
       ? await env.DB.prepare('INSERT INTO server_robot_saves (user_id,server_id,payload,revision,updated_at) VALUES (?,?,?,1,?) ON CONFLICT(user_id,server_id) DO NOTHING').bind(userId,serverId,JSON.stringify(builds),updatedAt).run()
       : await env.DB.prepare('UPDATE server_robot_saves SET payload = ?, revision = revision + 1, updated_at = ? WHERE user_id = ? AND server_id = ? AND revision = ?').bind(JSON.stringify(builds),updatedAt,userId,serverId,revision).run();
