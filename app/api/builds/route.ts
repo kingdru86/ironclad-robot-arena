@@ -57,6 +57,9 @@ export async function PUT(request:Request){
       builds=stored;
     }
     // Item records may only change through the equipment endpoint.
+    // Consumable stock is also server-owned; normal saves may choose skills only.
+    const supplySource=previous?JSON.parse(previous.payload):[];
+    builds.forEach((b:any,i:number)=>{if(b.combat||supplySource[i]?.combat)b.combat={passive:b.combat?.passive||'assault-calibration',skill:b.combat?.skill||'shock-burst',consumables:supplySource[i]?.combat?.consumables||{repairKits:3,energyCells:3}};});
     if(previous){const stored=JSON.parse(previous.payload);builds.forEach((b:any,i:number)=>{b.progression=stored[i]?.progression||{level:1,rebirth:0,xp:0,lifetimeXp:0,cycle:'initial'};if(stored[i]?.inventoryV2){b.inventoryV2=stored[i].inventoryV2;Items.syncModels(b);}else delete b.inventoryV2;});}
     else builds.forEach((b:any)=>{delete b.inventoryV2;b.progression={level:1,rebirth:0,xp:0,lifetimeXp:0,cycle:'initial'};});
     const result=revision===0

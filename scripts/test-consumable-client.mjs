@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import vm from 'node:vm';
+const source=(await readFile('public/game/game.js','utf8')).split(/\r?\n/).find(line=>line.startsWith('async function useConsumable('));
+let complete,calls=0;
+const build={combat:{consumables:{repairKits:3,energyCells:3}}};
+const context=vm.createContext({builds:[build],pilot:0,match:{},cloudReady:true,itemBusy:false,floating:[],structuredClone,combatFor:b=>structuredClone(b.combat),equipmentAction:async()=>{calls++;return new Promise(resolve=>{complete=resolve;});}});
+vm.runInContext(source,context);
+const fighter=()=>({playerIndex:0,b:structuredClone(build),hp:20,energy:5,s:{hp:100,heal:1,maxEnergy:100,attributes:{intelligence:10}},x:0,y:0});
+const report={healing:0,energyRestored:0};context.f=fighter();context.report=report;
+const pending=vm.runInContext("useConsumable(f,'repair',report)",context);
+await vm.runInContext("useConsumable(f,'repair',report)",context);assert.equal(calls,1);assert.equal(context.f.hp,20);
+build.combat.consumables.repairKits=2;complete(true);await pending;assert.equal(context.f.hp,55);assert.equal(report.healing,35);assert.equal(context.f.b.combat.consumables.repairKits,2);
+context.f=fighter();const failed=vm.runInContext("useConsumable(f,'repair',report)",context);complete(false);await failed;assert.equal(context.f.hp,20);
+context.f=fighter();const late=vm.runInContext("useConsumable(f,'repair',report)",context);context.f.hp=0;complete(true);await late;assert.equal(context.f.hp,0);
+context.f=fighter();const ended=vm.runInContext("useConsumable(f,'energy',report)",context);context.match={ended:true};complete(true);await ended;assert.equal(context.f.energy,5);
+context.match={online:true};context.f=fighter();await vm.runInContext("useConsumable(f,'repair',report)",context);assert.equal(context.f.hp,55);assert.equal(build.combat.consumables.repairKits,2);
+console.log('PASS: server confirmation before healing, duplicate-key guard, failed-use handling, no late resurrection or cross-match effects, and isolated practice supplies.');

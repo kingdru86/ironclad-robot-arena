@@ -39,6 +39,7 @@ Character creation now offers the existing Vanguard/Wraith/Bastion frames, Jugge
 - [ ] Complete BP rules with regression tests for approved examples
 
 ## Phase 4 — Workshop and Gems
+Consumable-accounting update: repair kits and energy cells are deducted through revision-checked server actions before recovery is applied. Normal build saves preserve stored stock. Claiming a saved eligible victory replenishes one of each in the existing reward transaction, with the existing cap of 99; the old client-side victory grant was removed. The existing three-of-each starting default and recovery formulas are unchanged. Tests cover forged stock, duplicate requests, empty supply rejection, duplicate reward claims, failed-use recovery and late responses after death/match changes. Combat outcomes themselves remain client-reported until authoritative combat is implemented.
 - [ ] Enhancement +0 to +12, costs, odds and database persistence
 - [ ] Endowment +0 to +12, +4% stat scaling per success, failure -1
 - [ ] Enchanting one eligible affix and Tempering sixth affix

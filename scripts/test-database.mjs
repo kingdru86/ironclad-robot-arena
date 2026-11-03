@@ -81,6 +81,8 @@ try {
   const matchId='11111111-1111-4111-8111-111111111111';sql.prepare('INSERT INTO match_history (id,user_id,server_id,summary,replay,created_at) VALUES (?,?,?,?,?,?)').run(matchId,'owner-a','vanguard',JSON.stringify({mode:'npc',winner:0,pilot:0,difficulty:'veteran',progressionSnapshot:{level:1,rebirth:0,cycle:'initial'}}),'[]',new Date().toISOString());
   itemResult=await action('claim',{matchId});assert.equal(itemResult.status,200);assert.equal(itemResult.data.builds[0].inventoryV2.items.length,11);const lootId=itemResult.data.itemId;assert.ok(lootId);assert.ok(sql.prepare('SELECT loot_claimed_at FROM match_history WHERE id=?').get(matchId).loot_claimed_at);
   assert.equal((await action('claim',{matchId})).status,409);assert.equal((await action('found')).status,422);
+  const rewardedSupplies=JSON.parse(sql.prepare('SELECT payload FROM server_robot_saves WHERE user_id=? AND server_id=?').get('owner-a','vanguard').payload)[0].combat.consumables;
+  assert.deepEqual(rewardedSupplies,{repairKits:4,energyCells:4});
   itemResult=await action('equip',{itemId:lootId});assert.equal(itemResult.status,200);assert.equal(itemResult.data.builds[0].inventoryV2.equipped[itemResult.data.builds[0].inventoryV2.items.find(i=>i.id===lootId).slot],lootId);
   assert.equal((await action('bankDeposit',{itemId:lootId})).status,400);
   itemResult=await action('unequip',{itemId:lootId});assert.equal(itemResult.status,200);
@@ -239,6 +241,18 @@ try {
   assert.equal(wrongWorld.status,409);assert.match((await wrongWorld.json()).error,/server changed/i);
   assert.deepEqual(sql.prepare('SELECT payload,revision FROM server_robot_saves WHERE user_id=? AND server_id=?').get('owner-a','vanguard'),scopedSnapshot);
   console.log('PASS: stale server tabs cannot load, save or modify equipment in the newly selected world.');
+  let supplyRevision=scopedSnapshot.revision;
+  const consume=revision=>POST(new Request('https://arena.example/api/items',{method:'POST',headers:{'Content-Type':'application/json','oai-authenticated-user-id':'owner-a'},body:JSON.stringify({revision,pilot:1,serverId:'vanguard',action:'consume',consumable:'energy',selectedOnly:true})}));
+  const startingSupplies=JSON.parse(scopedSnapshot.payload)[1].combat?.consumables?.energyCells??3;
+  const consumed=await consume(supplyRevision);assert.equal(consumed.status,200);const consumedData=await consumed.json();assert.equal(consumedData.build.combat.consumables.energyCells,startingSupplies-1);
+  assert.equal((await consume(supplyRevision)).status,409);supplyRevision=consumedData.revision;
+  const forgedSupplies=structuredClone(consumedData.build);forgedSupplies.combat.consumables.energyCells=99;
+  const forgedSave=await PUT(request('owner-a',{revision:supplyRevision,pilot:1,serverId:'vanguard',builds:[forgedSupplies]}));assert.equal(forgedSave.status,200);supplyRevision=(await forgedSave.json()).revision;
+  assert.equal(JSON.parse(sql.prepare('SELECT payload FROM server_robot_saves WHERE user_id=? AND server_id=?').get('owner-a','vanguard').payload)[1].combat.consumables.energyCells,startingSupplies-1);
+  for(let count=startingSupplies-1;count>0;count--){const used=await consume(supplyRevision);assert.equal(used.status,200);supplyRevision=(await used.json()).revision;}
+  assert.equal((await consume(supplyRevision)).status,409);
+  assert.equal(sql.prepare('SELECT revision FROM server_robot_saves WHERE user_id=? AND server_id=?').get('owner-a','vanguard').revision,supplyRevision);
+  console.log('PASS: server-owned consumable spending, duplicate-request rejection, empty-stock rejection and forged balance protection.');
   const createSource=(await readFile('app/api/characters/create/route.ts','utf8')).replace("import { env } from 'cloudflare:workers';","const env=globalThis.__ironcladTestEnv;").replace("'../../../../lib/server-saves'","'./server-saves.mjs'").replace("'../../../../lib/build-schema'","'./schema.mjs'");
   await writeFile(path.join(temp,'create.mjs'),ts.transpileModule(createSource,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText);
   const {POST:createCharacter}=await import(pathToFileURL(path.join(temp,'create.mjs')));
