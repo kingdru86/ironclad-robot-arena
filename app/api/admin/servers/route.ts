@@ -2,7 +2,7 @@ import { env } from 'cloudflare:workers';
 import { z } from 'zod';
 import { getChatGPTUser } from '../../../chatgpt-auth';
 import { isAdministrator } from '../../../../lib/admin';
-import { validServerId } from '../../../../lib/servers';
+import { getServers, validServerId } from '../../../../lib/servers';
 
 export const dynamic = 'force-dynamic';
 const responseHeaders = { 'Cache-Control': 'private, no-store', 'Vary': 'oai-authenticated-user-id' };
@@ -16,7 +16,7 @@ const entry = z.object({
   status: z.enum(['online', 'maintenance', 'offline']),
   isOpen: z.boolean(),
 }).strict();
-const payload = z.object({ servers: z.array(entry).min(1).max(24) }).strict();
+const payload = z.object({ servers: z.array(entry).length(3) }).strict();
 
 export async function PUT(request: Request) {
   const user = await getChatGPTUser();
@@ -33,14 +33,12 @@ export async function PUT(request: Request) {
     const ids = parsed.data.servers.map(server => server.id);
     if (new Set(ids).size !== ids.length) return json({ error: 'Every server must have a unique permanent ID.' }, 400);
     if (new Set(parsed.data.servers.map(server => server.number.toLowerCase())).size !== ids.length) return json({ error: 'Every server must have a unique server number.' }, 400);
+    const active = await getServers();
+    if (active.length !== 3 || ids.some(id => !active.some(server => server.id === id))) return json({ error: 'The three permanent server modes cannot be added, removed, or replaced.' }, 409);
     const updatedAt = new Date().toISOString();
-    await env.DB.batch([
-      env.DB.prepare('UPDATE server_settings SET is_active=0,updated_at=?,updated_by=?').bind(updatedAt, user.userId),
-      ...parsed.data.servers.map(server => env.DB!.prepare(`INSERT INTO server_settings (server_id,number,name,motto,description,status,is_open,is_active,online_since,updated_at,updated_by)
-        VALUES (?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(server_id) DO UPDATE SET number=excluded.number,name=excluded.name,motto=excluded.motto,description=excluded.description,status=excluded.status,is_open=excluded.is_open,is_active=1,online_since=CASE WHEN excluded.status='online' AND server_settings.status!='online' THEN excluded.updated_at WHEN excluded.status!='online' THEN NULL ELSE server_settings.online_since END,updated_at=excluded.updated_at,updated_by=excluded.updated_by`)
-        .bind(server.id, server.number, server.name, server.motto, server.description, server.status, server.isOpen ? 1 : 0, 1, server.status === 'online' ? updatedAt : null, updatedAt, user.userId)),
-    ]);
-    return json({ servers: parsed.data.servers, updatedAt });
+    await env.DB.batch(parsed.data.servers.map(server => env.DB!.prepare(`UPDATE server_settings SET number=?,name=?,motto=?,description=?,status=?,is_open=?,online_since=CASE WHEN ?='online' AND status!='online' THEN ? WHEN ?!='online' THEN NULL ELSE online_since END,updated_at=?,updated_by=? WHERE server_id=? AND is_active=1`)
+      .bind(server.number,server.name,server.motto,server.description,server.status,server.isOpen ? 1 : 0,server.status,updatedAt,server.status,updatedAt,user.userId,server.id)));
+    return json({ servers: await getServers(), updatedAt });
   } catch (error) {
     console.error('Server administration update failed', error instanceof Error ? error.message : 'unknown');
     return json({ error: 'Could not update server information.' }, 503);

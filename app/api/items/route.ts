@@ -3,6 +3,8 @@ import { characterPayload } from '../../../lib/character-payload';
 import '../../../public/game/items-engine.js';
 import { recordActivity } from '../../../lib/newspaper';
 import { getSelectedServerSave } from '../../../lib/server-saves';
+import { getPlayableServer } from '../../../lib/servers';
+import { applyServerRate } from '../../../lib/server-rates';
 const I=(globalThis as any).IroncladItems;
 export const dynamic='force-dynamic';
 const json=(value:unknown,status=200)=>Response.json(value,{status,headers:{'Cache-Control':'private, no-store','Vary':'oai-authenticated-user-id'}});
@@ -89,7 +91,8 @@ export async function POST(request:Request){
     if(summary.progressionSnapshot){
      const current=I.progression.state(b),snapshot=summary.progressionSnapshot;
      if(snapshot.cycle!==current.cycle||snapshot.rebirth!==current.rebirth)return json({error:'This encounter belongs to an earlier rebirth cycle.'},409);
-     rewards=I.progression.matchRewards(summary);rewards.levelsGained=I.progression.addExperience(b,rewards.xp);inv.silver=(inv.silver||0)+rewards.credits;
+     const server=await getPlayableServer(serverId);if(!server)return json({error:'This round is no longer accepting rewards. Select an active server.'},409);
+     rewards=applyServerRate(I.progression.matchRewards(summary),server.rateMultiplier);rewards.levelsGained=I.progression.addExperience(b,rewards.xp);inv.silver=(inv.silver||0)+rewards.credits;
      b.combat={passive:b.combat?.passive||'assault-calibration',skill:b.combat?.skill||'shock-burst',consumables:{repairKits:Math.min(99,(b.combat?.consumables?.repairKits??3)+1),energyCells:Math.min(99,(b.combat?.consumables?.energyCells??3)+1)}};
     }
     if(inv.items.length>=33)return json({error:'Inventory is full (33 items). Sell unused gear first.'},400);

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFile, writeFile, mkdtemp, rm } from 'node:fs/promises';
+import { readFile, readdir, writeFile, mkdtemp, rm } from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import { pathToFileURL } from 'node:url';
@@ -19,7 +19,7 @@ try {
   const route=(await readFile('app/api/builds/route.ts','utf8')).replace("import { env } from 'cloudflare:workers';","const env = globalThis.__ironcladTestEnv;").replace("'../../../lib/build-schema'","'./schema.mjs'").replace("'../../../lib/server-saves'","'./server-saves.mjs'").replace("'../../../lib/character-payload'","'./character-payload.js'").replace("import '../../../public/game/items-engine.js';",'');
   await writeFile(path.join(temp,'route.mjs'),ts.transpileModule(route,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText);
   const dbPath=path.join(temp,'robots.sqlite');sql=new DatabaseSync(dbPath);
-  for(const file of ['0000_damp_dorian_gray.sql','0001_lying_iron_fist.sql','0002_polite_pete_wisdom.sql','0003_last_supernaut.sql','0004_huge_sersi.sql','0005_typical_slipstream.sql','0006_yummy_starbolt.sql','0007_broken_sharon_ventura.sql','0008_naive_forge.sql','0009_outstanding_proteus.sql','0010_chunky_giant_girl.sql','0011_sweet_jetstream.sql','0012_wakeful_nehzno.sql','0013_fuzzy_domino.sql','0014_bumpy_daimon_hellstrom.sql'])sql.exec(await readFile('drizzle/'+file,'utf8'));
+  for(const file of (await readdir('drizzle')).filter(file=>file.endsWith('.sql')).sort())sql.exec(await readFile('drizzle/'+file,'utf8'));
   globalThis.__ironcladTestEnv={DB:{prepare(query){return{query,values:[],bind(...values){return{query,values,async first(){return sql.prepare(query).get(...values)??null;},async all(){return{results:sql.prepare(query).all(...values)};},async run(){const r=sql.prepare(query).run(...values);return{meta:{changes:Number(r.changes)}};}};},async first(){return sql.prepare(query).get()??null;},async all(){return{results:sql.prepare(query).all()};}};},async batch(statements){sql.exec('BEGIN');try{const results=statements.map(statement=>({meta:{changes:Number(sql.prepare(statement.query).run(...statement.values).changes)}}));sql.exec('COMMIT');return results;}catch(error){sql.exec('ROLLBACK');throw error;}}}};
   for(const [user,callsign] of [['owner-a','OWNER A'],['owner-b','OWNER B'],['owner-legacy','OWNER LEGACY']])sql.prepare('INSERT INTO player_accounts (user_id,callsign,server_id,created_at) VALUES (?,?,?,?)').run(user,callsign,'vanguard',new Date().toISOString());
   const {GET,PUT}=await import(pathToFileURL(path.join(temp,'route.mjs')));
@@ -53,7 +53,8 @@ try {
   // Exercise actual equipment endpoint code against the same persistent database.
   const newspaper=(await readFile('lib/newspaper.ts','utf8')).replace("import { env } from 'cloudflare:workers';",'const env=globalThis.__ironcladTestEnv;').replace("'./servers'","'./servers.mjs'").replace("'../public/game/items-engine.js'",JSON.stringify(pathToFileURL(path.resolve("public/game/items-engine.js")).href));
   await writeFile(path.join(temp,'newspaper.mjs'),ts.transpileModule(newspaper,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText);
-  const itemsRoute=(await readFile('app/api/items/route.ts','utf8')).replace("import {env} from 'cloudflare:workers';","const env=globalThis.__ironcladTestEnv;").replace("import '../../../public/game/items-engine.js';",'').replace("'../../../lib/newspaper'","'./newspaper.mjs'").replace("'../../../lib/server-saves'","'./server-saves.mjs'").replace("'../../../lib/character-payload'","'./character-payload.js'");
+  await writeFile(path.join(temp,'server-rates.mjs'),ts.transpileModule(await readFile('lib/server-rates.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText);
+  const itemsRoute=(await readFile('app/api/items/route.ts','utf8')).replace("import {env} from 'cloudflare:workers';","const env=globalThis.__ironcladTestEnv;").replace("import '../../../public/game/items-engine.js';",'').replace("'../../../lib/newspaper'","'./newspaper.mjs'").replace("'../../../lib/server-saves'","'./server-saves.mjs'").replace("'../../../lib/character-payload'","'./character-payload.js'").replace("'../../../lib/servers'","'./servers.mjs'").replace("'../../../lib/server-rates'","'./server-rates.mjs'");
   await writeFile(path.join(temp,'items.mjs'),ts.transpileModule(itemsRoute,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText);
   const {POST}=await import(pathToFileURL(path.join(temp,'items.mjs')));
   let itemRev=2;const action=async(command,args={})=>{const r=await POST(new Request('https://arena.example/api/items',{method:'POST',headers:{'Content-Type':'application/json','oai-authenticated-user-id':'owner-a'},body:JSON.stringify({revision:itemRev,pilot:0,action:command,...args})}));const data=await r.json();if(r.ok)itemRev=data.revision;return{status:r.status,data};};

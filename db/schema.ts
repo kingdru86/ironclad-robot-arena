@@ -1,4 +1,4 @@
-import { sqliteTable, text, integer, index, primaryKey } from 'drizzle-orm/sqlite-core';
+import { sqliteTable, text, integer, real, index, primaryKey } from 'drizzle-orm/sqlite-core';
 export const robotSaves = sqliteTable('robot_saves', {
   userId: text('user_id').primaryKey(),
   payload: text('payload').notNull(),
@@ -27,6 +27,11 @@ export const serverSettings = sqliteTable('server_settings', {
   onlineSince: text('online_since'),
   updatedAt: text('updated_at').notNull(),
   updatedBy: text('updated_by').notNull(),
+  mode: text('mode'),
+  rateMultiplier: real('rate_multiplier'),
+  durationMonths: integer('duration_months'),
+  cycleStartedAt: integer('cycle_started_at'),
+  cycleEndsAt: integer('cycle_ends_at'),
 });
 export const playerPresence = sqliteTable('player_presence', {
   userId: text('user_id').primaryKey(),

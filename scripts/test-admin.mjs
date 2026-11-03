@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFile, writeFile, mkdtemp, rm } from 'node:fs/promises';
+import { readFile, readdir, writeFile, mkdtemp, rm } from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import { pathToFileURL } from 'node:url';
@@ -9,7 +9,7 @@ import ts from 'typescript';
 const temp = await mkdtemp(path.join(os.tmpdir(), 'ironclad-admin-test-'));
 const db = new DatabaseSync(':memory:');
 try {
-  for (const file of ['0000_damp_dorian_gray.sql','0001_lying_iron_fist.sql','0002_polite_pete_wisdom.sql','0003_last_supernaut.sql','0004_huge_sersi.sql','0005_typical_slipstream.sql','0006_yummy_starbolt.sql','0007_broken_sharon_ventura.sql','0008_naive_forge.sql','0009_outstanding_proteus.sql','0010_chunky_giant_girl.sql','0011_sweet_jetstream.sql','0012_wakeful_nehzno.sql','0013_fuzzy_domino.sql']) db.exec(await readFile('drizzle/' + file, 'utf8'));
+  for (const file of (await readdir('drizzle')).filter(file => file.endsWith('.sql')).sort()) db.exec(await readFile('drizzle/' + file, 'utf8'));
   globalThis.__ironcladTestEnv = { ADMIN_USER_IDS: 'admin-a', DB: { prepare(query) { return { query, values: [], bind(...values) { return { query, values, async first() { return db.prepare(query).get(...values) ?? null; }, async all() { return { results: db.prepare(query).all(...values) }; }, async run() { const result = db.prepare(query).run(...values); return { meta: { changes: Number(result.changes) } }; } }; }, async first() { return db.prepare(query).get() ?? null; }, async all() { return { results: db.prepare(query).all() }; } }; }, async batch(statements) { db.exec('BEGIN'); try { for (const statement of statements) db.prepare(statement.query).run(...statement.values); db.exec('COMMIT'); } catch (error) { db.exec('ROLLBACK'); throw error; } } } };
   globalThis.__ironcladTestUser = null;
   const serversSource = (await readFile('lib/servers.ts', 'utf8')).replace("import { env } from 'cloudflare:workers';", 'const env=globalThis.__ironcladTestEnv;');
@@ -53,12 +53,26 @@ try {
   const liveStatus = await getAdminStatus();
   assert.equal(liveStatus.playersOnline, 1); assert.equal(liveStatus.servers.find(server => server.id === 'vanguard').playersOnline, 1);
   const fourth = { id:'citadel', number:'04', name:'Citadel', motto:'Stand together.', description:'A fourth independent world.', status:'offline', isOpen:false };
-  assert.equal((await PUT(request({ servers:[...records, fourth] }))).status, 200);
-  assert.equal((await getServers()).length, 4);
+  assert.equal((await PUT(request({ servers:[...records, fourth] }))).status, 400);
+  assert.equal((await getServers()).length, 3);
   db.prepare('INSERT INTO player_accounts (user_id,callsign,server_id,created_at) VALUES (?,?,?,?)').run('pilot-citadel','CITADEL','citadel',new Date().toISOString());
-  assert.equal((await PUT(request({ servers:[records[0]] }))).status, 200);
-  assert.equal((await getServers()).length, 1);
-  assert.equal(db.prepare('SELECT is_active FROM server_settings WHERE server_id=?').get('citadel').is_active, 0);
+  assert.equal((await PUT(request({ servers:[records[0]] }))).status, 400);
+  assert.equal((await PUT(request({ servers:[records[0],records[1],fourth] }))).status, 409);
+  assert.equal((await getServers()).length, 3);
   assert.equal(db.prepare('SELECT count(*) AS count FROM player_accounts WHERE server_id=?').get('citadel').count, 1);
-  console.log('PASS: administrator authorization, 1-24 validation, dynamic add/remove, preserved server data, live presence, uptime state, and entry availability.');
+  const original = await getServers();
+  assert.deepEqual(original.map(server => server.mode), ['seasonal','blitz','eternal']);
+  assert.deepEqual(original.map(server => server.rateMultiplier), [1,4.5,1]);
+  db.prepare('INSERT INTO player_accounts (user_id,callsign,server_id,created_at) VALUES (?,?,?,?)').run('pilot-old','ARCHIVED','forge',new Date().toISOString());
+  db.prepare("UPDATE server_settings SET cycle_ends_at=? WHERE mode IN ('seasonal','blitz')").run(Date.now()-1000);
+  const rolled = await getServers();
+  assert.deepEqual(rolled.map(server => server.mode), ['seasonal','blitz','eternal']);
+  assert.equal(rolled.length, 3);
+  assert.notEqual(rolled[0].id, 'vanguard');
+  assert.notEqual(rolled[1].id, 'forge');
+  assert.equal(rolled[2].id, 'horizon');
+  assert.equal(db.prepare('SELECT is_active FROM server_settings WHERE server_id=?').get('forge').is_active, 0);
+  assert.equal(db.prepare('SELECT count(*) AS count FROM player_accounts WHERE server_id=?').get('forge').count, 1);
+  assert.deepEqual((await getServers()).map(server => server.id), rolled.map(server => server.id));
+  console.log('PASS: administrator authorization, exactly-three validation, fixed modes, preserved server data, live presence, uptime state, and entry availability.');
 } finally { db.close(); delete globalThis.__ironcladTestEnv; delete globalThis.__ironcladTestUser; await rm(temp, { recursive:true, force:true }); }

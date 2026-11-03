@@ -1,5 +1,7 @@
 .server-main{width:min(1480px,calc(100% - 40px))}
 .server-card{min-height:510px}
+.server-mode-badge{align-self:flex-start;margin-top:24px;padding:8px 10px;border:1px solid #ad7954;border-radius:6px;background:#efa56d14;color:#ffc18e;font:700 10px ui-monospace,Consolas,monospace;letter-spacing:1px}
+.server-round-details{display:block;margin-top:14px;color:#b4dda3;font:700 10px ui-monospace,Consolas,monospace;letter-spacing:.7px;line-height:1.5}
 .server-card>strong{margin-top:48px}
 .server-character-count{display:flex;align-items:baseline;gap:7px;margin-top:18px;padding:10px 0;border-top:1px solid #ffffff1d;border-bottom:1px solid #ffffff1d;color:#a8b0b4;font:700 10px ui-monospace,Consolas,monospace;letter-spacing:1px}
 .server-character-count b{font:900 23px Impact,sans-serif;color:#f2eee5}

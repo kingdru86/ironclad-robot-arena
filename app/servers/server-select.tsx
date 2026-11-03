@@ -24,8 +24,8 @@ export default function ServerSelect({ currentServerId, rosters, servers }: { cu
     const unavailable = !server.isOpen || server.status !== 'online';
     return <button type="button" key={server.id} disabled={unavailable} className={`server-card ${selected === server.id ? 'selected' : ''} ${unavailable ? 'unavailable' : ''}`} onClick={() => !unavailable && setSelected(server.id)} aria-pressed={selected === server.id}>
       <span className="server-card-top"><small>SERVER {server.number}</small><span>{currentServerId === server.id ? 'CURRENT · '+server.status.toUpperCase() : server.status.toUpperCase()} · {characters.length}/3 CHARACTERS</span></span>
-      <span className="server-card-glyph" aria-hidden="true">{server.number}</span>
-      <strong>{server.name.toUpperCase()}</strong><span className="server-card-motto">{server.motto}</span><span className="server-card-description">{server.description}</span>
+      <span className="server-mode-badge">{server.mode.toUpperCase()} · {server.rateMultiplier}× RATES</span><span className="server-card-glyph" aria-hidden="true">{server.number}</span>
+      <strong>{server.name.toUpperCase()}</strong><span className="server-card-motto">{server.motto}</span><span className="server-card-description">{server.description}</span><span className="server-round-details">{server.cycleEndsAt ? `ROUND ENDS ${new Date(server.cycleEndsAt).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric' }).toUpperCase()}` : 'NO RESET · PERMANENT PROGRESS'}</span>
       <span className="server-character-count"><b>{characters.length}</b> / 3 CHARACTERS</span>
       <span className="server-roster">{characters.length ? characters.map(character => <span className="server-character" key={character.slot}>
         <span className="server-character-slot">{String(character.slot).padStart(2, '0')}</span>
