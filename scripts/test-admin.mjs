@@ -62,15 +62,17 @@ try {
   assert.equal(db.prepare('SELECT count(*) AS count FROM player_accounts WHERE server_id=?').get('citadel').count, 1);
   const original = await getServers();
   assert.deepEqual(original.map(server => server.mode), ['seasonal','blitz','eternal']);
+  assert.deepEqual(original.map(server => server.roundNumber), [1,1,1]);
   assert.deepEqual(original.map(server => server.rateMultiplier), [1,4.5,1]);
   db.prepare('INSERT INTO player_accounts (user_id,callsign,server_id,created_at) VALUES (?,?,?,?)').run('pilot-old','ARCHIVED','forge',new Date().toISOString());
-  db.prepare("UPDATE server_settings SET cycle_ends_at=? WHERE mode IN ('seasonal','blitz')").run(Date.now()-1000);
+  db.prepare("UPDATE server_settings SET cycle_started_at=?,cycle_ends_at=? WHERE mode IN ('seasonal','blitz')").run(Date.now()-400*86400000,Date.now()-1000);
   const rolled = await getServers();
   assert.deepEqual(rolled.map(server => server.mode), ['seasonal','blitz','eternal']);
   assert.equal(rolled.length, 3);
   assert.notEqual(rolled[0].id, 'vanguard');
   assert.notEqual(rolled[1].id, 'forge');
   assert.equal(rolled[2].id, 'horizon');
+  assert.deepEqual(rolled.map(server => server.roundNumber), [2,2,1]);
   assert.equal(db.prepare('SELECT is_active FROM server_settings WHERE server_id=?').get('forge').is_active, 0);
   assert.equal(db.prepare('SELECT count(*) AS count FROM player_accounts WHERE server_id=?').get('forge').count, 1);
   assert.deepEqual((await getServers()).map(server => server.id), rolled.map(server => server.id));

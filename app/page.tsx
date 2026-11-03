@@ -48,8 +48,7 @@ export default async function Home() {
         <section className="world-preview" aria-label="Available game servers">
           <div className="world-preview-heading"><span>CHOOSE YOUR FRONT</span><a href="/servers">VIEW SERVERS →</a></div>
           {worlds.map(world => <div className="world-preview-row" key={world.mode}>
-            <span className="world-preview-number">{world.number}</span>
-            <span className="world-preview-name"><strong>{world.name.toUpperCase()}</strong><small>{world.mode === 'eternal' ? 'PERMANENT · NO RESET' : `${world.durationMonths} MONTHS · ${world.rateMultiplier}× XP & CREDITS`}</small></span>
+            <span className="world-preview-name"><strong>{world.mode === 'eternal' ? 'ETERNAL' : `${world.mode === 'seasonal' ? 'SEASON' : 'BLITZ'} (ROUND ${world.roundNumber})`}</strong><small>{world.mode === 'eternal' ? 'PERMANENT · NO RESET' : `${world.durationMonths} MONTHS · ${world.rateMultiplier}× XP & CREDITS`}</small></span>
             <span className="world-preview-end">{world.cycleEndsAt ? `ENDS ${new Date(world.cycleEndsAt).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric' }).toUpperCase()}` : world.mode === 'eternal' ? 'FOREVER' : 'OPEN'}</span>
           </div>)}
         </section>
