@@ -15,6 +15,8 @@ export async function GET(request:Request){
   try {
     const {serverId,save:row}=await getSelectedServerSave(userId);
     if(!serverId)return json({error:'Select a server before loading characters.'},409);
+    const requestedServer=new URL(request.url).searchParams.get('serverId');
+    if(requestedServer!==null&&requestedServer!==serverId)return json({error:'Your server changed in another tab. Return to server selection.'},409);
     if(!row)return json({builds:null,revision:0,updatedAt:null});
     const selected = new URL(request.url).searchParams.get('pilot');
     if (selected !== null) {
@@ -45,6 +47,7 @@ export async function PUT(request:Request){
   try{
     const {serverId,save:previous}=await getSelectedServerSave(userId);
     if(!serverId)return json({error:'Select a server before saving characters.'},409);
+    if(parsed.data.serverId!==undefined&&parsed.data.serverId!==serverId)return json({error:'Your server changed in another tab. Return to server selection.'},409);
     if(previous && pilot === undefined && JSON.parse(previous.payload).length !== builds.length)return json({error:'Character saves cannot add or remove roster slots.'},409);
     if(pilot !== undefined){
       if(!previous || builds.length !== 1)return json({error:'Select an existing character.'},409);

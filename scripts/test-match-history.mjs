@@ -39,6 +39,9 @@ try{
  const list=await (await GET(req('pilot','GET'))).json();assert.equal(list.matches.length,1);assert.equal(list.matches[0].summary.mode,'control');assert.equal(list.matches[0].serverId,'vanguard');assert.equal(list.matches[0].replay,undefined);
  const detail=await (await GET(req('pilot','GET',null,id))).json();assert.deepEqual(detail.replay,payload.replay);assert.equal(detail.serverId,'vanguard');
  db.prepare('UPDATE player_accounts SET server_id=? WHERE user_id=?').run('forge','pilot');
+ assert.equal((await POST(req('pilot','POST',{...payload,serverId:'vanguard'}))).status,409);
+ assert.equal((await GET(new Request('https://arena.example/api/match-history?serverId=vanguard',{headers:{'oai-authenticated-user-id':'pilot'}}))).status,409);
+ assert.equal(db.prepare('SELECT count(*) AS count FROM match_history WHERE server_id=?').get('forge').count,0);
  const hunt={...payload,summary:{...payload.summary,mode:'hunt',enemyTier:'world',arena:'reactor',score:[1,0]}};
  assert.equal((await POST(req('pilot','POST',hunt))).status,200);
  const huntList=await (await GET(req('pilot','GET'))).json();assert.equal(huntList.matches.length,1);assert.equal(huntList.matches[0].summary.enemyTier,'world');assert.equal(huntList.matches[0].serverId,'forge');assert.equal((await GET(req('pilot','GET',null,id))).status,404);

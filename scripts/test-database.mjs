@@ -232,6 +232,13 @@ try {
   assert.deepEqual(afterSelected[0],savedRoster[0]);assert.deepEqual(afterSelected[2],savedRoster[2]);assert.equal(afterSelected[1].name,'SELECTED ONLY');
   assert.equal((await GET(new Request('https://arena.example/api/builds?pilot=7',{headers:{'oai-authenticated-user-id':'owner-a'}}))).status,400);
   console.log('PASS: selected-character API omits sibling builds and preserves them during saves.');
+  const scopedSnapshot=sql.prepare('SELECT payload,revision FROM server_robot_saves WHERE user_id=? AND server_id=?').get('owner-a','vanguard');
+  assert.equal((await GET(new Request('https://arena.example/api/builds?pilot=1&serverId=forge',{headers:{'oai-authenticated-user-id':'owner-a'}}))).status,409);
+  assert.equal((await PUT(request('owner-a',{revision:scopedSnapshot.revision,pilot:1,serverId:'forge',builds:[selected.build]}))).status,409);
+  const wrongWorld=await POST(new Request('https://arena.example/api/items',{method:'POST',headers:{'Content-Type':'application/json','oai-authenticated-user-id':'owner-a'},body:JSON.stringify({revision:scopedSnapshot.revision,pilot:1,serverId:'forge',action:'prune'})}));
+  assert.equal(wrongWorld.status,409);assert.match((await wrongWorld.json()).error,/server changed/i);
+  assert.deepEqual(sql.prepare('SELECT payload,revision FROM server_robot_saves WHERE user_id=? AND server_id=?').get('owner-a','vanguard'),scopedSnapshot);
+  console.log('PASS: stale server tabs cannot load, save or modify equipment in the newly selected world.');
   const createSource=(await readFile('app/api/characters/create/route.ts','utf8')).replace("import { env } from 'cloudflare:workers';","const env=globalThis.__ironcladTestEnv;").replace("'../../../../lib/server-saves'","'./server-saves.mjs'").replace("'../../../../lib/build-schema'","'./schema.mjs'");
   await writeFile(path.join(temp,'create.mjs'),ts.transpileModule(createSource,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText);
   const {POST:createCharacter}=await import(pathToFileURL(path.join(temp,'create.mjs')));

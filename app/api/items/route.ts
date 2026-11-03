@@ -17,6 +17,7 @@ export async function POST(request:Request){
  try{
   const {serverId,save:row}=await getSelectedServerSave(userId);
   if(!serverId)return json({error:'Select a server before managing equipment.'},409);
+  if(body.serverId!==undefined&&body.serverId!==serverId)return json({error:'Your server changed in another tab. Return to server selection.'},409);
   if(!row)return json({error:'Load your robots before managing gear.'},404);
   if(row.revision!==body.revision)return json({error:'Your save changed on another device. Reload the cloud version.'},409);
   const builds=JSON.parse(row.payload),b=builds[body.pilot];if(!Array.isArray(builds)||builds.length<1||builds.length>3||!b)return json({error:'Load your character save first.'},409);let outcome:string|null=null,claimedMatchId:string|null=null,itemName:string|null=null,saleAmount:number|null=null,rewards:any=null,materialsEarned:any=null,materialsSpent:any=null;
