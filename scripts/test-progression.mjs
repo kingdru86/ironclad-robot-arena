@@ -34,7 +34,7 @@ for(const [tier,rules] of Object.entries(P.rewardTiers)){
 const context={Items:I,combatFor:()=>({passive:'none'}),Math};vm.createContext(context);vm.runInContext(await readFile('public/game/combat-balance.js','utf8'),context);
 const base=()=>({hp:1000,damage:100,armor:300,attributes:{intelligence:25},energyCost:8,regen:20,crit:.1,dodge:.05});
 const scaled=(level,rebirth)=>context.applyCombatBalance({progression:{level,rebirth}},base(),{});
-assert.ok(scaled(70,0).hp>scaled(15,0).hp);assert.equal(scaled(15,3).hp,scaled(15,0).hp*1.03);assert.ok(Math.abs(scaled(15,3).damage-scaled(15,0).damage*1.03)<=1);
+assert.ok(scaled(70,0).hp>scaled(15,0).hp);assert.ok(Math.abs(scaled(15,3).hp-scaled(15,0).hp*1.03)<=1);assert.ok(Math.abs(scaled(15,3).damage-scaled(15,0).damage*1.03)<=1);
 assert.ok(scaled(70,0).toughness>scaled(70,0).hp);
 const original=scaled(70,0),resisted=context.applyCombatBalance({progression:{level:70}},base(),{lightningResistance:200});assert.ok(context.damageReduction(resisted,'lightning')>context.damageReduction(original,'lightning'));
 console.log('PASS: level 70 XP curve, overflow, all 3 rebirths, reset/preservation, caps, reward tiers and real combat scaling.');

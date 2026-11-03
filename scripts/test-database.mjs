@@ -97,15 +97,15 @@ try {
   assert.equal(latest.builds[0].progression.xp,66);assert.equal(latest.builds[0].inventoryV2.silver,42);
   assert.equal(sql.prepare('SELECT count(*) AS n FROM reward_claims WHERE match_id=?').get(matchId).n,1);
   const forged=structuredClone(latest.builds);forged[0].progression={level:140,rebirth:100,xp:999,cycle:'forged'};
-  response=await PUT(request('owner-a',{revision:itemRev,builds:forged}));assert.equal(response.status,200);itemRev=(await response.json()).revision;
+  response=await PUT(request('owner-a',{revision:itemRev,builds:forged}));assert.equal(response.status,400);
   latest=await (await GET(request('owner-a'))).json();assert.equal(latest.builds[0].progression.level,1);assert.equal(latest.builds[0].progression.rebirth,0);assert.equal(latest.builds[0].progression.xp,66);
   assert.equal((await action('rebirth')).status,400);
   const putFixture=()=>sql.prepare('UPDATE server_robot_saves SET payload=? WHERE user_id=? AND server_id=?').run(JSON.stringify(latest.builds),'owner-a','vanguard');
-  latest.builds[0].progression.level=140;putFixture();const retained=JSON.stringify(latest.builds[0].inventoryV2);
+  latest.builds[0].progression.level=70;putFixture();const retained=JSON.stringify(latest.builds[0].inventoryV2);
   const beforeRebirthRevision=itemRev;itemResult=await action('rebirth');assert.equal(itemResult.status,200);assert.equal(itemResult.data.builds[0].progression.level,15);assert.equal(itemResult.data.builds[0].progression.rebirth,1);assert.equal(itemResult.data.builds[0].progression.xp,0);assert.notEqual(itemResult.data.builds[0].progression.cycle,'initial');assert.equal(JSON.stringify(itemResult.data.builds[0].inventoryV2),retained);
   assert.equal((await action('rebirth',{revision:beforeRebirthRevision})).status,409);assert.equal((await action('rebirth')).status,400);
   const addMatch=(summary)=>{const id=crypto.randomUUID();sql.prepare('INSERT INTO match_history (id,user_id,server_id,summary,replay,created_at) VALUES (?,?,?,?,?,?)').run(id,'owner-a','vanguard',JSON.stringify(summary),'[]',new Date().toISOString());return id;};
-  const oldCycle=addMatch({mode:'npc',winner:0,pilot:0,progressionSnapshot:{level:140,rebirth:0,cycle:'initial'}});assert.equal((await action('claim',{matchId:oldCycle})).status,409);
+  const oldCycle=addMatch({mode:'npc',winner:0,pilot:0,progressionSnapshot:{level:70,rebirth:0,cycle:'initial'}});assert.equal((await action('claim',{matchId:oldCycle})).status,409);
   const wrongCharacter=addMatch({mode:'npc',winner:0,pilot:1});assert.equal((await action('claim',{matchId:wrongCharacter})).status,400);
   for(const summary of [{mode:'training',winner:0},{mode:'npc',winner:1}])assert.equal((await action('claim',{matchId:addMatch(summary)})).status,400);
   // A failed claim transaction must roll back the reward receipt and save together.
@@ -117,10 +117,10 @@ try {
   assert.equal(sql.prepare('SELECT count(*) AS n FROM reward_claims WHERE match_id=?').get(rollbackMatch).n,0);
   assert.deepEqual(sql.prepare('SELECT payload,revision FROM server_robot_saves WHERE user_id=? AND server_id=?').get('owner-a','vanguard'),priorSave);
   sql.exec('DROP TRIGGER reject_claim');assert.equal((await action('claim',{matchId:rollbackMatch})).status,200);
-  latest=await (await GET(request('owner-a'))).json();latest.builds[0].progression={...latest.builds[0].progression,level:140,rebirth:99};putFixture();
-  assert.equal((await action('rebirth')).data.builds[0].progression.rebirth,100);
-  latest=await (await GET(request('owner-a'))).json();latest.builds[0].progression.level=140;putFixture();assert.equal((await action('rebirth')).status,400);
-  sql.close();sql=new DatabaseSync(dbPath);latest=await (await GET(request('owner-a'))).json();assert.equal(latest.builds[0].progression.rebirth,100);
+  latest=await (await GET(request('owner-a'))).json();latest.builds[0].progression={...latest.builds[0].progression,level:70,rebirth:2};putFixture();
+  assert.equal((await action('rebirth')).data.builds[0].progression.rebirth,3);
+  latest=await (await GET(request('owner-a'))).json();latest.builds[0].progression.level=70;putFixture();assert.equal((await action('rebirth')).status,400);
+  sql.close();sql=new DatabaseSync(dbPath);latest=await (await GET(request('owner-a'))).json();assert.equal(latest.builds[0].progression.rebirth,3);
   // Persist every newly supported affix, then validate normal saves after reload.
   for(const [type,definition] of Object.entries(I.combatAffixes)){
    const slot=definition[5][0],item=I.makeItem({id:'affix-persist-'+type,slot,model:0,rarity:1,origin:'found'},()=>.5);item.affixes=[I.baselineAffix(item,type,1)];latest.builds[0].inventoryV2.items.push(item);
@@ -129,7 +129,7 @@ try {
   for(const type of Object.keys(I.combatAffixes))assert.equal(latest.builds[0].inventoryV2.items.find(i=>i.id==='affix-persist-'+type).affixes[0].value,Math.round(I.affixes[type].max*.14*100)/100);
   response=await PUT(request('owner-a',{revision:latest.revision,builds:latest.builds}));assert.equal(response.status,200);itemRev=(await response.json()).revision;
   console.log('PASS: all 18 new affix types persist through database reopen and normal save validation.');
-  console.log('PASS: server-owned XP, reward credits, atomic rollback, duplicate claim prevention, character/cycle checks, rebirth persistence and 100-cycle cap.');
+  console.log('PASS: server-owned XP, reward credits, atomic rollback, duplicate claim prevention, character/cycle checks, rebirth persistence and 3-cycle cap.');
   const setBuild=structuredClone(latest.builds[1]);for(const slot of I.setSlots){const item={...I.reference('set-'+slot),slot,name:'Voidreign '+slot,model:0};setBuild.inventoryV2.items.push(item);I.equipItem(setBuild,item.id);}assert.equal(I.setCount(setBuild),5);assert.equal(I.power(setBuild).set,20);assert.equal(I.voidAbility(setBuild).duration,9);assert.equal(I.voidAbility(setBuild).slow,.1);
   const locked=I.reference();locked.locked=true;locked.durability=75;assert.throws(()=>I.modify(locked,'endow'),/unmodifiable/);I.modify(locked,'repair');assert.equal(locked.durability,100);assert.throws(()=>I.modify(I.reference(),'transmute'),/awaiting balance values/);assert.equal((await action('enchant',{itemId:mainId,affixIndex:0})).status,400);
   const testRanges={life:{min:900,max:1800,modifier:'flat',greaterBonus:100},reduction:{min:7,max:14,modifier:'percent',greaterBonus:2},fire:{min:40,max:80,modifier:'flat',greaterBonus:5},lightning:{min:20,max:80,modifier:'flat',greaterBonus:5},hp:{min:100,max:200,modifier:'flat',greaterBonus:20},armor:{min:10,max:20,modifier:'flat',greaterBonus:5}};
