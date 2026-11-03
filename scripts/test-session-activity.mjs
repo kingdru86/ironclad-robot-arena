@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import { idleState, meaningfulActivity, WARNING_MS, EXPIRY_MS } from '../public/session-activity.js';
+assert.equal(idleState(100,100+WARNING_MS-1).warning,false);
+assert.deepEqual(idleState(100,100+WARNING_MS),{warning:true,expired:false,remaining:120000});
+assert.deepEqual(idleState(100,100+EXPIRY_MS),{warning:true,expired:true,remaining:0});
+assert.equal(idleState(100,100+EXPIRY_MS+60000).expired,true);
+assert.equal(idleState(100,0).warning,false);
+for(const type of ['mousemove','pointermove','scroll','visibilitychange','load'])assert.equal(meaningfulActivity({type,isTrusted:true}),false);
+assert.equal(meaningfulActivity({type:'pointerdown',isTrusted:true}),true);
+assert.equal(meaningfulActivity({type:'pointerdown',isTrusted:false}),false);
+assert.equal(meaningfulActivity({type:'keydown',key:'w',isTrusted:true}),true);
+assert.equal(meaningfulActivity({type:'keydown',key:'w',repeat:true,isTrusted:true}),false);
+assert.equal(meaningfulActivity({type:'keydown',key:'Shift',isTrusted:true}),false);
+console.log('PASS: inactivity boundaries, suspend duration, meaningful input, and passive/synthetic event rejection.');
