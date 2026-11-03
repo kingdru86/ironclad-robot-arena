@@ -1,6 +1,7 @@
 import { env } from 'cloudflare:workers';
 import { getSelectedServerSave } from '../../../../lib/server-saves';
 import { buildSchema } from '../../../../lib/build-schema';
+import { createInSlot, firstFreeSlot, rosterFromPayload, type Vault } from '../../../../lib/character-mutations';
 
 export async function POST(request: Request) {
   const userId = request.headers.get('oai-authenticated-user-id');
@@ -21,7 +22,10 @@ export async function POST(request: Request) {
   const { serverId, save } = await getSelectedServerSave(userId);
   if (!serverId) return new Response('Select an available server first.', { status: 409 });
   if(data.has('serverId')&&data.get('serverId')!==serverId)return new Response('Your selected server changed. Return to server selection.',{status:409});
-  if (save) return Response.redirect(new URL('/characters', request.url), 303);
+  const roster = rosterFromPayload(save?.payload ?? null);
+  const requestedSlot = data.get('slot');
+  const slot = requestedSlot === null ? firstFreeSlot(roster) : /^[0-2]$/.test(String(requestedSlot)) ? Number(requestedSlot) : -1;
+  if (slot < 0 || roster[slot]) return new Response('Choose an empty character slot.', { status: 409 });
   const slots = ['head','chassis','shoulders','arms','hands','legs','drive','reactor','module','weapon'];
   const build = buildSchema.parse({
     name, chassis: Number(chassis), head: 0, weapon: 0, drive: 0, color, accent,
@@ -31,6 +35,15 @@ export async function POST(request: Request) {
     forging: Object.fromEntries(slots.map(slot => [slot, Array.from({length:3}, () => ({quality:0,plus:0,sockets:0,gems:0}))])),
     inventoryV2: { version: 2, items: [], equipped: {}, prunedStatic: true },
   });
-  await env.DB!.prepare('INSERT INTO server_robot_saves (user_id,server_id,payload,revision,updated_at) VALUES (?,?,?,1,?) ON CONFLICT(user_id,server_id) DO NOTHING').bind(userId, serverId, JSON.stringify([build]), new Date().toISOString()).run();
+  const held = await env.DB!.prepare('SELECT stash,materials FROM empty_roster_vaults WHERE user_id=? AND server_id=?').bind(userId,serverId).first<{stash:string;materials:string}>();
+  const heldVault: Vault | undefined = held ? { stash: JSON.parse(held.stash), materials: JSON.parse(held.materials) } : undefined;
+  const next = createInSlot(roster,slot,build,heldVault);
+  const updatedAt = new Date().toISOString();
+  const statement = save
+    ? env.DB!.prepare('UPDATE server_robot_saves SET payload=?,revision=revision+1,updated_at=? WHERE user_id=? AND server_id=? AND revision=?').bind(JSON.stringify(next),updatedAt,userId,serverId,save.revision)
+    : env.DB!.prepare('INSERT INTO server_robot_saves (user_id,server_id,payload,revision,updated_at) VALUES (?,?,?,1,?) ON CONFLICT(user_id,server_id) DO NOTHING').bind(userId,serverId,JSON.stringify(next),updatedAt);
+  const result = await statement.run();
+  if (!result.meta.changes) return new Response('Your roster changed. Reload character select and try again.', { status: 409 });
+  if (held) await env.DB!.prepare('DELETE FROM empty_roster_vaults WHERE user_id=? AND server_id=?').bind(userId,serverId).run();
   return Response.redirect(new URL('/characters', request.url), 303);
 }

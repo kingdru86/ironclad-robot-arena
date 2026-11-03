@@ -26,6 +26,8 @@ Additional sign-in (November 3): username/email/password registration and login 
 
 ## Phase 2 — Garage, Character, Inventory
 Character creation now offers the existing Vanguard/Wraith/Bastion frames, Juggernaut/Arcanist/Warden/Stalker archetypes and armor/accent paint. Choices are server-validated; only one level-1 character is created, with no client-supplied progression or equipment. The form retains choices on failure and rejects creation if another tab changed the selected server. Database tests, TypeScript and the production build pass; visual browser verification remains pending.
+Character management (November 3): entering a server opens three explicit roster slots. Players can select an existing character, create in an empty slot, or permanently delete a named character after confirmation. Deletion preserves surviving slots and match history, forfeits unclaimed rewards for the deleted slot, clears the active play selection, and keeps the shared vault even when the roster becomes empty. Database and build tests pass; hosted mobile interaction remains to be visually checked.
+- [x] Server selection leads to character management with Select, Create and Delete — route and database tests
 - [ ] Audit existing Garage and finish approved layout
 - [ ] Character stats left; level, HP, MP, XP, currencies and resources right
 - [ ] Finish item comparison, inventory actions, persistence and mobile usability

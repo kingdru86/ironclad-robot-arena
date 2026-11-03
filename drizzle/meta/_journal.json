@@ -134,6 +134,13 @@
       "when": 1793717834800,
       "tag": "0018_lovely_hitman",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "6",
+      "when": 1793729033220,
+      "tag": "0019_aromatic_korath",
+      "breakpoints": true
     }
   ]
 }

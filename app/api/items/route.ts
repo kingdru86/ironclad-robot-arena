@@ -23,7 +23,7 @@ export async function POST(request:Request){
   if(!row)return json({error:'Load your robots before managing gear.'},404);
   if(row.revision!==body.revision)return json({error:'Your save changed on another device. Reload the cloud version.'},409);
   const builds=JSON.parse(row.payload),b=builds[body.pilot];if(!Array.isArray(builds)||builds.length<1||builds.length>3||!b)return json({error:'Load your character save first.'},409);let outcome:string|null=null,claimedMatchId:string|null=null,itemName:string|null=null,saleAmount:number|null=null,rewards:any=null,materialsEarned:any=null,materialsSpent:any=null;
-  if(body.action==='init'){builds.forEach((build:any,index:number)=>I.migrate(build,index,body.names,{fresh:body.fresh===true||index===2}));}
+  if(body.action==='init'){builds.forEach((build:any,index:number)=>{if(build)I.migrate(build,index,body.names,{fresh:body.fresh===true||index===2});});}
   else if(body.action==='consume'){
    if(!['repair','energy'].includes(body.consumable))return json({error:'Select a repair kit or energy cell.'},400);
    const supplies={repairKits:b.combat?.consumables?.repairKits??3,energyCells:b.combat?.consumables?.energyCells??3};
@@ -32,17 +32,17 @@ export async function POST(request:Request){
    supplies[key]--;
    b.combat={passive:b.combat?.passive||'assault-calibration',skill:b.combat?.skill||'shock-burst',consumables:supplies};outcome='consumed';
   }
-  else if(body.action==='prune'){builds.forEach((build:any)=>I.pruneStatic(build));outcome='inventory-cleaned';}
+  else if(body.action==='prune'){builds.forEach((build:any)=>{if(build)I.pruneStatic(build);});outcome='inventory-cleaned';}
   else if(body.action==='rebirth'){I.progression.rebirth(b,crypto.randomUUID());outcome='reborn';}
   else{
    if(!b.inventoryV2)return json({error:'Initialize equipment first.'},400);
    const inv=b.inventoryV2;
    if(body.action==='craft'&&body.recipeId){
     if(body.confirmed!==true)return json({error:'Review and confirm the recipe first.'},400);
-    const crafted=I.craftEquipment(b,builds[0].inventoryV2,{id:crypto.randomUUID(),recipeId:body.recipeId,slot:body.slot,model:body.model,weaponKind:body.weaponKind},random);
+    const crafted=I.craftEquipment(b,builds.find(Boolean).inventoryV2,{id:crypto.randomUUID(),recipeId:body.recipeId,slot:body.slot,model:body.model,weaponKind:body.weaponKind},random);
     body.itemId=crafted.item.id;itemName=crafted.item.name;materialsSpent={scrap:crafted.cost};outcome='crafted';
    }else if(body.action==='bankDeposit'||body.action==='bankWithdraw'){
-    const bank=builds[0].inventoryV2;if(!bank)return json({error:'Bank storage is unavailable.'},400);
+    const bank=builds.find(Boolean).inventoryV2;if(!bank)return json({error:'Bank storage is unavailable.'},400);
     bank.stash??=[];
     if(typeof body.itemId!=='string'||body.itemId.length>80)return json({error:'Select an item first.'},400);
     if(body.action==='bankDeposit'){
@@ -104,7 +104,7 @@ export async function POST(request:Request){
     const item=inv.items.find((i:any)=>i.id===body.itemId);if(!item)return json({error:'Item not found.'},404);itemName=item.name;
     if(body.action==='equip')I.equipItem(b,item.id);
     else if(body.action==='unequip')I.removeItem(b,item.id);
-    else if(body.action==='salvage'){if(body.confirmed!==true)return json({error:'Review and confirm salvage first.'},400);materialsEarned=I.salvage(b,builds[0].inventoryV2,item.id);outcome='salvaged';}
+    else if(body.action==='salvage'){if(body.confirmed!==true)return json({error:'Review and confirm salvage first.'},400);materialsEarned=I.salvage(b,builds.find(Boolean).inventoryV2,item.id);outcome='salvaged';}
     else if(body.action==='sell'||body.action==='discard'){if(Object.values(inv.equipped).includes(item.id))return json({error:'Unequip or replace this item before removing it.'},400);if((inv.loadouts||[]).some((entry:any)=>Object.values(entry.equipped).includes(item.id)))return json({error:'Remove this item from saved loadouts before removing it.'},400);if(body.action==='sell'&&item.sellValue===null)return json({error:'Sell value is awaiting balance values.'},422);inv.items=inv.items.filter((i:any)=>i.id!==item.id);if(body.action==='sell'){inv.silver=(inv.silver||0)+item.sellValue;saleAmount=item.sellValue;}outcome=body.action==='sell'?'sold':'discarded';}
     else outcome=I.modify(item,body.action,{socket:body.socket,type:body.gemType,rank:body.gemRank,affixIndex:body.affixIndex},random);
    }

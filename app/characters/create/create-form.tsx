@@ -3,7 +3,7 @@ import { useState, type FormEvent } from 'react';
 
 const frames=[['Vanguard','Balanced armor and mobility.'],['Wraith','Light frame with greater mobility.'],['Bastion','Heavy armor with slower movement.']];
 const archetypes=[['strength','Juggernaut','Strength'],['intelligence','Arcanist','Intelligence'],['willpower','Warden','Willpower'],['dexterity','Stalker','Dexterity']];
-export default function CreateForm({serverId}:{serverId:string}) {
+export default function CreateForm({serverId,slot}:{serverId:string;slot:number}) {
   const [busy,setBusy]=useState(false),[error,setError]=useState('');
   async function submit(event:FormEvent<HTMLFormElement>){
     event.preventDefault();if(busy)return;
@@ -19,6 +19,7 @@ export default function CreateForm({serverId}:{serverId:string}) {
   }
   return <form className="create-form" onSubmit={submit}>
     <input type="hidden" name="serverId" value={serverId}/>
+    <input type="hidden" name="slot" value={slot}/>
     <fieldset disabled={busy} className="create-fields"><legend>YOUR COMBAT UNIT</legend>
       <label className="create-name" htmlFor="robot-name">Robot name<input id="robot-name" name="name" required maxLength={18} autoComplete="off" placeholder="Name your robot"/><small>1–18 characters</small></label>
       <fieldset><legend>CHOOSE A FRAME</legend><div className="create-options">{frames.map(([name,description],index)=><label key={name} className="create-option"><input type="radio" name="chassis" value={index} defaultChecked={index===0}/><strong>{name}</strong><span>{description}</span></label>)}</div></fieldset>

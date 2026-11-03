@@ -33,6 +33,13 @@ export const serverSettings = sqliteTable('server_settings', {
   cycleStartedAt: integer('cycle_started_at'),
   cycleEndsAt: integer('cycle_ends_at'),
 });
+export const emptyRosterVaults = sqliteTable('empty_roster_vaults', {
+  userId: text('user_id').notNull(),
+  serverId: text('server_id').notNull(),
+  stash: text('stash').notNull(),
+  materials: text('materials').notNull(),
+  updatedAt: text('updated_at').notNull(),
+}, table => [primaryKey({ columns: [table.userId, table.serverId] })]);
 export const playerPresence = sqliteTable('player_presence', {
   userId: text('user_id').primaryKey(),
   serverId: text('server_id'),

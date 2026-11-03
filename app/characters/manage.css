@@ -1,0 +1,18 @@
+.character-manage-card{min-height:300px;display:flex;flex-direction:column}
+.character-manage-card>strong{font-size:clamp(27px,3vw,44px);overflow-wrap:anywhere}
+.character-card-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:auto;padding-top:28px}
+.character-card-actions .portal-primary,.character-create-button{display:inline-flex;justify-content:center;align-items:center;text-align:center;text-decoration:none}
+.character-create-button{align-self:flex-start;margin-top:auto}
+.character-delete-button{border:1px solid #b85858;background:#3a1c20;color:#ffd0ce;padding:12px 16px;font:700 11px ui-monospace,Consolas,monospace;letter-spacing:1px;cursor:pointer}
+.character-delete-button:hover:not(:disabled){background:#5a2428}
+.character-delete-button:disabled{opacity:.5;cursor:not-allowed}
+.character-dialog-backdrop{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:16px;background:#030609d9}
+.character-dialog{width:min(100%,480px);padding:clamp(20px,4vw,32px);border:1px solid #a45853;background:#161c23;box-shadow:0 28px 90px #000b;color:#e9e6dc}
+.character-dialog h2{margin:0 0 12px;color:#ffd0ce;font:900 30px Impact,'Arial Narrow',sans-serif;letter-spacing:1px}
+.character-dialog p{color:#bac2c6;line-height:1.6}
+.character-dialog label{display:grid;gap:8px;margin-top:22px;color:#e9e6dc;font-size:13px}
+.character-dialog input{width:100%;padding:12px;background:#0b1015;border:1px solid #73808a;color:#fff;font-size:16px}
+.character-dialog input:focus-visible,.character-dialog button:focus-visible{outline:2px solid #72d6ff;outline-offset:2px}
+.character-dialog-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:24px}
+.character-dialog-actions button:first-child{border:1px solid #73808a;background:transparent;color:#fff;padding:12px 16px;cursor:pointer}
+@media(max-width:580px){.character-manage-card{min-height:245px}.character-card-actions>*{flex:1}.character-dialog-actions>*{flex:1}}
