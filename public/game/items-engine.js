@@ -101,7 +101,7 @@
  function itemBP(item){return Math.min(rules.itemBPCap,Object.values(bpParts(item)).reduce((n,v)=>n+v,0));}
  function equipped(build){const inv=build.inventoryV2;if(!inv)return[];return Object.values(inv.equipped).map(id=>inv.items.find(x=>x.id===id)).filter(Boolean);}
  function setCount(build){return equipped(build).filter(i=>i.set==='voidreign'&&setSlots.includes(i.slot)).length;}
- function power(build){const p={level:build.progression.level,rebirth:Math.min(100,build.progression.rebirth||0)*5,quality:0,plus:0,sockets:0,ga:0,gems:0,set:0};for(const item of equipped(build)){const n=bpParts(item);p.quality+=n.rarity;p.plus+=n.enhancement;p.sockets+=n.sockets;p.ga+=n.ga;p.gems+=n.gems;p.set+=n.set;}if(setCount(build)>=5)p.set+=10;return{...p,total:Object.values(p).reduce((a,b)=>a+b,0)};}
+ function power(build){const p={level:build.progression.level,rebirth:Math.min(3,build.progression.rebirth||0)*5,quality:0,plus:0,sockets:0,ga:0,gems:0,set:0};for(const item of equipped(build)){const n=bpParts(item);p.quality+=n.rarity;p.plus+=n.enhancement;p.sockets+=n.sockets;p.ga+=n.ga;p.gems+=n.gems;p.set+=n.set;}if(setCount(build)>=5)p.set+=10;return{...p,total:Object.values(p).reduce((a,b)=>a+b,0)};}
  const factor=item=>(1+item.endowment*.04)*1.1**item.transmutations;
  function baseValue(item){return round(item.baseValue*1.1**item.transmutations);}
  function affixValue(item,affix){return round(affix.value*factor(item));}
@@ -217,21 +217,21 @@
  }
  else throw Error('Unknown item action.');}
  // Diablo IV 3.2.3 numeric XP template (levels 1–69); see BALANCE.md for provenance.
- // IRONCLAD extends this curve to 140 and sets arena-specific rewards and rebirth bonuses.
+ // Level 70 test cap uses the existing Diablo-inspired XP template; rebirth bonuses stay IRONCLAD-specific.
  const xpTemplate=[300,2250,5000,7500,10750,14796,20026,24010,28458,33396,40286,47934,56374,65644,75778,86814,97740,110686,124640,139640,158440,178658,200340,223536,248289,290620,332948,365648,400277,436886,475530,516260,559130,604192,651499,701104,753060,807419,864235,923559,985446,1049947,1117116,1187005,1259667,1335155,1413522,1494820,1579103,1666422,1756832,1850384,1947132,2047128,2150425,2257076,2367134,2480651,2597681,2718275,2842488,2970371,3101978,3237361,3376573,3519667,3666696,3817712,3972769];
- const progressionRules={levelCap:140,rebirthCap:100,rebirthLevel:15,bpPerRebirth:5,rebirthStatBonus:.01,lateLevelGrowth:1.06};
+ const progressionRules={levelCap:70,rebirthCap:3,rebirthLevel:15,bpPerRebirth:5,rebirthStatBonus:.01,lateLevelGrowth:1.06};
  function xpRequired(level){if(!Number.isInteger(level)||level<1||level>=progressionRules.levelCap)return 0;return xpTemplate[level-1]??Math.round(xpTemplate.at(-1)*progressionRules.lateLevelGrowth**(level-69));}
- function progressionState(build){const p=build.progression||{};return{level:Math.min(140,Math.max(1,Math.trunc(p.level||1))),rebirth:Math.min(100,Math.max(0,Math.trunc(p.rebirth||0))),xp:Math.max(0,Math.trunc(p.xp||0)),lifetimeXp:Math.max(0,Math.trunc(p.lifetimeXp||0)),cycle:p.cycle||'legacy'};}
- function addExperience(build,amount){if(!Number.isSafeInteger(amount)||amount<0)throw Error('Invalid experience reward.');const p=progressionState(build),before=p.level;p.lifetimeXp+=amount;if(!Number.isSafeInteger(p.lifetimeXp))throw Error('Experience limit reached.');if(p.level<140){p.xp+=amount;while(p.level<140&&p.xp>=xpRequired(p.level)){p.xp-=xpRequired(p.level);p.level++;}}if(p.level===140)p.xp=0;build.progression=p;return p.level-before;}
- function rebirth(build,cycle){const p=progressionState(build);if(p.rebirth>=100)throw Error('Maximum 100 rebirths reached.');if(p.level!==140)throw Error('Reach level 140 before rebirth.');if(typeof cycle!=='string'||!cycle.length)throw Error('A new progression cycle is required.');build.progression={...p,level:15,xp:0,rebirth:p.rebirth+1,cycle};return build.progression;}
+ function progressionState(build){const p=build.progression||{};return{level:Math.min(progressionRules.levelCap,Math.max(1,Math.trunc(p.level||1))),rebirth:Math.min(progressionRules.rebirthCap,Math.max(0,Math.trunc(p.rebirth||0))),xp:Math.max(0,Math.trunc(p.xp||0)),lifetimeXp:Math.max(0,Math.trunc(p.lifetimeXp||0)),cycle:p.cycle||'legacy',...(Number.isInteger(p.attributeBudget)&&p.attributeBudget>=0?{attributeBudget:p.attributeBudget}:{})};}
+ function addExperience(build,amount){if(!Number.isSafeInteger(amount)||amount<0)throw Error('Invalid experience reward.');const p=progressionState(build),before=p.level;p.lifetimeXp+=amount;if(!Number.isSafeInteger(p.lifetimeXp))throw Error('Experience limit reached.');if(p.level<progressionRules.levelCap){p.xp+=amount;while(p.level<progressionRules.levelCap&&p.xp>=xpRequired(p.level)){p.xp-=xpRequired(p.level);p.level++;}}if(p.level===progressionRules.levelCap)p.xp=0;if(Number.isInteger(p.attributeBudget))p.attributeBudget+=p.level-before;build.progression=p;return p.level-before;}
+ function rebirth(build,cycle){const p=progressionState(build);if(p.rebirth>=progressionRules.rebirthCap)throw Error('Maximum 3 rebirths reached.');if(p.level!==progressionRules.levelCap)throw Error('Reach level 70 before rebirth.');if(typeof cycle!=='string'||!cycle.length)throw Error('A new progression cycle is required.');build.progression={...p,level:15,xp:0,rebirth:p.rebirth+1,cycle};return build.progression;}
  const rewardTiers={regular:{xp:1,credits:1,rarity:[45,30,20,4.9,.1]},elite:{xp:1.25,credits:1.5,rarity:[20,30,38,11.75,.25]},enhanced:{xp:1.5,credits:2,rarity:[10,25,45,19.5,.5]},boss:{xp:2,credits:3,rarity:[0,10,54,35,1]},uber:{xp:3,credits:5,rarity:[0,0,38,60,2]},world:{xp:4,credits:8,rarity:[0,0,27,70,3]}};
  function matchRewards(summary){
   if(summary.winner!==0||!['npc','hunt','gauntlet','control'].includes(summary.mode))throw Error('Win an enemy encounter to earn rewards.');
-  const snapshot=summary.progressionSnapshot;if(!snapshot||!Number.isInteger(snapshot.level)||snapshot.level<1||snapshot.level>140||!Number.isInteger(summary.pilot))throw Error('This older match has no progression reward snapshot.');
+  const snapshot=summary.progressionSnapshot;if(!snapshot||!Number.isInteger(snapshot.level)||snapshot.level<1||snapshot.level>progressionRules.levelCap||!Number.isInteger(summary.pilot))throw Error('This older match has no progression reward snapshot.');
   const tier=summary.mode==='gauntlet'?'boss':summary.mode==='hunt'?summary.enemyTier||'regular':'regular',rule=rewardTiers[tier];if(!rule)throw Error('Unknown encounter tier.');
   const difficulty={rookie:1,veteran:1.1,elite:1.25}[summary.difficulty||'veteran'];if(!difficulty)throw Error('Unknown encounter difficulty.');
-  const fraction=.2-.12*(snapshot.level-1)/139;
-  return{tier,xp:snapshot.level===140?0:Math.round(xpRequired(snapshot.level)*fraction*rule.xp*difficulty),credits:Math.round((30+snapshot.level*8)*rule.credits*difficulty)};
+  const fraction=.2-.12*(snapshot.level-1)/(progressionRules.levelCap-1);
+  return{tier,xp:snapshot.level===progressionRules.levelCap?0:Math.round(xpRequired(snapshot.level)*fraction*rule.xp*difficulty),credits:Math.round((30+snapshot.level*8)*rule.credits*difficulty)};
  }
  function rollRarity(tier,random=Math.random){const weights=rewardTiers[tier]?.rarity;if(!weights)throw Error('Unknown reward tier.');let roll=random()*100;for(let i=0;i<weights.length;i++){roll-=weights[i];if(roll<0)return i;}return 4;}
  const progression={rules:progressionRules,xpRequired,state:progressionState,addExperience,rebirth,matchRewards,rollRarity,rewardTiers};

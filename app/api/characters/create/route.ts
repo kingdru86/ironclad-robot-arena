@@ -31,7 +31,7 @@ export async function POST(request: Request) {
     name, chassis: Number(chassis), head: 0, weapon: 0, drive: 0, color, accent,
     attributes: { strength: 10, intelligence: 10, willpower: 10, dexterity: 10 }, archetype,
     gear: { shoulders: -1, arms: -1, hands: -1, legs: -1, reactor: -1, module: -1 },
-    progression: { level: 1, rebirth: 0, xp: 0, lifetimeXp: 0, cycle: 'initial' },
+    progression: { level: 1, rebirth: 0, xp: 0, lifetimeXp: 0, cycle: 'initial', attributeBudget: 0 },
     forging: Object.fromEntries(slots.map(slot => [slot, Array.from({length:3}, () => ({quality:0,plus:0,sockets:0,gems:0}))])),
     inventoryV2: { version: 2, items: [], equipped: {}, prunedStatic: true },
   });
