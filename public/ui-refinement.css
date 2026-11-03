@@ -19,6 +19,7 @@
 .ui-theme .create-name input{background:#101821;border-color:#516174;border-radius:10px}
 .ui-theme .garage-account-bar{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:14px;padding-inline:clamp(14px,3vw,40px);background:#0d151e;border-bottom-color:#35414e}
 .ui-theme .garage-account-bar>span:first-child{display:flex;gap:10px;align-items:center}
+.ui-theme .garage-account-actions{display:flex;justify-content:flex-end;align-items:center;gap:14px}
 .ui-theme .garage-account-bar a{white-space:nowrap}
 .ui-theme .garage-account-bar strong{color:#ffc18e}
 .ui-theme.game-ui{background:#0b1119}
@@ -58,8 +59,9 @@
  .ui-theme .create-paints{gap:20px}
  .ui-theme .create-form .portal-primary{width:100%}
  .ui-theme .garage-account-bar{grid-template-columns:1fr auto;gap:5px 12px;font-size:9px;line-height:1.4}
+ .ui-theme .garage-account-bar>span:first-child{min-width:0;overflow-x:auto;white-space:nowrap;scrollbar-width:none}
  .ui-theme .garage-account-bar>span:nth-child(2){grid-column:1/-1;grid-row:2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
- .ui-theme .garage-account-bar>a:last-child{grid-column:2;grid-row:1}
+ .ui-theme .garage-account-actions{grid-column:2;grid-row:1;gap:10px}
  .ui-theme.game-ui>header{padding:10px 14px}
  .ui-theme.game-ui>header .nav{width:100%;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}
  .ui-theme.game-ui>header .nav::-webkit-scrollbar{display:none}

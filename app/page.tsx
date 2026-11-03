@@ -1,5 +1,6 @@
-import { getChatGPTUser, chatGPTSignInPath, chatGPTSignOutPath } from './chatgpt-auth';
+import { getChatGPTUser, chatGPTSignInPath } from './chatgpt-auth';
 import { getPlayerAccount } from '../lib/player-account';
+import AccountActions from './account-actions';
 import './portal.css';
 import './welcome.css';
 
@@ -26,7 +27,7 @@ export default async function Home() {
       <a className="portal-brand" href="/"><span>I</span> IRONCLAD <i>™</i></a>
       <div className="portal-header-right">
         <span className="portal-status"><b /> ROUND {currentRound.number} LIVE</span>
-        {user && <a href={chatGPTSignOutPath('/')} className="portal-text-link" target="_top">SIGN OUT</a>}
+        {user && <AccountActions userId={user.userId} className="portal-text-link" />}
       </div>
     </header>
 

@@ -1,8 +1,8 @@
 import { redirect } from 'next/navigation';
-import { chatGPTSignOutPath, requireChatGPTUser } from '../chatgpt-auth';
+import { requireChatGPTUser } from '../chatgpt-auth';
+import AccountActions from '../account-actions';
 import { getPlayerAccount } from '../../lib/player-account';
 import { getPlayableServer as getServer } from '../../lib/servers';
-import { isAdministrator } from '../../lib/admin';
 import { getNewspaperActivity, type NewsEvent } from '../../lib/newspaper';
 import { getPlayContext } from '../../lib/play-context';
 import RememberLocation from '../remember-location';
@@ -37,10 +37,9 @@ export default async function Newspaper() {
   const server = await getServer(account.serverId);
   if (!server) redirect('/servers');
   const context=await getPlayContext(user.userId,server.id);if(!context)redirect('/characters');
-  const admin = isAdministrator(user.userId);
   const events = activity?.events ?? [];
   return <div className="news-shell"><PresenceHeartbeat /><RememberLocation serverId={server.id} pilot={context.pilot} destination="newspaper" />
-    <header className="news-topbar"><a className="portal-brand" href="/"><span>I</span> IRONCLAD <i>™</i></a><nav aria-label="Account navigation"><a href="/servers">SERVER: {server.name.toUpperCase()}</a><a href="/characters">SWITCH CHARACTER</a><a className="current" href="/newspaper">NEWSPAPER</a><a href="/garage">GARAGE</a><a href="/faq">FAQ</a>{admin && <a href="/admin">ADMIN</a>}<a href={chatGPTSignOutPath('/')} target="_top">SIGN OUT</a></nav></header>
+    <header className="news-topbar"><a className="portal-brand" href="/"><span>I</span> IRONCLAD <i>™</i></a><nav aria-label="Account navigation"><a href="/servers">SERVER: {server.name.toUpperCase()}</a><a href="/characters">SWITCH CHARACTER</a><a className="current" href="/newspaper">NEWSPAPER</a><a href="/garage">GARAGE</a><a href="/faq">FAQ</a><AccountActions userId={user.userId} /></nav></header>
     <main className="news-paper"><div className="news-kicker"><span>IRONCLAD / {server.name.toUpperCase()} EDITION</span><span>{new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }).toUpperCase()}</span><span>PILOT {account.callsign.toUpperCase()}</span></div>
       <div className="news-masthead"><div className="news-mast-icon">I</div><div><p>THE OFFICIAL ARENA DISPATCH</p><h1>THE IRONCLAD GAZETTE</h1></div><div className="news-mast-line" /></div>
       <div className="news-lead"><div><span className="news-overline">TODAY'S EDITION / YOUR WORLD</span><h2>THE ARENA<br /><em>NEVER SLEEPS.</em></h2><p>Announcements from the district and a running record of what your pilot has done.</p></div><a className="news-enter" href="/garage">ENTER THE GARAGE <b>↗</b></a></div>
