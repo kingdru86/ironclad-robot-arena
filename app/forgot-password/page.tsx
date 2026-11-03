@@ -8,7 +8,7 @@ export default function ForgotPassword() {
     <main className="recovery-main">
       <div className="portal-eyebrow">ACCOUNT ACCESS / RECOVERY</div>
       <h1>RECOVER YOUR<br /><em>ACCESS.</em></h1>
-      <p>IRONCLAD uses your ChatGPT account for secure login. Open the login screen and use its password recovery option for your account.</p>
+      <p>ChatGPT-linked accounts can recover access through ChatGPT. Password-only account recovery is not available yet; keep your password manager entry safe.</p>
       <div className="recovery-actions">
         <a className="portal-primary" href={chatGPTSignInPath('/servers')} target="_top">OPEN LOGIN &amp; RECOVERY →</a>
         <a className="portal-secondary" href="/">RETURN HOME</a>

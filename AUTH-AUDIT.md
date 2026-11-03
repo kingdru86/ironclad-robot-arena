@@ -1,7 +1,7 @@
 # Phase 1 authentication and session audit — October 27, 2026
 
 ## Preserved architecture
-- Hosted identity: Sites ChatGPT sign-in/out and trusted edge identity headers, parsed by app/chatgpt-auth.ts. No local password database or replacement identity provider.
+- Hosted identity: Sites ChatGPT sign-in/out and trusted edge identity headers, parsed by app/chatgpt-auth.ts. Username/email/password sign-in is now an additional identity path; the Worker validates its own opaque session before forwarding the same trusted identity headers to the app.
 - Account registration: authenticated user ID, unique callsign and IP HMAC (ACCOUNT_IP_SALT), persisted in player_accounts. IP uniqueness is not a reliable person identifier on shared or changing networks.
 - Page guards: register/server/newspaper/game/admin routes require identity; game pages additionally require a registered account and selected server. Admin routes and APIs check ADMIN_USER_IDS.
 - Save ownership: server_robot_saves is keyed by trusted user ID and selected server; item endpoints validate character index against that user's three-build save, use stored items and revision-checked writes. Bank/materials share only inside that account/server.
@@ -40,3 +40,10 @@ Verify the hosted provider sign-out/sign-in round trip and browser behavior afte
 - Docker alone enables IRONCLAD_LOCAL_DEMO for its fixed demo identity. This creates local sessions without pretending to authenticate a real person. Never enable this setting in hosted production.
 - Migration 0016 must precede deployment. Storage errors fail closed. Old/revoked session records are cleaned on session creation.
 - Verified TypeScript, full production build, all local migrations, mounted React timer/input tests, database session-policy tests and HTTP admission/renewal/logout against the built worker. Browser access was disabled, so visual and hosted-provider verification remain open.
+
+## Optional username/email/password sign-in — November 3, 2026
+- `/signup` creates a game account with a unique username and email plus a 15–128 character password. Existing ChatGPT players can link credentials to the same user ID, preserving saved robots and admin permissions; ChatGPT sign-in remains available.
+- Passwords are never stored in plaintext. WebCrypto PBKDF2-HMAC-SHA256 uses a random 16-byte salt and 600,000 iterations. Login responses do not reveal whether a username/email exists, and repeated failures are throttled per identifier and connection for 15 minutes.
+- Password sessions use the existing HttpOnly, SameSite, server-enforced idle cookie. The Worker resolves a verified credential record and forwards its user ID/email only after checking the session token; logout revokes it. Migration 0017 adds credentials, attempt counters, and session auth method.
+- Verified: TypeScript, production build, all migrations in SQLite and local D1, credential/session regression tests, and built-Worker HTTP registration → account lookup → login → logout. A local provider-identity session linked password credentials and then retrieved the same saved account through password login; forged identity headers without a valid app session were stripped. Hosted provider linking and browser UI remain to be verified.
+- Email is collected as a login identifier but is not yet verified, and password-only recovery is not yet available. Do not claim either feature is implemented until a trusted mail delivery and reset flow exists.

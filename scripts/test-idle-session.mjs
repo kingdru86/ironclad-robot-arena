@@ -18,7 +18,7 @@ const issue=async(now=1000)=>{
 };
 try{
   assert.equal((await run(request('/api/builds'))).status,401);
-  assert.equal((await run(request('/garage'))).headers.get('location'),'/session/begin');
+  assert.equal((await run(request('/garage'))).headers.get('location'),'/login');
   assert.equal((await run(request('/session/begin'))).headers.get('location'),'/signout-with-chatgpt?return_to=%2Fsession%2Fbegin');
   assert.equal((await run(request('/session/complete'))).headers.get('location'),'/session/begin');
   assert.equal((await run(request('/'))).status,200);

@@ -11,7 +11,7 @@ export default function CreateForm({serverId}:{serverId:string}) {
     setBusy(true);setError('');
     try{
       const response=await fetch('/api/characters/create',{method:'POST',body:data,credentials:'same-origin'});
-      if(response.status===401){window.location.assign('/session/begin');return;}
+      if(response.status===401){window.location.assign('/login');return;}
       if(response.status>=500)throw Error('Character storage is unavailable. Your choices are still here; please retry.');
       if(!response.ok)throw Error(await response.text()||'Creation failed. Please retry.');
       window.location.assign('/characters');

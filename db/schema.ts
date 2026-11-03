@@ -100,4 +100,21 @@ export const playerSessions = sqliteTable('player_sessions', {
  tokenHash: text('token_hash').primaryKey(), userId: text('user_id'),
  lastActivity: integer('last_activity').notNull(), createdAt: integer('created_at').notNull(),
  revoked: integer('revoked').notNull().default(0),
+ authMethod: text('auth_method').notNull().default('chatgpt'),
+});
+
+export const playerCredentials = sqliteTable('player_credentials', {
+ userId: text('user_id').primaryKey(),
+ username: text('username').notNull().unique(),
+ email: text('email').notNull().unique(),
+ passwordSalt: text('password_salt').notNull(),
+ passwordHash: text('password_hash').notNull(),
+ passwordIterations: integer('password_iterations').notNull(),
+ createdAt: text('created_at').notNull(),
+});
+
+export const credentialAttempts = sqliteTable('credential_attempts', {
+ key: text('key').primaryKey(),
+ attempts: integer('attempts').notNull(),
+ windowStarted: integer('window_started').notNull(),
 });

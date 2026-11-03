@@ -5,7 +5,7 @@ import { meaningfulActivity } from '../public/session-activity';
 
 export default function InactivityWarning() {
   const pathname=usePathname();
-  const protectedPage=pathname!=='/'&&pathname!=='/forgot-password';
+  const protectedPage=!['/','/forgot-password','/login','/signup'].includes(pathname);
   const [remaining,setRemaining]=useState<number|null>(null);
   const [error,setError]=useState('');
   const [resume,setResume]=useState<(()=>void)|null>(null);
@@ -16,7 +16,7 @@ export default function InactivityWarning() {
     const expired=()=>{
       if(stopped)return;stopped=true;
       document.querySelectorAll('iframe.garage-frame').forEach(frame=>(frame as HTMLIFrameElement).contentWindow?.postMessage({type:'ironclad:session-expired'},location.origin));
-      window.location.replace('/session/begin');
+      window.location.replace('/login');
     };
     const synchronize=async(activity=false)=>{
       if(stopped||busy)return;busy=true;

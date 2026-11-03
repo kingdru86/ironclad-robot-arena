@@ -1,4 +1,4 @@
-import { getChatGPTUser, chatGPTSignInPath } from './chatgpt-auth';
+import { getChatGPTUser } from './chatgpt-auth';
 import { getPlayerAccount } from '../lib/player-account';
 import AccountActions from './account-actions';
 import './portal.css';
@@ -42,9 +42,10 @@ export default async function Home() {
         {!accountError && user ? <div className="welcome-account">
           <span>{callsign ? `WELCOME BACK, ${callsign.toUpperCase()}` : 'ACCOUNT AUTHENTICATED'}</span>
           <a className="portal-primary" href={callsign ? '/play' : '/register'}>{callsign ? 'CONTINUE PLAYING →' : 'FINISH REGISTRATION →'}</a>
+          {callsign && <a className="portal-secondary" href="/signup">ADD PASSWORD SIGN-IN</a>}
         </div> : !accountError && <div className="welcome-auth" aria-label="Account access">
-          <a className="portal-primary" href={chatGPTSignInPath('/play')} target="_top">LOGIN →</a>
-          <a className="portal-secondary" href={chatGPTSignInPath('/register')} target="_top">REGISTER</a>
+          <a className="portal-primary" href="/login">LOGIN →</a>
+          <a className="portal-secondary" href="/signup">REGISTER</a>
           <a className="welcome-recovery" href="/forgot-password">FORGOT PASSWORD?</a>
         </div>}
 

@@ -25,7 +25,7 @@ const worker = {
       };
     }
     return runWithConnectorBinding(binding, async () => {
-      try { return await sessionGate(request, env.DB, () => handler.fetch(request, env, ctx), Date.now(), (env as Cloudflare.Env & {IRONCLAD_LOCAL_DEMO?:string}).IRONCLAD_LOCAL_DEMO === '1'); }
+      try { return await sessionGate(request, env.DB, (authenticatedRequest?: Request) => handler.fetch(authenticatedRequest ?? request, env, ctx), Date.now(), (env as Cloudflare.Env & {IRONCLAD_LOCAL_DEMO?:string}).IRONCLAD_LOCAL_DEMO === '1'); }
       catch { return Response.json({error:'Session service unavailable.'},{status:503,headers:{'Cache-Control':'no-store'}}); }
     });
   },
