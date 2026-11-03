@@ -14,15 +14,16 @@ Current implementation (November 3): saved character selection and return destin
 - [x] Show character selection when no valid character is selected
 - [ ] Allow Switch Server, Switch Character and manual Logout without unnecessary reauthentication
 - [x] Never force Garage as an entry page; it is an in-game destination
-- [ ] Show inactivity warning at minute 18 with Stay Logged In control
+- [x] Show inactivity warning at minute 18 with Stay Logged In control — mounted-client and server policy tests
 - [ ] End inactive sessions at 20 minutes and require fresh authentication
-- [ ] Count meaningful click/touch/keyboard/game actions, not passive polling, animations or mouse movement
+- [x] Count meaningful click/touch/keyboard/game actions, not passive polling, animations or mouse movement — trusted pointer/key input including the game frame
 - [ ] Enforce expiry on the server; handle multiple tabs, mobile suspend/resume and expired-session API requests
 - [ ] Validate server and character ownership on every protected request
 - [ ] Safely persist completed actions and define active-match disconnect/forfeit handling
 - [ ] Test login, refresh, browser reopen, timeout, logout, switching, mobile, multiple tabs and saved progress
 
 ## Phase 2 — Garage, Character, Inventory
+Character creation now offers the existing Vanguard/Wraith/Bastion frames, Juggernaut/Arcanist/Warden/Stalker archetypes and armor/accent paint. Choices are server-validated; only one level-1 character is created, with no client-supplied progression or equipment. The form retains choices on failure and rejects creation if another tab changed the selected server. Database tests, TypeScript and the production build pass; visual browser verification remains pending.
 - [ ] Audit existing Garage and finish approved layout
 - [ ] Character stats left; level, HP, MP, XP, currencies and resources right
 - [ ] Finish item comparison, inventory actions, persistence and mobile usability

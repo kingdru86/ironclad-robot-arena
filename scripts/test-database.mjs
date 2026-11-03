@@ -236,13 +236,16 @@ try {
   await writeFile(path.join(temp,'create.mjs'),ts.transpileModule(createSource,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText);
   const {POST:createCharacter}=await import(pathToFileURL(path.join(temp,'create.mjs')));
   sql.prepare('INSERT INTO player_accounts (user_id,callsign,server_id,created_at) VALUES (?,?,?,?)').run('creator','CREATOR','vanguard',new Date().toISOString());
-  const createRequest=(name,user='creator',origin='https://arena.example')=>new Request('https://arena.example/api/characters/create',{method:'POST',headers:{...(user?{'oai-authenticated-user-id':user}:{}),Origin:origin},body:new URLSearchParams({name})});
+  const createRequest=(name,user='creator',origin='https://arena.example',choices={})=>new Request('https://arena.example/api/characters/create',{method:'POST',headers:{...(user?{'oai-authenticated-user-id':user}:{}),Origin:origin},body:new URLSearchParams({name,...choices})});
   assert.equal((await createCharacter(createRequest('FIRST',''))).status,401);
   assert.equal((await createCharacter(createRequest('FIRST','creator','https://other.example'))).status,403);
   assert.equal((await createCharacter(createRequest('   '))).status,400);
-  assert.equal((await createCharacter(createRequest('FIRST'))).status,303);
+  for(const choices of [{chassis:'3'},{chassis:'1.5'},{archetype:'admin'},{color:'red'},{accent:'#000000;background:red'}])assert.equal((await createCharacter(createRequest('FIRST','creator','https://arena.example',choices))).status,400);
+  assert.equal((await createCharacter(createRequest('FIRST','creator','https://arena.example',{serverId:'wrong-server'}))).status,409);
+  assert.equal((await createCharacter(createRequest('FIRST','creator','https://arena.example',{chassis:'2',archetype:'dexterity',color:'#123456',accent:'#abcdef',level:'140',serverId:'vanguard'}))).status,303);
   const firstCreated=sql.prepare('SELECT payload,revision FROM server_robot_saves WHERE user_id=?').get('creator');
   assert.equal(JSON.parse(firstCreated.payload).length,1);assert.equal(JSON.parse(firstCreated.payload)[0].name,'FIRST');
+  const created=JSON.parse(firstCreated.payload)[0];assert.equal(created.chassis,2);assert.equal(created.archetype,'dexterity');assert.equal(created.color,'#123456');assert.equal(created.accent,'#abcdef');assert.equal(created.progression.level,1);assert.equal(created.inventoryV2.items.length,0);
   assert.equal((await createCharacter(createRequest('DUPLICATE'))).status,303);
   assert.deepEqual(sql.prepare('SELECT payload,revision FROM server_robot_saves WHERE user_id=?').get('creator'),firstCreated);
   console.log('PASS: character creation requires identity and same origin, creates one robot, and preserves an existing roster.');

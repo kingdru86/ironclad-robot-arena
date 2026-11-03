@@ -2,6 +2,8 @@ import { redirect } from 'next/navigation';
 import { requireChatGPTUser } from '../../chatgpt-auth';
 import { getSelectedServerSave } from '../../../lib/server-saves';
 import '../../portal.css';
+import CreateForm from './create-form';
+import './create.css';
 
 export const dynamic = 'force-dynamic';
 export default async function CreateCharacter() {
@@ -9,5 +11,5 @@ export default async function CreateCharacter() {
   const { serverId, save } = await getSelectedServerSave(user.userId);
   if (!serverId) redirect('/servers');
   if (save) redirect('/characters');
-  return <main className="portal-shell portal-message"><h1>CREATE YOUR ROBOT</h1><p>Name your first character. You can customize its appearance and equipment in the game.</p><form action="/api/characters/create" method="post"><label htmlFor="name">Robot name</label><input id="name" name="name" required minLength={1} maxLength={18} autoComplete="off" /><button className="portal-primary" type="submit">CREATE CHARACTER →</button></form><a href="/servers">BACK TO SERVER SELECT</a></main>;
+  return <div className="portal-shell"><header className="portal-header"><a className="portal-brand" href="/servers">← SERVER SELECT</a></header><main className="create-main"><div className="portal-eyebrow">IRONCLAD / CHARACTER CREATION</div><h1>BUILD YOUR ROBOT.</h1><p>Choose your frame, archetype and colors. Only this character will be created.</p><CreateForm serverId={serverId}/></main></div>;
 }
