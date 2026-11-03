@@ -30,4 +30,13 @@ Automated account, database, admin, match-history and friendly-multiplayer regre
 - Limits: provider cookie lifetime/reopen behavior and real provider login/logout remain unverified. Multiple tabs currently use last completed context write; coordinated idle sessions and stale-tab synchronization remain next-phase work. Context does not restore an active battle.
 
 ## Next checklist item
-Add application idle sessions with an 18-minute warning and server-enforced 20-minute expiry, meaningful activity tracking, and multiple-tab handling. Do not label the entire Phase 1 complete.
+Verify the hosted provider sign-out/sign-in round trip and browser behavior after deploying migration 0016 and the worker. Do not label the entire Phase 1 complete.
+
+## Server-enforced idle sessions — November 3, 2026
+- Worker admission checks cover protected pages and all application APIs. Opaque HttpOnly SameSite cookies identify hashed database records tied to the trusted provider user ID. No identity or activity timestamp comes from request JSON.
+- Only same-origin activity POSTs renew sessions. Reads, presence pings and route traffic do not. The atomic database update cannot revive a session at or beyond the 20-minute cutoff. The client shows a warning at 18 minutes and checks the server again on resume and cross-tab changes.
+- Reauthentication challenges are issued only without a provider identity, after provider sign-out when necessary. Completing the challenge requires trusted identity and consumes it once within five minutes. The hosted edge redirect behavior remains to be verified.
+- Explicit logout revokes the shared browser cookie's record. Expiry stops the current local match and abandons unfinished results without issuing rewards. Already completed database transactions remain persisted; requests admitted before cutoff can finish.
+- Docker alone enables IRONCLAD_LOCAL_DEMO for its fixed demo identity. This creates local sessions without pretending to authenticate a real person. Never enable this setting in hosted production.
+- Migration 0016 must precede deployment. Storage errors fail closed. Old/revoked session records are cleaned on session creation.
+- Verified TypeScript, full production build, all local migrations, mounted React timer/input tests, database session-policy tests and HTTP admission/renewal/logout against the built worker. Browser access was disabled, so visual and hosted-provider verification remain open.

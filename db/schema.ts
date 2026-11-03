@@ -95,3 +95,9 @@ export const playerPlayContext = sqliteTable('player_play_context', {
  pilot: integer('pilot').notNull(), destination: text('destination').notNull(),
  updatedAt: text('updated_at').notNull(),
 }, table => [primaryKey({columns:[table.userId,table.serverId]})]);
+
+export const playerSessions = sqliteTable('player_sessions', {
+ tokenHash: text('token_hash').primaryKey(), userId: text('user_id'),
+ lastActivity: integer('last_activity').notNull(), createdAt: integer('created_at').notNull(),
+ revoked: integer('revoked').notNull().default(0),
+});

@@ -14,7 +14,7 @@ const config = JSON.parse(readFileSync(configPath, 'utf8'));
 const database = config.d1_databases?.find(entry => entry.binding === 'DB');
 if (!database) throw Error('Built game is missing the DB binding.');
 database.migrations_dir = path.resolve('drizzle');
-config.vars = { ...config.vars, ACCOUNT_IP_SALT: salt, ADMIN_USER_IDS: process.env.ADMIN_USER_IDS || 'ironclad-local-demo' };
+config.vars = { ...config.vars, ACCOUNT_IP_SALT: salt, ADMIN_USER_IDS: process.env.ADMIN_USER_IDS || 'ironclad-local-demo', IRONCLAD_LOCAL_DEMO: '1' };
 writeFileSync(configPath, JSON.stringify(config));
 
 const cli = path.resolve('node_modules/wrangler/bin/wrangler.js');

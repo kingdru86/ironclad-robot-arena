@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect } from 'react';
-import InactivityWarning from './inactivity-warning';
 
 export default function PresenceHeartbeat() {
   useEffect(() => {
@@ -11,5 +10,5 @@ export default function PresenceHeartbeat() {
     document.addEventListener('visibilitychange', ping);
     return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', ping); };
   }, []);
-  return <InactivityWarning />;
+  return null;
 }

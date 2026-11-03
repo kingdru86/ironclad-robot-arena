@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict';
+import { DatabaseSync } from 'node:sqlite';
+import { readFile } from 'node:fs/promises';
+import { sessionGate, IDLE_MS } from '../lib/idle-session.js';
+
+const sql=new DatabaseSync(':memory:');
+sql.exec(await readFile('drizzle/0016_idle_sessions.sql','utf8'));
+const db={prepare(query){return{bind(...args){return{async first(){return sql.prepare(query).get(...args);},async run(){return{meta:{changes:Number(sql.prepare(query).run(...args).changes)}};}};}};}};
+const request=(path,{user='pilot-a',cookie='',method='GET',origin='https://arena.test'}={})=>new Request('https://arena.test'+path,{method,headers:{...(user?{'oai-authenticated-user-id':user}:{}),Cookie:cookie,Origin:origin}});
+let admitted=0;
+const run=(req,now=1000)=>sessionGate(req,db,()=>{admitted++;return new Response('application');},now);
+const issue=async(now=1000)=>{
+  const start=await run(request('/session/begin',{user:null}),now);
+  assert.equal(start.status,303);assert.ok(start.headers.get('set-cookie').includes('HttpOnly; SameSite=Lax'));
+  const cookie=start.headers.get('set-cookie').split(';')[0];
+  assert.equal((await run(request('/session/complete',{cookie}),now)).headers.get('location'),'/play');
+  return cookie;
+};
+try{
+  assert.equal((await run(request('/api/builds'))).status,401);
+  assert.equal((await run(request('/garage'))).headers.get('location'),'/session/begin');
+  assert.equal((await run(request('/session/begin'))).headers.get('location'),'/signout-with-chatgpt?return_to=%2Fsession%2Fbegin');
+  assert.equal((await run(request('/session/complete'))).headers.get('location'),'/session/begin');
+  assert.equal((await run(request('/'))).status,200);
+  const cookie=await issue();
+  assert.equal((await run(request('/api/items',{cookie,method:'POST'}))).status,200);
+  assert.equal((await run(request('/api/builds',{cookie,user:'pilot-b'}))).status,401);
+  assert.equal((await run(request('/session/complete',{cookie}))).headers.get('location'),'/session/begin');
+  const before=sql.prepare('SELECT last_activity FROM player_sessions WHERE user_id=?').get('pilot-a').last_activity;
+  for(const path of ['/api/session','/api/presence','/api/builds'])await run(request(path,{cookie}),before+IDLE_MS-1);
+  assert.equal(sql.prepare('SELECT last_activity FROM player_sessions WHERE user_id=?').get('pilot-a').last_activity,before);
+  assert.equal((await run(request('/api/session',{cookie,method:'POST',origin:'https://evil.test'}),before+100)).status,403);
+  assert.equal((await run(request('/api/session',{cookie,method:'POST'}),before+IDLE_MS)).status,401);
+  assert.equal((await run(request('/api/items',{cookie,method:'POST'}),before+IDLE_MS)).status,401);
+  const renewed=await issue(2000000);
+  const response=await run(request('/api/session',{cookie:renewed,method:'POST'}),2001000);
+  assert.equal((await response.json()).expiresAt,2001000+IDLE_MS);
+  assert.equal((await run(request('/api/session',{cookie:renewed}),2000000+IDLE_MS)).status,200);
+  assert.equal((await run(request('/session/logout',{cookie:renewed}),2001001)).headers.get('location'),'/signout-with-chatgpt?return_to=%2F');
+  assert.equal((await run(request('/api/builds',{cookie:renewed}),2001002)).status,401);
+  const pending=await run(request('/session/begin',{user:null}),4000000);
+  const stale=pending.headers.get('set-cookie').split(';')[0];
+  assert.equal((await run(request('/session/complete',{cookie:stale}),4300000)).headers.get('location'),'/session/begin');
+  assert.equal((await sessionGate(request('/api/builds'),null,()=>new Response())).status,503);
+  assert.ok(admitted>0);
+  const demo=await sessionGate(request('/session/begin',{user:'ironclad-local-demo'}),db,()=>new Response(),5000000,true);
+  assert.equal(demo.headers.get('location'),'/play');
+  assert.equal((await sessionGate(request('/session/begin'),db,()=>new Response(),5000000,true)).headers.get('location'),'/signout-with-chatgpt?return_to=%2Fsession%2Fbegin');
+  console.log('PASS: identity-bound sessions, unauthenticated login challenge, replay rejection, exact idle cutoff, passive polling, cross-origin rejection, shared-tab renewal, logout revocation and fail-closed storage.');
+}finally{sql.close();}

@@ -1,6 +1,7 @@
 import handler from "vinext/server/fetch-handler";
 import { runWithConnectorBinding } from "../lib/connector-context";
 import type { ConnectorBinding } from "../lib/connector-contract.mjs";
+import { sessionGate } from '../lib/idle-session';
 
 const worker = {
   fetch(request: Request, env: Cloudflare.Env, ctx: ExecutionContext<{ CONNECTORS?: ConnectorBinding }>) {
@@ -23,7 +24,10 @@ const worker = {
         },
       };
     }
-    return runWithConnectorBinding(binding, () => handler.fetch(request, env, ctx));
+    return runWithConnectorBinding(binding, async () => {
+      try { return await sessionGate(request, env.DB, () => handler.fetch(request, env, ctx), Date.now(), (env as Cloudflare.Env & {IRONCLAD_LOCAL_DEMO?:string}).IRONCLAD_LOCAL_DEMO === '1'); }
+      catch { return Response.json({error:'Session service unavailable.'},{status:503,headers:{'Cache-Control':'no-store'}}); }
+    });
   },
 };
 

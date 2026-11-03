@@ -1,5 +1,9 @@
  'use strict';
 (() => {
+ window.addEventListener('message',event=>{
+  if(event.origin!==location.origin||event.source!==window.parent||event.data?.type!=='ironclad:session-expired')return;
+  cloudReady=false;clearTimeout(saveTimer);if(match)match.paused=true;document.body.inert=true;
+ });
  const serverId=new URLSearchParams(location.search).get('server');if(!serverId)return;
  const routes={'arena-hub':'arena',help:'field-manual',battle:'arena'};
  let timer,busy=false,saved='',pending=null;

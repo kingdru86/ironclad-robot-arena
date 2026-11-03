@@ -49,13 +49,13 @@ export async function requireChatGPTUser(
 }
 
 export function chatGPTSignInPath(returnTo: string): string {
-  const safeReturnTo = safeRelativeReturnPath(returnTo);
-  return `${SIGN_IN_PATH}?return_to=${encodeURIComponent(safeReturnTo)}`;
+  // Start the app-session challenge before provider authentication. Completion
+  // resumes /play, which sends new accounts through registration as needed.
+  return `/session/begin?return_to=${encodeURIComponent(safeRelativeReturnPath(returnTo))}`;
 }
 
 export function chatGPTSignOutPath(returnTo = "/"): string {
-  const safeReturnTo = safeRelativeReturnPath(returnTo);
-  return `${SIGN_OUT_PATH}?return_to=${encodeURIComponent(safeReturnTo)}`;
+  return `/session/logout?return_to=${encodeURIComponent(safeRelativeReturnPath(returnTo))}`;
 }
 
 function safeRelativeReturnPath(value: string): string {
