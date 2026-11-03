@@ -20,7 +20,7 @@ export default async function Home() {
 
   return <div className="portal-shell welcome-shell">
     <header className="portal-header">
-      <a className="portal-brand" href="/"><span>I</span> IRONCLAD <i>™</i></a>
+      <a className="portal-brand" href="/home"><span>I</span> IRONCLAD <i>™</i></a>
       <div className="portal-header-right">
         <span className="portal-status"><b /> THREE WORLD MODES</span>
         {user && <AccountActions userId={user.userId} className="portal-text-link" />}

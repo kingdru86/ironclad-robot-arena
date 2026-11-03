@@ -59,7 +59,7 @@ export default async function Newspaper() {
     <RememberLocation serverId={server.id} pilot={context.pilot} destination="newspaper" />
 
     <header className="news-topbar">
-      <a className="portal-brand" href="/"><span>I</span> IRONCLAD <i>™</i></a>
+      <a className="portal-brand" href="/home"><span>I</span> IRONCLAD <i>™</i></a>
       <nav aria-label="Account navigation">
         <a href="/servers">SERVERS</a>
         <a href="/characters">CHARACTERS</a>

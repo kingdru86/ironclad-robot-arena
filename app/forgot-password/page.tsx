@@ -4,7 +4,7 @@ import '../welcome.css';
 
 export default function ForgotPassword() {
   return <div className="portal-shell recovery-shell">
-    <header className="portal-header"><a className="portal-brand" href="/"><span>I</span> IRONCLAD <i>™</i></a><a className="portal-text-link" href="/">← WELCOME</a></header>
+    <header className="portal-header"><a className="portal-brand" href="/home"><span>I</span> IRONCLAD <i>™</i></a><a className="portal-text-link" href="/">← WELCOME</a></header>
     <main className="recovery-main">
       <div className="portal-eyebrow">ACCOUNT ACCESS / RECOVERY</div>
       <h1>RECOVER YOUR<br /><em>ACCESS.</em></h1>
