@@ -125,7 +125,7 @@ export async function POST(request:Request){
   if(!changed)return json({error:'Your save changed or this reward was already claimed. Reload the cloud version.'},409);
   const activityTitle:Record<string,string>={craft:'Crafted equipment',salvage:'Salvaged equipment',bankDeposit:'Deposited equipment',bankWithdraw:'Withdrew equipment',claim:'Claimed match loot',sell:'Sold equipment',equip:'Equipped item',unequip:'Unequipped item',enhance:'Enhanced equipment',endow:'Endowed equipment',socket:'Added socket',gem:'Changed socketed gem',repair:'Repaired equipment',enchant:'Enchanted equipment',temper:'Tempered equipment',transmute:'Transmuted equipment',saveLoadout:'Saved loadout',equipLoadout:'Equipped loadout',deleteLoadout:'Deleted loadout'};
   const title=outcome==='reborn'?'Robot reborn':outcome==='temper-failed'?'Tempering attempt failed':outcome==='transmute-failed'?'Transmutation attempt failed':outcome==='transmute-locked'?'Transmutation locked equipment':activityTitle[body.action];
-  if(title)await recordActivity(userId,body.action==='sell'?'income':'equipment',title,`${itemName||body.name||'Equipment'} · ${b.name}${outcome?` · ${outcome}`:''}`,saleAmount,serverId);
+  if(title)await recordActivity(userId,body.action==='sell'?'income':'equipment',title,`${itemName||body.name||'Equipment'} · ${b.name}${outcome?` · ${outcome}`:''}`,saleAmount,serverId,body.pilot);
   return json({...(body.selectedOnly===true?characterPayload(builds,body.pilot):{builds}),revision:row.revision+1,updatedAt,itemId:body.itemId??null,outcome,rewards,materialsEarned,materialsSpent});
  }catch(error){return json({error:error instanceof Error?error.message:'Unable to update equipment.'},400);}
 }

@@ -3,8 +3,9 @@ import { requireChatGPTUser } from '../chatgpt-auth';
 import AccountActions from '../account-actions';
 import { getPlayerAccount } from '../../lib/player-account';
 import { getPlayableServer } from '../../lib/servers';
-import { getNewspaperActivity, type NewsEvent } from '../../lib/newspaper';
+import { getNewspaperActivity, getServerAnnouncements, type NewsEvent } from '../../lib/newspaper';
 import { getPlayContext } from '../../lib/play-context';
+import { getServerSave } from '../../lib/server-saves';
 import RememberLocation from '../remember-location';
 import PresenceHeartbeat from '../presence-heartbeat';
 import '../portal.css';
@@ -38,10 +39,8 @@ function Activity({ event }: { event: NewsEvent }) {
 export default async function Newspaper() {
   const user = await requireChatGPTUser('/newspaper');
   let account;
-  let activity;
   try {
     account = await getPlayerAccount(user.userId);
-    if (account?.serverId) activity = await getNewspaperActivity(user.userId, account.serverId);
   } catch {
     return <div className="portal-shell portal-message"><h1>DISPATCH UNAVAILABLE</h1><p>Your account news could not load. Please try again.</p><a href="/newspaper">RETRY</a></div>;
   }
@@ -52,6 +51,22 @@ export default async function Newspaper() {
   const context = await getPlayContext(user.userId, server.id);
   if (!context) redirect('/characters');
 
+  let activity;
+  let announcements;
+  let save;
+  let selectedCharacter: unknown = null;
+  try {
+    [announcements, save] = await Promise.all([
+      getServerAnnouncements(server.id),
+      getServerSave(user.userId, server.id),
+    ]);
+    const build = save?.payload ? JSON.parse(save.payload)?.[context.pilot] : null;
+    selectedCharacter = build?.name;
+    activity = await getNewspaperActivity(user.userId, server.id, context.pilot, typeof build?.createdAt === 'string' ? build.createdAt : null);
+  } catch {
+    return <div className="portal-shell portal-message"><h1>DISPATCH UNAVAILABLE</h1><p>Your newspaper could not load. Please try again.</p><a href="/newspaper">RETRY</a></div>;
+  }
+  const characterName = typeof selectedCharacter === 'string' ? selectedCharacter : `CHARACTER ${context.pilot + 1}`;
   const events = activity?.events ?? [];
   const editionDate = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
   return <div className="news-shell">
@@ -72,7 +87,7 @@ export default async function Newspaper() {
 
     <main className="news-main">
       <div className="news-edition">
-        <span>PRIVATE PILOT EDITION</span>
+        <span>{characterName.toUpperCase()} / PERSONAL EDITION</span>
         <span>{server.name.toUpperCase()} / {editionDate.toUpperCase()}</span>
       </div>
 
@@ -80,7 +95,7 @@ export default async function Newspaper() {
         <div>
           <p className="news-eyebrow">IRONCLAD / PERSONAL DISPATCH</p>
           <h1 id="news-title">THE IRONCLAD<br /><em>GAZETTE.</em></h1>
-          <p className="news-description">Your fights, equipment activity, and account milestones in one place. This edition belongs to {account.callsign} alone.</p>
+          <p className="news-description">Recent server updates beside the fights and equipment activity of {characterName}. Other characters’ activity stays in their own editions.</p>
           <a className="news-enter" href="/garage">ENTER THE GARAGE <span aria-hidden="true">↗</span></a>
         </div>
         <div className="news-hero-seal" aria-hidden="true"><span>I</span><small>YOUR WORLD<br />YOUR RECORD</small></div>
@@ -92,16 +107,22 @@ export default async function Newspaper() {
         <div><span>RECENT EVENTS</span><strong>{events.length}</strong></div>
       </section>
 
-      <section className="news-ledger" aria-labelledby="ledger-title">
-        <div className="news-section-heading">
-          <div><span>PILOT LEDGER / {account.callsign.toUpperCase()}</span><h2 id="ledger-title">YOUR RECENT ACTIVITY</h2></div>
-          <span className="news-private-badge">PRIVATE TO YOUR ACCOUNT</span>
-        </div>
-        {events.length
-          ? <ol className="news-event-list">{events.map(event => <Activity key={event.id} event={event} />)}</ol>
-          : <div className="news-empty"><strong>NO ACTIVITY YET</strong><p>Fight your first match or manage equipment in the Garage. Your activity will appear here.</p><a href="/garage">ENTER THE GARAGE →</a></div>}
-        <p className="news-ledger-note">Only your activity is shown. Income appears after a recorded credit transaction; match results come from your saved fight history.</p>
-      </section>
+      <div className="news-columns">
+        <section className="news-announcements" aria-labelledby="announcements-title">
+          <div className="news-section-heading"><div><span>{server.name.toUpperCase()} / BULLETIN</span><h2 id="announcements-title">SERVER ANNOUNCEMENTS</h2></div></div>
+          {announcements.length ? <ol className="news-announcement-list">{announcements.map(announcement => <li key={announcement.id}>
+            <div className="news-event-meta"><span>{announcement.serverId ? server.name : 'ALL WORLDS'}</span><time dateTime={announcement.publishedAt}>{eventDate(announcement.publishedAt)}</time></div>
+            <h3>{announcement.title}</h3><p>{announcement.body}</p>
+          </li>)}</ol> : <div className="news-empty"><strong>NO ANNOUNCEMENTS</strong><p>Server updates will appear here when published.</p></div>}
+        </section>
+        <section className="news-ledger" aria-labelledby="ledger-title">
+          <div className="news-section-heading"><div><span>CHARACTER LEDGER / {characterName.toUpperCase()}</span><h2 id="ledger-title">YOUR RECENT ACTIVITY</h2></div></div>
+          {events.length
+            ? <ol className="news-event-list">{events.map(event => <Activity key={event.id} event={event} />)}</ol>
+            : <div className="news-empty"><strong>NO ACTIVITY YET</strong><p>Fight your first match or manage equipment in the Garage. This character’s activity will appear here.</p><a href="/garage">ENTER THE GARAGE →</a></div>}
+          <p className="news-ledger-note">Only {characterName}’s recorded equipment changes and fights appear here. Older account-wide events are not assigned to a character.</p>
+        </section>
+      </div>
     </main>
 
     <footer className="portal-footer"><span>IRONCLAD / PERSONAL DISPATCH</span><span>YOUR WORLD. YOUR RECORD.</span></footer>

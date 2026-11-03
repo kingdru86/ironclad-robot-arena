@@ -60,8 +60,17 @@ export const playerActivity = sqliteTable('player_activity', {
   detail: text('detail').notNull(),
   amount: integer('amount'),
   serverId: text('server_id'),
+  pilot: integer('pilot'),
   occurredAt: text('occurred_at').notNull(),
 });
+export const serverAnnouncements = sqliteTable('server_announcements', {
+  id: text('id').primaryKey(),
+  serverId: text('server_id'),
+  title: text('title').notNull(),
+  body: text('body').notNull(),
+  publishedAt: text('published_at').notNull(),
+  publishedBy: text('published_by').notNull(),
+}, table => [index('server_announcements_scope_date_idx').on(table.serverId, table.publishedAt)]);
 export const friendRooms = sqliteTable('friend_rooms', {
   code: text('code').primaryKey(),
   hostId: text('host_id').notNull(),

@@ -43,6 +43,28 @@ try {
   const { getServers } = await import(pathToFileURL(path.join(temp, 'servers.mjs')));
   const configured = await getServers();
   assert.equal(configured[0].name, 'Vanguard Prime'); assert.equal(configured[1].status, 'maintenance'); assert.equal(configured[1].isOpen, false);
+  const announcementSource = (await readFile('app/api/admin/announcements/route.ts', 'utf8'))
+    .replace("import { env } from 'cloudflare:workers';", 'const env=globalThis.__ironcladTestEnv;')
+    .replace("from 'zod'", `from '${import.meta.resolve('zod')}'`)
+    .replace("import { getChatGPTUser } from '../../../chatgpt-auth';", 'const getChatGPTUser=async()=>globalThis.__ironcladTestUser;')
+    .replace("'../../../../lib/admin'", "'./admin.mjs'")
+    .replace("'../../../../lib/servers'", "'./servers.mjs'");
+  await writeFile(path.join(temp, 'announcements-route.mjs'), ts.transpileModule(announcementSource, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText);
+  const { POST: publish, DELETE: removeNotice } = await import(pathToFileURL(path.join(temp, 'announcements-route.mjs')));
+  const noticeRequest = (method, body, origin='https://arena.example') => new Request('https://arena.example/api/admin/announcements', { method, headers:{ 'Content-Type':'application/json', Origin:origin }, body:JSON.stringify(body) });
+  globalThis.__ironcladTestUser = null;
+  assert.equal((await publish(noticeRequest('POST',{serverId:null,title:'Maintenance',body:'All worlds are online.'}))).status,401);
+  globalThis.__ironcladTestUser = { userId:'pilot-a' };
+  assert.equal((await publish(noticeRequest('POST',{serverId:null,title:'Maintenance',body:'All worlds are online.'}))).status,403);
+  globalThis.__ironcladTestUser = { userId:'admin-a' };
+  assert.equal((await publish(noticeRequest('POST',{serverId:null,title:'Maintenance',body:'All worlds are online.'},'https://evil.example'))).status,403);
+  assert.equal((await publish(noticeRequest('POST',{serverId:'fake-world',title:'Maintenance',body:'All worlds are online.'}))).status,400);
+  const published = await publish(noticeRequest('POST',{serverId:'vanguard',title:'Season update',body:'New arena route is available.'}));
+  assert.equal(published.status,201);
+  const publishedId = (await published.json()).announcement.id;
+  assert.equal(db.prepare('SELECT server_id FROM server_announcements WHERE id=?').get(publishedId).server_id,'vanguard');
+  assert.equal((await removeNotice(noticeRequest('DELETE',{id:publishedId}))).status,200);
+  assert.equal(db.prepare('SELECT count(*) AS count FROM server_announcements WHERE id=?').get(publishedId).count,0);
   assert.ok(db.prepare('SELECT online_since FROM server_settings WHERE server_id=?').get('vanguard').online_since);
   assert.equal(db.prepare('SELECT online_since FROM server_settings WHERE server_id=?').get('forge').online_since, null);
   const statusSource = (await readFile('lib/admin-status.ts', 'utf8')).replace("import { env } from 'cloudflare:workers';", 'const env=globalThis.__ironcladTestEnv;');

@@ -28,6 +28,7 @@ export async function POST(request: Request) {
   if (slot < 0 || roster[slot]) return new Response('Choose an empty character slot.', { status: 409 });
   const slots = ['head','chassis','shoulders','arms','hands','legs','drive','reactor','module','weapon'];
   const build = buildSchema.parse({
+    createdAt: new Date().toISOString(),
     name, chassis: Number(chassis), head: 0, weapon: 0, drive: 0, color, accent,
     attributes: { strength: 10, intelligence: 10, willpower: 10, dexterity: 10 }, archetype,
     gear: { shoulders: -1, arms: -1, hands: -1, legs: -1, reactor: -1, module: -1 },

@@ -1,3 +1,25 @@
+import { requireChatGPTUser } from '../../chatgpt-auth';
+import { isAdministrator } from '../../../lib/admin';
+import { getAllServerAnnouncements } from '../../../lib/newspaper';
+import { getServers } from '../../../lib/servers';
 import AdminSectionPage from '../admin-section-page';
+import AnnouncementsEditor from './announcements-editor';
+import './announcements.css';
+
 export const dynamic = 'force-dynamic';
-export default function AnnouncementAdministration() { return <AdminSectionPage active="announcements" eyebrow="ANNOUNCEMENTS" title="NEWS" accent="DESK." description="Prepare game announcements, maintenance notices, round updates, and newspaper headlines." cards={[{ number:'04.1', title:'Published Notices', description:'Review announcements currently visible to players.', status:'PLANNED' },{ number:'04.2', title:'Draft Notice', description:'Create and schedule a future newspaper announcement.', status:'PLANNED' },{ number:'04.3', title:'Round Bulletin', description:'Control regular and blitz round messaging.', status:'PLANNED' }]} />; }
+
+export default async function AnnouncementAdministration() {
+  const user = await requireChatGPTUser('/admin/announcements');
+  const allowed = isAdministrator(user.userId);
+  const [announcements, servers] = allowed
+    ? await Promise.all([getAllServerAnnouncements(), getServers()])
+    : [[], []];
+  return <AdminSectionPage
+    active="announcements"
+    eyebrow="ANNOUNCEMENTS"
+    title="NEWS"
+    accent="DESK."
+    description="Publish official updates to every world or to one active server. Recent notices appear beside each character’s private activity in the newspaper."
+    cards={[]}
+  >{allowed && <AnnouncementsEditor initialAnnouncements={announcements} servers={servers} />}</AdminSectionPage>;
+}
