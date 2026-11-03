@@ -1,0 +1,86 @@
+/* Shared dark, responsive layer for the app and the embedded game. */
+.ui-theme{--surface:#171f29;--surface-raised:#202b37;--edge:#35414e;--quiet:#a9b8c8;--accent:#efa56d;color-scheme:dark}
+.ui-theme :is(.portal-shell,.server-shell,.welcome-shell,.recovery-shell){background:radial-gradient(ellipse at 78% -15%,#293b4b 0,transparent 54%),#0b1119;color:#edf2f7}
+.ui-theme :is(.portal-header,.news-topbar){background:#111a24ee;backdrop-filter:blur(14px)}
+.ui-theme :is(.portal-primary,.portal-secondary,.server-card,.create-option){transition:background-color .18s,border-color .18s,box-shadow .18s,transform .18s}
+.ui-theme :is(.portal-primary,.portal-secondary){min-height:48px}
+.ui-theme .portal-primary:disabled{opacity:.55;box-shadow:none}
+.ui-theme .server-main{width:min(1320px,calc(100% - 48px))}
+.ui-theme .server-card{min-width:0;background:linear-gradient(150deg,#202c38,#131b25 75%);border-color:#455465;border-radius:18px}
+.ui-theme .server-card:hover:not(:disabled){background:linear-gradient(150deg,#293849,#18232e 75%)}
+.ui-theme .server-card.selected{background:linear-gradient(150deg,#332a27,#17212b 75%)}
+.ui-theme .server-card-top{line-height:1.5}
+.ui-theme .server-card-pick{color:#ffc18e}
+.ui-theme .create-main{width:min(1040px,100%);padding:clamp(24px,4vw,56px) clamp(16px,4vw,48px) 72px}
+.ui-theme .create-form fieldset fieldset{background:#141d27;border-color:#3b4a59;border-radius:16px;padding:clamp(16px,3vw,24px)}
+.ui-theme .create-option{min-width:0;background:#1b2632;border-color:#435363;border-radius:12px;min-height:100px}
+.ui-theme .create-option:has(input:checked){background:#302824;border-color:#efa56d;box-shadow:0 0 0 1px #efa56d55}
+.ui-theme .create-option:hover{border-color:#d9a476}
+.ui-theme .create-name input{background:#101821;border-color:#516174;border-radius:10px}
+.ui-theme .garage-account-bar{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:14px;padding-inline:clamp(14px,3vw,40px);background:#0d151e;border-bottom-color:#35414e}
+.ui-theme .garage-account-bar>span:first-child{display:flex;gap:10px;align-items:center}
+.ui-theme .garage-account-bar a{white-space:nowrap}
+.ui-theme .garage-account-bar strong{color:#ffc18e}
+.ui-theme.game-ui{background:#0b1119}
+.ui-theme.game-ui>header{background:#111a24}
+.ui-theme.game-ui #garage{background:radial-gradient(ellipse at 50% 0,#2c354333,transparent 65%)}
+.ui-theme.game-ui .garage-toolbar{background:#151f2a;border-color:#3d4a57;box-shadow:none}
+.ui-theme.game-ui .garage-shortcuts a{min-height:44px;display:inline-flex;align-items:center}
+.ui-theme.game-ui #garage .garage>.panel,.ui-theme.game-ui #garage .stage{border-color:#3b4a59;box-shadow:0 12px 30px #0003}
+.ui-theme.game-ui #garage .garage>.panel{background:linear-gradient(155deg,#1c2732,#131b25 70%)}
+.ui-theme.game-ui #garage .garage .stage{background:radial-gradient(ellipse at 50% 42%,#33434d 0,#1a2833 48%,#0d151d 90%)}
+.ui-theme.game-ui :is(.primary,.outline,.garage-shortcuts a){-webkit-tap-highlight-color:transparent}
+@media(max-width:900px){
+ .ui-theme .server-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .ui-theme .server-card{min-height:0;padding:22px}
+ .ui-theme .welcome-main{grid-template-columns:1fr}
+ .ui-theme .welcome-visual{grid-row:1;min-height:340px;height:340px}
+}
+@media(max-width:640px){
+ .ui-theme :is(.portal-header,.news-topbar){padding:12px 16px;gap:10px}
+ .ui-theme .portal-brand{font-size:18px;letter-spacing:1.4px}
+ .ui-theme .portal-header-right{gap:4px}
+ .ui-theme .portal-text-link{min-height:44px;display:inline-flex;align-items:center;padding:8px}
+ .ui-theme .server-main{width:calc(100% - 32px);padding:36px 0 52px}
+ .ui-theme .server-main h1{font-size:clamp(44px,12vw,68px);margin:18px 0}
+ .ui-theme .server-intro{font-size:15px;line-height:1.6}
+ .ui-theme .server-grid{grid-template-columns:1fr;gap:14px;margin-top:28px}
+ .ui-theme .server-card{padding:20px;min-height:0}
+ .ui-theme .server-card>strong{margin-top:22px;font-size:32px}
+ .ui-theme .server-card-glyph{font-size:68px;top:38px}
+ .ui-theme .server-submit{align-items:stretch;flex-direction:column;gap:12px}
+ .ui-theme .server-submit .portal-primary{width:100%;text-align:center}
+ .ui-theme .server-character{grid-template-columns:29px minmax(0,1fr) auto}
+ .ui-theme .server-character em{grid-column:auto}
+ .ui-theme .create-main h1{font-size:clamp(40px,11vw,62px);line-height:1.02}
+ .ui-theme .create-options{grid-template-columns:1fr}
+ .ui-theme .create-option{min-height:0;padding:16px}
+ .ui-theme .create-paints{gap:20px}
+ .ui-theme .create-form .portal-primary{width:100%}
+ .ui-theme .garage-account-bar{grid-template-columns:1fr auto;gap:5px 12px;font-size:9px;line-height:1.4}
+ .ui-theme .garage-account-bar>span:nth-child(2){grid-column:1/-1;grid-row:2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .ui-theme .garage-account-bar>a:last-child{grid-column:2;grid-row:1}
+ .ui-theme.game-ui>header{padding:10px 14px}
+ .ui-theme.game-ui>header .nav{width:100%;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}
+ .ui-theme.game-ui>header .nav::-webkit-scrollbar{display:none}
+ .ui-theme.game-ui>header .nav button{min-height:44px;white-space:nowrap}
+ .ui-theme.game-ui #garage{padding:20px 14px 36px}
+ .ui-theme.game-ui #garage .garage-heading{align-items:flex-start}
+ .ui-theme.game-ui #garage .garage-heading h1{font-size:clamp(29px,8vw,40px)}
+ .ui-theme.game-ui #garage .garage-heading p{line-height:1.5}
+ .ui-theme.game-ui .garage-toolbar{padding:6px 8px;overflow:hidden}
+ .ui-theme.game-ui .garage-shortcuts{width:100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+ .ui-theme.game-ui .garage-shortcuts::-webkit-scrollbar{display:none}
+ .ui-theme.game-ui .garage-shortcuts a{flex:0 0 auto;padding-inline:12px;font-size:11px}
+ .ui-theme.game-ui #garage .garage{grid-template-columns:minmax(0,1fr);gap:14px}
+ .ui-theme.game-ui #garage .garage .stage{min-height:520px}
+ .ui-theme.game-ui #garage .garage>.panel{padding:16px}
+ .ui-theme.game-ui .touch button{min-width:44px;min-height:44px}
+}
+@media(max-width:390px){
+ .ui-theme .portal-brand{font-size:16px}
+ .ui-theme .server-character{grid-template-columns:29px minmax(0,1fr)}
+ .ui-theme .server-character em{grid-column:2}
+ .ui-theme.game-ui #garage .garage .stage{min-height:470px}
+ .ui-theme.game-ui #garage .garage-heading .outline{padding:8px;font-size:10px}
+}
