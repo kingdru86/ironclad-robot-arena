@@ -1,22 +1,18 @@
 import { getChatGPTUser } from './chatgpt-auth';
 import { getPlayerAccount } from '../lib/player-account';
 import AccountActions from './account-actions';
+import { defaultServers, getServers } from '../lib/servers';
 import './portal.css';
 import './welcome.css';
 
 export const dynamic = 'force-dynamic';
 
-const currentRound = {
-  number: '01',
-  type: 'REGULAR',
-  status: 'OPEN',
-  description: 'Standard enemy progression, equipment drops, and account activity are active.',
-};
-
 export default async function Home() {
   const user = await getChatGPTUser();
   let callsign: string | null = null;
   let accountError = false;
+  let worlds = defaultServers;
+  try { const current = await getServers(); if (current.length === 3) worlds = current; } catch { /* Keep the public entry page available during storage maintenance. */ }
   if (user) {
     try { callsign = (await getPlayerAccount(user.userId))?.callsign ?? null; }
     catch { accountError = true; }
@@ -26,7 +22,7 @@ export default async function Home() {
     <header className="portal-header">
       <a className="portal-brand" href="/"><span>I</span> IRONCLAD <i>™</i></a>
       <div className="portal-header-right">
-        <span className="portal-status"><b /> ROUND {currentRound.number} LIVE</span>
+        <span className="portal-status"><b /> THREE WORLD MODES</span>
         {user && <AccountActions userId={user.userId} className="portal-text-link" />}
       </div>
     </header>
@@ -49,11 +45,14 @@ export default async function Home() {
           <a className="welcome-recovery" href="/forgot-password">FORGOT PASSWORD?</a>
         </div>}
 
-        <div className="round-card" aria-label={`Current round ${currentRound.number}, ${currentRound.type}`}>
-          <div className="round-card-head"><span>CURRENT ROUND</span><b>{currentRound.status}</b></div>
-          <div className="round-card-body"><strong>{currentRound.number}</strong><div><span>{currentRound.type} ROUND</span><p>{currentRound.description}</p></div></div>
-          <div className="round-card-footer"><span>MODE / {currentRound.type}</span><span>STATUS / ACTIVE</span></div>
-        </div>
+        <section className="world-preview" aria-label="Available game servers">
+          <div className="world-preview-heading"><span>CHOOSE YOUR FRONT</span><a href="/servers">VIEW SERVERS →</a></div>
+          {worlds.map(world => <div className="world-preview-row" key={world.mode}>
+            <span className="world-preview-number">{world.number}</span>
+            <span className="world-preview-name"><strong>{world.name.toUpperCase()}</strong><small>{world.mode === 'eternal' ? 'PERMANENT · NO RESET' : `${world.durationMonths} MONTHS · ${world.rateMultiplier}× XP & CREDITS`}</small></span>
+            <span className="world-preview-end">{world.cycleEndsAt ? `ENDS ${new Date(world.cycleEndsAt).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric' }).toUpperCase()}` : world.mode === 'eternal' ? 'FOREVER' : 'OPEN'}</span>
+          </div>)}
+        </section>
       </section>
 
       <section className="welcome-visual" aria-label="Ironclad combat unit">

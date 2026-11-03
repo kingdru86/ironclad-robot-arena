@@ -64,8 +64,8 @@ Consumable-accounting update: repair kits and energy cells are deducted through 
 - [ ] Validate ownership, prices and all atomic economy transactions
 
 ## Phase 8 — Worlds and Competition
-- [ ] Server groups Ruby and Sapphire, initially 3 servers in each
-- [ ] Seasonal rounds with archived individual/guild rankings and resets
+- [x] Exactly three active worlds: Seasonal (six months, 1× XP/credits), Blitz (three months, 4.5× XP/credits), Eternal (no reset) — registry and rollover tests pass; public landing-page and hosted visual checks pending
+- [ ] Seasonal and Blitz rounds with archived individual/guild rankings and resets — world IDs and saved data archive on rollover; rankings remain pending
 - [ ] Persistent Eternal server, characters, economy and guild rankings
 - [ ] Server vs Server and top-25 Global Championship qualification
 - [ ] Isolate Eternal data from seasonal reset operations

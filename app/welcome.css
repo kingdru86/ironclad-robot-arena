@@ -9,15 +9,17 @@
 .welcome-account>span{color:#a6d980;font:700 11px ui-monospace,Consolas,monospace;letter-spacing:1.4px}
 .welcome-recovery{color:#9fa6aa;font:700 11px ui-monospace,Consolas,monospace;letter-spacing:1.2px;text-decoration:none;padding:12px 4px;border-bottom:1px solid #646b70}
 .welcome-recovery:hover{color:#ff8a4f;border-color:#ff8a4f}
-.round-card{max-width:650px;margin-top:34px;border:1px solid #5c6570;background:linear-gradient(135deg,#1c232aee,#11161bee);box-shadow:0 22px 60px #0005}
-.round-card-head,.round-card-footer{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;font:700 10px ui-monospace,Consolas,monospace;letter-spacing:1.4px}
-.round-card-head{border-bottom:1px solid #46505a;color:#b8bec2}
-.round-card-head b{color:#a6d980}
-.round-card-body{display:flex;align-items:center;gap:20px;padding:17px 20px}
-.round-card-body>strong{font:900 58px/.9 Impact,sans-serif;color:#ff6b2d;border-right:1px solid #49535d;padding-right:20px}
-.round-card-body span{font:900 22px Impact,'Arial Narrow',sans-serif;letter-spacing:1.5px}
-.round-card-body p{color:#9fa7ac;margin:5px 0 0;font-size:12px;line-height:1.45}
-.round-card-footer{border-top:1px solid #303a43;color:#767f85}
+.world-preview{max-width:650px;margin-top:34px;border:1px solid #5c6570;background:linear-gradient(135deg,#1c232aee,#11161bee);box-shadow:0 22px 60px #0005}
+.world-preview-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 16px;color:#b8bec2;border-bottom:1px solid #46505a;font:700 10px ui-monospace,Consolas,monospace;letter-spacing:1.4px}
+.world-preview-heading a{color:#ffb078;text-decoration:none;white-space:nowrap}
+.world-preview-heading a:hover{text-decoration:underline}
+.world-preview-row{display:grid;grid-template-columns:35px minmax(0,1fr) auto;align-items:center;gap:13px;padding:13px 16px;border-top:1px solid #303a43}
+.world-preview-row:first-of-type{border-top:0}
+.world-preview-number{color:#ff6b2d;font:900 26px Impact,sans-serif}
+.world-preview-name{display:flex;flex-direction:column;min-width:0;gap:3px}
+.world-preview-name strong{color:#f0ede5;font:900 16px Impact,'Arial Narrow',sans-serif;letter-spacing:1.2px}
+.world-preview-name small{color:#aab3b9;font:700 10px ui-monospace,Consolas,monospace;line-height:1.4}
+.world-preview-end{color:#a6d980;font:700 9px ui-monospace,Consolas,monospace;letter-spacing:.5px;text-align:right;white-space:nowrap}
 .welcome-visual{height:min(610px,65vh);min-height:480px;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;border:1px solid #ffffff14;background:radial-gradient(circle at 50% 45%,#4a291d 0,#20262d 38%,#11151a 70%)}
 .welcome-grid{position:absolute;inset:0;background-image:linear-gradient(#ff6b2d12 1px,transparent 1px),linear-gradient(90deg,#ff6b2d12 1px,transparent 1px);background-size:44px 44px;mask-image:linear-gradient(to bottom,#000,transparent 92%)}
 .welcome-visual:after{content:'';position:absolute;inset:auto 8% 70px;height:2px;background:#ff6b2d;box-shadow:0 0 18px #ff6b2d}
@@ -33,4 +35,4 @@
 .recovery-actions{display:flex;gap:14px;flex-wrap:wrap;margin:32px 0}
 .recovery-note{font-size:12px!important;color:#7f898f!important;border-left:2px solid #ff6b2d;padding-left:15px}
 @media(max-width:900px){.welcome-main{grid-template-columns:1fr;padding-top:40px}.welcome-visual{grid-row:1;height:360px;min-height:0}.welcome-visual .portal-bot{transform:scale(.72)}.welcome-copy h1{font-size:clamp(62px,15vw,100px)}.welcome-strip{margin-top:25px}}
-@media(max-width:560px){.welcome-auth{align-items:stretch}.welcome-auth .portal-primary,.welcome-auth .portal-secondary{flex:1}.welcome-recovery{width:100%;text-align:center}.round-card-body{gap:14px}.round-card-body>strong{font-size:45px}.round-card-body span{font-size:18px}.welcome-visual{height:300px}.welcome-visual .portal-bot{transform:scale(.6)}}
+@media(max-width:560px){.welcome-auth{align-items:stretch}.welcome-auth .portal-primary,.welcome-auth .portal-secondary{flex:1}.welcome-recovery{width:100%;text-align:center}.world-preview-row{grid-template-columns:29px minmax(0,1fr);gap:9px}.world-preview-end{grid-column:2;text-align:left}.welcome-visual{height:300px}.welcome-visual .portal-bot{transform:scale(.6)}}
