@@ -17,11 +17,19 @@ try{
   await writeFile(path.join(temp,'hall.mjs'),compile(hall));
   const route=(await readFile('app/api/hall-of-fame/route.ts','utf8')).replace("import { env } from 'cloudflare:workers';",'const env=globalThis.__ironcladTestEnv;').replace("'../../../lib/hall-of-fame'","'./hall.mjs'").replace("'../../../lib/servers'","'./servers.mjs'");
   await writeFile(path.join(temp,'route.mjs'),compile(route));
+  const adminRoute=(await readFile('app/api/admin/hall-of-fame/backfill/route.ts','utf8'))
+    .replace("import { env } from 'cloudflare:workers';",'const env=globalThis.__ironcladTestEnv;')
+    .replace("import { getChatGPTUser } from '../../../../chatgpt-auth';",'const getChatGPTUser=async()=>globalThis.__ironcladTestUser;')
+    .replace("import { isAdministrator } from '../../../../../lib/admin';",`const isAdministrator=(userId)=>userId==='admin-a';`)
+    .replace("import { buildSchema } from '../../../../../lib/build-schema';",'const buildSchema={safeParse:()=>({success:true})};')
+    .replace("import { ensurePublicCharacterIds, syncHallOfFame } from '../../../../../lib/hall-of-fame';","import { ensurePublicCharacterIds, syncHallOfFame } from './hall.mjs';");
+  await writeFile(path.join(temp,'admin-route.mjs'),compile(adminRoute));
   db=new DatabaseSync(path.join(temp,'hall.sqlite'));
   for(const file of (await readdir('drizzle')).filter(file=>file.endsWith('.sql')).sort())db.exec(await readFile(path.join('drizzle',file),'utf8'));
   const D1={prepare(query){return{query,values:[],bind(...values){return statement(query,values);},async first(){return db.prepare(query).get()??null;},async all(){return{results:db.prepare(query).all()};}};},async batch(statements){db.exec('BEGIN');try{const results=statements.map(item=>({meta:{changes:Number(db.prepare(item.query).run(...item.values).changes)}}));db.exec('COMMIT');return results;}catch(error){db.exec('ROLLBACK');throw error;}}};
   function statement(query,values){return{query,values,async first(){return db.prepare(query).get(...values)??null;},async all(){return{results:db.prepare(query).all(...values)};},async run(){const result=db.prepare(query).run(...values);return{meta:{changes:Number(result.changes)}};}};}
   globalThis.__ironcladTestEnv={DB:D1};
+  globalThis.__ironcladTestUser=null;
   const now=Date.now(),iso=new Date(now).toISOString();
   const insertWorld=db.prepare('INSERT INTO server_settings(server_id,number,name,motto,description,status,is_open,is_active,online_since,updated_at,updated_by,mode,rate_multiplier,duration_months,cycle_started_at,cycle_ends_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
   insertWorld.run('vanguard','01','Emberforge','Season','Seasonal','online',1,1,iso,iso,'test','seasonal',1,6,now,now+1000000);
@@ -29,6 +37,7 @@ try{
   insertWorld.run('horizon','03','Eternal','Forever','Eternal','online',1,1,iso,iso,'test','eternal',1,null,null,null);
   const {ensurePublicCharacterIds,syncHallOfFame,readHallOfFame}=await import(pathToFileURL(path.join(temp,'hall.mjs')));
   const {GET}=await import(pathToFileURL(path.join(temp,'route.mjs')));
+  const {GET:getProjectionStatus,POST:runBackfill}=await import(pathToFileURL(path.join(temp,'admin-route.mjs')));
   const worlds={seasonal:{id:'vanguard',mode:'seasonal',roundNumber:1},blitz:{id:'forge',mode:'blitz',roundNumber:1},eternal:{id:'horizon',mode:'eternal',roundNumber:1}};
   const makeBuild=(name,id,level=1,rebirth=0)=>({publicCharacterId:id,name,archetype:'strength',chassis:0,progression:{level,rebirth},inventoryV2:{version:2,items:[],equipped:{}}});
   const alpha=makeBuild('ATLAS-PRIME','00000000-0000-4000-8000-000000000010',70,3);
@@ -68,8 +77,24 @@ try{
   await syncHallOfFame(D1,'account-a',worlds.seasonal,[alpha,beta]);assert.equal(db.prepare("SELECT COUNT(*) AS n FROM hall_of_fame_entries WHERE world_id='vanguard' AND user_id='account-a'").get().n,2);
   const deletedId=beta.publicCharacterId;await syncHallOfFame(D1,'account-a',worlds.seasonal,[alpha,null]);assert.equal(db.prepare('SELECT COUNT(*) AS n FROM hall_of_fame_entries WHERE public_character_id=?').get(deletedId).n,0);
   const replacement=makeBuild('NEW-SLOT','00000000-0000-4000-8000-000000000099',1,0);await syncHallOfFame(D1,'account-a',worlds.seasonal,[alpha,replacement]);assert.notEqual(replacement.publicCharacterId,deletedId);
+  // Projection operations remain administrator-only and expose bounded coverage status.
+  let adminResponse=await getProjectionStatus(new Request('https://arena.example/api/admin/hall-of-fame/backfill'));assert.equal(adminResponse.status,401);
+  globalThis.__ironcladTestUser={userId:'pilot-a'};adminResponse=await getProjectionStatus(new Request('https://arena.example/api/admin/hall-of-fame/backfill'));assert.equal(adminResponse.status,403);
+  globalThis.__ironcladTestUser={userId:'admin-a'};adminResponse=await getProjectionStatus(new Request('https://arena.example/api/admin/hall-of-fame/backfill'));assert.equal(adminResponse.status,200);
+  let adminBody=await adminResponse.json();assert.equal(adminBody.projectedCharacters,35);assert.equal(adminBody.worlds.find(world=>world.server_id==='vanguard').entries,32);
+  const backfillBuild=makeBuild('BACKFILL-ME','20000000-0000-4000-8000-000000000001',8,0);
+  db.prepare('INSERT INTO server_robot_saves(user_id,server_id,payload,revision,updated_at) VALUES (?,?,?,?,?)').run('backfill-account','vanguard',JSON.stringify([backfillBuild,null,null]),1,iso);
+  const backfillRequest=(origin='https://arena.example')=>new Request('https://arena.example/api/admin/hall-of-fame/backfill',{method:'POST',headers:{'Content-Type':'application/json',Origin:origin},body:JSON.stringify({limit:1})});
+  assert.equal((await runBackfill(backfillRequest('https://evil.example'))).status,403);
+  let cursor,found=false;
+  for(let index=0;index<100&&!found;index++){
+    const request=new Request('https://arena.example/api/admin/hall-of-fame/backfill',{method:'POST',headers:{'Content-Type':'application/json',Origin:'https://arena.example'},body:JSON.stringify({limit:1,...(cursor?{cursor}:{})})});
+    const result=await runBackfill(request);assert.equal(result.status,200);const batch=await result.json();
+    found=Boolean(db.prepare("SELECT COUNT(*) AS n FROM hall_of_fame_entries WHERE character_name='BACKFILL-ME'").get().n);cursor=batch.nextCursor;if(batch.done)break;
+  }
+  assert.equal(found,true);adminBody=await (await getProjectionStatus(new Request('https://arena.example/api/admin/hall-of-fame/backfill'))).json();assert.equal(adminBody.sourceSaves,1);assert.equal(adminBody.projectedCharacters,36);
   // Database failures are safe public errors, not leaked SQL messages.
   globalThis.__ironcladTestEnv.DB={prepare(){throw Error('private SQL failure');}};
   response=await GET(new Request('https://arena.example/api/hall-of-fame'));assert.equal(response.status,503);assert.equal((await response.json()).error.includes('private SQL'),false);
   console.log('PASS: public guest access, canonical BP, ordering, ties, multi-character rankings, world isolation, pagination, search, deletion, slot reuse, idempotency, privacy and safe failures.');
-}finally{try{db?.close();}catch{}await rm(temp,{recursive:true,force:true});}
+}finally{try{db?.close();}catch{}delete globalThis.__ironcladTestUser;await rm(temp,{recursive:true,force:true});}
