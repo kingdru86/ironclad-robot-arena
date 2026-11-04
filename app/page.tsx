@@ -69,6 +69,33 @@ export default async function Home() {
       <div><strong>03 / FIGHT</strong><span>Face regular enemies, elites, bosses, and world bosses</span></div>
     </section>
 
+    <section className="welcome-competition" aria-labelledby="competition-title">
+      <div className="welcome-competition-heading">
+        <span className="portal-eyebrow">YOUR MACHINE / YOUR LEGACY</span>
+        <h2 id="competition-title">BUILD YOUR <em>WAR MACHINE.</em></h2>
+        <p>Forge a robot that is stronger, better equipped, and harder to defeat. Shape your combat style, collect powerful components, and rise through the worlds of Ironclad.</p>
+      </div>
+      <div className="welcome-feature-grid">
+        <article><strong>BUILD YOUR ROBOT</strong><p>Choose your frame and archetype, develop attributes, and create your own combat build.</p></article>
+        <article><strong>COLLECT &amp; UPGRADE</strong><p>Discover equipment, refine components, and increase your Battle Power.</p></article>
+        <article><strong>FACE THE MACHINES</strong><p>Fight AI enemies, elites, and bosses as your robot grows stronger.</p></article>
+        <article><strong>CHASE THE TOP RANKS</strong><p>Compete for recognition as Ironclad expands its Hall of Fame and competitive rankings.</p></article>
+      </div>
+      <div className="welcome-competition-panels">
+        <article>
+          <span className="portal-eyebrow">COMING AS THE GAME EXPANDS</span>
+          <h3>GUILDS, ALLIANCES &amp; RIVALS</h3>
+          <p>Ironclad is being built for more than solo progression. Future guilds, alliances, rival machines, and competitive events will make cooperation and strategy matter as much as raw power.</p>
+        </article>
+        <article>
+          <span className="portal-eyebrow">THREE WAYS TO COMPETE</span>
+          <h3>FORGE YOUR LEGACY</h3>
+          <p><strong>Seasonal</strong> offers a fresh six-month race. <strong>Blitz</strong> brings accelerated three-month progression. <strong>Eternal</strong> preserves your long-term build without scheduled resets.</p>
+          <p>As historical rankings are introduced, each completed competitive round can become part of Ironclad's Hall of Fame.</p>
+        </article>
+      </div>
+    </section>
+
     <footer className="portal-footer"><span>IRONCLAD / SINGLE PLAYER ROBOT MMORPG</span><span>YOUR MACHINE. YOUR WORLD.</span></footer>
   </div>;
 }
