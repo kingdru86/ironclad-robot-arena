@@ -68,9 +68,16 @@ function ensureItemDetailUI(){
  if(itemDetailDialog)return;
  itemDetailDialog=document.createElement('dialog');itemDetailDialog.className='item-detail-dialog';
  itemDetailDialog.setAttribute('aria-label','Equipment details');
- itemDetailDialog.innerHTML='<div class="item-detail-heading"><strong>EQUIPMENT DETAILS</strong><button type="button" data-close-item-details aria-label="Close equipment details">×</button></div><div class="item-detail-content"></div>';
+ itemDetailDialog.innerHTML='<div class="item-detail-heading"><strong>EQUIPMENT DETAILS</strong><button type="button" data-close-item-details aria-label="Close equipment details">×</button></div><div class="item-detail-content"></div><div class="item-detail-comparison"></div><div class="item-detail-actions"></div><p class="item-detail-message" role="status"></p>';
  document.body.append(itemDetailDialog);
- itemDetailDialog.addEventListener('click',event=>{if(event.target===itemDetailDialog||event.target.closest('[data-close-item-details]'))itemDetailDialog.close();});
+ itemDetailDialog.addEventListener('click',async event=>{
+  if(event.target===itemDetailDialog||event.target.closest('[data-close-item-details]')){itemDetailDialog.close();return;}
+  const button=event.target.closest('[data-detail-action]');if(!button||button.disabled)return;
+  button.disabled=true;
+  const success=await equipmentAction(button.dataset.detailAction,{itemId:button.dataset.detailItem});
+  if(success)itemDetailDialog.close();
+  else{itemDetailDialog.querySelector('.item-detail-message').textContent=$('itemMessage').textContent;button.disabled=false;}
+ });
  itemHoverPreview=document.createElement('div');itemHoverPreview.className='item-hover-preview';itemHoverPreview.setAttribute('popover','manual');itemHoverPreview.hidden=true;itemHoverPreview.setAttribute('aria-hidden','true');
  document.body.append(itemHoverPreview);
  document.addEventListener('pointerover',event=>{
@@ -98,8 +105,13 @@ function ensureItemDetailUI(){
 function showEquipmentDetails(id){
  ensureItemDetailUI();
  const item=equipmentItemById(id);if(!item)return;
+ selectedItemId=id;
  itemHoverTarget=null;if(itemHoverPreview.matches(':popover-open'))itemHoverPreview.hidePopover();itemHoverPreview.hidden=true;
  itemDetailDialog.querySelector('.item-detail-content').innerHTML=GearUI.card(item,builds[pilot]);
+ itemDetailDialog.querySelector('.item-detail-comparison').innerHTML=renderEquipmentComparison(builds[pilot],item,Items.itemForSlot(builds[pilot],item.slot));
+ const worn=builds[pilot].inventoryV2.equipped[item.slot]===item.id;
+ itemDetailDialog.querySelector('.item-detail-actions').innerHTML='<button type="button" class="primary" data-detail-action="'+(worn?'unequip':'equip')+'" data-detail-item="'+GearUI.escape(item.id)+'" '+(!cloudReady||itemBusy?'disabled':'')+'>'+(worn?'UNEQUIP ITEM':'EQUIP ITEM')+'</button>';
+ itemDetailDialog.querySelector('.item-detail-message').textContent='';
  if(!itemDetailDialog.open)itemDetailDialog.showModal();
 }
 ensureItemDetailUI();

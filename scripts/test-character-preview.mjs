@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFile} from 'node:fs/promises';
 
-const els=new Map(),element=()=>({style:{},dataset:{},classList:{toggle(){},add(){},remove(){}},querySelector(){return{value:''}},querySelectorAll(){return[]}});
-const context={document:{getElementById(id){if(!els.has(id))els.set(id,element());return els.get(id)},querySelectorAll(){return[]},createElement(){return{...element(),setAttribute(){},addEventListener(){}}},addEventListener(){},body:{append(){}}},localStorage:{getItem(){return null}},window:{addEventListener(){}},requestAnimationFrame(){},structuredClone,Math,console,setTimeout,clearTimeout,Date,AbortSignal,assert};
+const els=new Map(),created=[],element=()=>({style:{},dataset:{},classList:{toggle(){},add(){},remove(){}},querySelector(){return{value:''}},querySelectorAll(){return[]}});
+const context={document:{getElementById(id){if(!els.has(id))els.set(id,element());return els.get(id)},querySelectorAll(){return[]},createElement(tag){const children=new Map(),listeners={};const el={...element(),tag,children,listeners,open:false,setAttribute(){},matches(){return false},addEventListener(name,handler){listeners[name]=handler},querySelector(selector){if(!children.has(selector))children.set(selector,element());return children.get(selector)},showModal(){this.open=true},close(){this.open=false}};created.push(el);return el},addEventListener(){},body:{append(){}}},localStorage:{getItem(){return null}},window:{addEventListener(){}},requestAnimationFrame(){},structuredClone,Math,console,setTimeout,clearTimeout,Date,AbortSignal,assert};
 for(const id of ['arena','preview']){const el=element();el.getContext=()=>({});els.set(id,el);}
 vm.createContext(context);vm.runInContext(await readFile('public/game/combat-balance.js','utf8'),context);
 for(const name of ['items-engine','equipment-ui','npc-ai','enemy-tiers'])vm.runInContext(await readFile('public/game/'+name+'.js','utf8'),context);
@@ -77,3 +77,14 @@ vm.runInContext(`
  console.log('PASS: multiword inventory search preserves input, combined rarity/slot filters work, and name sorting is alphabetical.');
  }
 `,context);
+vm.runInContext("showEquipmentDetails('slot-0')",context);
+const dialog=created.find(el=>el.tag==='dialog');
+assert.equal(dialog.open,true);
+assert.ok(dialog.querySelector('.item-detail-content').innerHTML.includes('EQUIPMENT BATTLE POWER'));
+assert.ok(dialog.querySelector('.item-detail-comparison').innerHTML.includes('Maximum Life'));
+assert.ok(dialog.querySelector('.item-detail-actions').innerHTML.includes('EQUIP ITEM'));
+vm.runInContext("equipmentAction=async(action,args)=>{assert.equal(action,'equip');assert.equal(args.itemId,'slot-0');return true}",context);
+const button={disabled:false,dataset:{detailAction:'equip',detailItem:'slot-0'}};
+await dialog.listeners.click({target:{closest(selector){return selector==='[data-detail-action]'?button:null}}});
+assert.equal(dialog.open,false);
+console.log('PASS: item details show comparison and quick Equip; successful action closes the dialog.');
