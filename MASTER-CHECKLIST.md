@@ -153,6 +153,7 @@ Planning update (November 4, 2026). This is a long-term design backlog appended 
 - [x] Persistent opaque character identity; deletion and slot reuse cannot inherit ranking identity.
 - [x] Automatic synchronization for save, equipment, progression, creation, deletion, and legacy-load paths.
 - [x] Repeatable administrator backfill endpoint with bounded batches and revision checks.
+- [x] Protected Hall of Fame operations page with projection coverage, per-world status, pause-safe batched reconciliation, and a direct public-ranking link.
 - [x] Public and logged-in Hall of Fame navigation.
 - [x] Automated Hall of Fame security/ranking regression coverage.
 - [x] Deploy migration `0021_skinny_speed_demon.sql` — live public API verified on Site version 89.

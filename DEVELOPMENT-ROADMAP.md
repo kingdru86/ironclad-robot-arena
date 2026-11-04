@@ -240,7 +240,7 @@ inventory and salvage, keeping undefined recipe quantities and costs explicit.
 - Every future published change must include a fresh source-code ZIP download (user request).
 # Hall of Fame delivery
 
-**COMPLETE (code):** public active-world Battle Power rankings, indexed projection, synchronization, pagination, search, guest navigation, safe public API, and administrator backfill.
+**COMPLETE (code):** public active-world Battle Power rankings, indexed projection, synchronization, pagination, search, guest navigation, safe public API, administrator backfill, and a protected operations page that reports projection coverage and runs bounded reconciliation batches.
 
 **PARTIAL (operations):** the schema migration is live on Site version 89; the authenticated initial backfill must still run to completion before the live feature is marked complete.
 

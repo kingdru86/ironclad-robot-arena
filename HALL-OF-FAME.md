@@ -36,6 +36,8 @@ Content-Type: application/json
 
 Start with `{ "limit": 50 }`, then submit each returned `nextCursor` until `done` is true. The endpoint requires administrator authentication, same-origin writes, reads at most 100 saves per call, skips malformed legacy records without modifying them, revision-guards identity persistence, and uses projection upserts to avoid duplicates. Retrying the same cursor is safe.
 
+The protected `/admin/hall-of-fame` operations page runs this protocol automatically in 50-save batches. It displays total source saves, projected characters, per-world entry counts, and the last calculation time. An operator may pause after the current batch and safely restart the idempotent scan. The page does not expose save payloads or account identifiers.
+
 ## Security and performance
 
 - The public API performs no authenticated/private API reuse and has no write method.
@@ -47,7 +49,7 @@ Start with `{ "limit": 50 }`, then submit each returned `nextCursor` until `done
 
 ## Tests
 
-`node scripts/test-hall-of-fame.mjs` covers guest access, canonical BP updates, descending ordering, deterministic ties, multiple characters, world isolation, pagination, search, deletion, slot reuse, duplicate prevention, private-field exclusion, empty searches, input validation, and safe database failures. Existing regression suites and the production build must also pass before deployment.
+`node scripts/test-hall-of-fame.mjs` covers guest access, canonical BP updates, descending ordering, deterministic ties, multiple characters, world isolation, pagination, search, deletion, slot reuse, duplicate prevention, private-field exclusion, empty searches, input validation, safe database failures, administrator-only projection status, same-origin writes, and batched reconciliation. Existing regression suites and the production build must also pass before deployment.
 
 ## Remaining archive work
 
