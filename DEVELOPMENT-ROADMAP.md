@@ -242,7 +242,7 @@ inventory and salvage, keeping undefined recipe quantities and costs explicit.
 
 **COMPLETE (code):** public active-world Battle Power rankings, indexed projection, synchronization, pagination, search, guest navigation, safe public API, and administrator backfill.
 
-**PARTIAL (operations):** the schema migration and initial backfill require verified deployment before the live feature is marked complete.
+**PARTIAL (operations):** the schema migration is live on Site version 89; the authenticated initial backfill must still run to completion before the live feature is marked complete.
 
 **PLANNED:** completed Seasonal/Blitz round browsing, immutable final snapshots, public robot profiles, and additional registered categories.
 

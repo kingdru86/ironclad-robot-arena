@@ -155,7 +155,8 @@ Planning update (November 4, 2026). This is a long-term design backlog appended 
 - [x] Repeatable administrator backfill endpoint with bounded batches and revision checks.
 - [x] Public and logged-in Hall of Fame navigation.
 - [x] Automated Hall of Fame security/ranking regression coverage.
-- [ ] Deploy migration `0021_skinny_speed_demon.sql` and run the production backfill to completion.
+- [x] Deploy migration `0021_skinny_speed_demon.sql` — live public API verified on Site version 89.
+- [ ] Run the authenticated production backfill to completion; active players self-index when their saves next load.
 - [ ] Add read-only completed-round archive browser and finalization snapshots.
 
 ## Public Game Information — 2026-11-04

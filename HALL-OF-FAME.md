@@ -1,6 +1,6 @@
 # Hall of Fame
 
-Status: **PARTIAL — functional beta implementation; production migration/backfill pending deployment**
+Status: **PARTIAL — functional beta implementation and production migration deployed; initial authenticated backfill pending**
 
 ## Public surface
 
