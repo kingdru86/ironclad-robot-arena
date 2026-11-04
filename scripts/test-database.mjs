@@ -21,6 +21,25 @@ try {
   const dbPath=path.join(temp,'robots.sqlite');sql=new DatabaseSync(dbPath);
   for(const file of (await readdir('drizzle')).filter(file=>file.endsWith('.sql')).sort())sql.exec(await readFile('drizzle/'+file,'utf8'));
   globalThis.__ironcladTestEnv={DB:{prepare(query){return{query,values:[],bind(...values){return{query,values,async first(){return sql.prepare(query).get(...values)??null;},async all(){return{results:sql.prepare(query).all(...values)};},async run(){const r=sql.prepare(query).run(...values);return{meta:{changes:Number(r.changes)}};}};},async first(){return sql.prepare(query).get()??null;},async all(){return{results:sql.prepare(query).all()};}};},async batch(statements){sql.exec('BEGIN');try{const results=statements.map(statement=>({meta:{changes:Number(sql.prepare(statement.query).run(...statement.values).changes)}}));sql.exec('COMMIT');return results;}catch(error){sql.exec('ROLLBACK');throw error;}}}};
+  // Existing live rounds must be extended in place, never prematurely rolled.
+  const serverModule=await import(pathToFileURL(path.join(temp,'servers.mjs')));
+  const initialWorlds=await serverModule.getServers();
+  assert.equal(initialWorlds.find(world=>world.mode==='seasonal').durationMonths,8);
+  assert.equal(initialWorlds.find(world=>world.mode==='blitz').durationMonths,5);
+  assert.equal(initialWorlds.find(world=>world.mode==='eternal').durationMonths,null);
+  assert.equal(initialWorlds.find(world=>world.mode==='blitz').rateMultiplier,4.5);
+  const originalRoundStart=Date.now();
+  for(const [id,oldDuration] of [['vanguard',6],['forge',3]]) sql.prepare('UPDATE server_settings SET duration_months=?,cycle_started_at=?,cycle_ends_at=? WHERE server_id=?').run(oldDuration,originalRoundStart,serverModule.addCalendarMonths(originalRoundStart,oldDuration),id);
+  const reconciled=await serverModule.getServers();
+  for(const [id,newDuration] of [['vanguard',8],['forge',5]]) {
+    const active=reconciled.find(world=>world.id===id);
+    assert.ok(active,'Original world ID must not change during duration extension.');
+    assert.equal(active.durationMonths,newDuration);
+    assert.equal(active.cycleStartedAt,originalRoundStart);
+    assert.equal(active.cycleEndsAt,serverModule.addCalendarMonths(originalRoundStart,newDuration));
+    assert.equal(sql.prepare('SELECT duration_months FROM server_settings WHERE server_id=?').get(id).duration_months,newDuration);
+  }
+  console.log('PASS: 8-month Seasonal, 5-month Blitz, persistent Eternal, 4.5x Blitz and active-round end-date extension.');
   for(const [user,callsign] of [['owner-a','OWNER A'],['owner-b','OWNER B'],['owner-legacy','OWNER LEGACY']])sql.prepare('INSERT INTO player_accounts (user_id,callsign,server_id,created_at) VALUES (?,?,?,?)').run(user,callsign,'vanguard',new Date().toISOString());
   const {GET,PUT}=await import(pathToFileURL(path.join(temp,'route.mjs')));
   const elements=new Map();const element=()=>({style:{},dataset:{},classList:{toggle(){},add(){},remove(){}},querySelectorAll(){return[]}});
