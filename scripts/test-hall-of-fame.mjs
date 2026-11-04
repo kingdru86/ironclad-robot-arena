@@ -58,6 +58,30 @@ try{
   body=await (await GET(new Request('https://arena.example/api/hall-of-fame?world=horizon'))).json();assert.deepEqual(body.entries.map(entry=>entry.name),['FOREVER']);
   body=await (await GET(new Request('https://arena.example/api/hall-of-fame?world=seasonal-old'))).json();assert.equal(body.world.archived,true);assert.deepEqual(body.entries.map(entry=>entry.name),['PAST-LEGEND']);assert.equal(body.archives[0].id,'seasonal-old');
   const profile=await readPublicRobotProfile(D1,'00000000-0000-4000-8000-000000000041');assert.equal(profile.name,'PAST-LEGEND');assert.equal(profile.world.archived,true);assert.equal(JSON.stringify(profile).includes('archive-account'),false);assert.equal(await readPublicRobotProfile(D1,'not-a-public-id'),null);
+  // Public profile details come only from the matched persisted character and
+  // must not expose backpack, bank, currencies, user IDs or other account saves.
+  const testGear=globalThis.IroncladItems.reference('public-profile-item');
+  const profiled=makeBuild('PROFILE-TEST','30000000-0000-4000-8000-000000000001',20,0);
+  profiled.attributes={strength:30,intelligence:10,willpower:10,dexterity:10};
+  profiled.combat={passive:'reactive-armor',skill:'shock-burst',consumables:{repairKits:42,energyCells:20}};
+  profiled.inventoryV2.items=[testGear,{...testGear,id:'hidden-backpack-item',name:'PRIVATE BACKPACK ITEM'}];
+  profiled.inventoryV2.equipped={[testGear.slot]:testGear.id};
+  profiled.inventoryV2.silver=998877;
+  db.prepare('INSERT INTO server_robot_saves(user_id,server_id,payload,revision,updated_at) VALUES (?,?,?,?,?)')
+    .run('profile-account','vanguard',JSON.stringify([profiled]),1,iso);
+  await syncHallOfFame(D1,'profile-account',worlds.seasonal,[profiled],iso);
+  const publicProfile=await readPublicRobotProfile(D1,profiled.publicCharacterId);
+  assert.equal(publicProfile.details.attributes.strength,30);
+  assert.equal(publicProfile.details.combat.skill,'Shock Burst');
+  assert.equal(publicProfile.details.combat.passive,'Reactive Armor');
+  assert.equal(publicProfile.details.equipment.find(entry=>entry.slot===testGear.slot).item.name,testGear.name);
+  const safe=JSON.stringify(publicProfile);
+  assert.equal(safe.includes('PRIVATE BACKPACK ITEM'),false);
+  assert.equal(safe.includes('profile-account'),false);
+  assert.equal(safe.includes('hidden-backpack-item'),false);
+  assert.equal(safe.includes('998877'),false);
+  assert.equal(safe.includes('repairKits'),false);
+  assert.equal(safe.includes('public-profile-item'),false);
   // Deterministic final tie breaker uses the opaque public ID.
   const tieA=makeBuild('TIE-A','00000000-0000-4000-8000-000000000050',20,1),tieB=makeBuild('TIE-B','00000000-0000-4000-8000-000000000049',20,1);
   await syncHallOfFame(D1,'account-c',worlds.seasonal,[tieA,tieB],iso);
