@@ -96,3 +96,53 @@ Progression cap update (November 4): maximum level is now 70 and maximum rebirth
 - [ ] 3D MMORPG client
 
 Do not guess unresolved balance values; keep approved mechanics unchanged unless specifically instructed.
+
+## Post-Build Expansion Backlog — IRONCLAD Living World & Legacy (design only; DO NOT implement before core game is finished)
+
+Planning update (November 4, 2026). This is a long-term design backlog appended after the existing phases, NOT a statement that these features are implemented. Preserve existing functionality, verify the complete base game first, then implement these in small independently tested stages. Numeric balance examples are proposals unless expressly approved. These decisions supersede older duration references elsewhere in this checklist: **Seasonal lasts 8 months; Blitz lasts 5 months; Eternal never resets**. The existing checked 6-month/3-month registry reflects earlier implementation and MUST be updated and retested later; do not claim the new durations are already deployed.
+
+### A. Worlds, resets, accounts and community
+- [ ] Update world registry, timers, UI, tests and archival/reset operations to **Seasonal = 8 months**, **Blitz = 5 months (accelerated 4.5× XP/credits baseline)**, **Eternal = permanent**.
+- [ ] Keep separate worlds for characters, items, credits/gold, resources, banks, guilds, territorial ownership, market books and stock activity; strictly NO cross-server player trading or browsing another world's market.
+- [ ] Build a permanent account-level hub *before* world selection: customizable public profile, biography/avatar/banner, featured robot, status posts, activity feed, friends/following, social interactions, guild pages, moderation/privacy/block/report.
+- [ ] Global achievement records, historical Hall of Fame, world-firsts, permanent boss-specific titles and selectable cross-world display titles survive resets; do not transfer competitive gear or level progression.
+- [ ] Archive season results, guild rankings, major battles, territory history and legendary first-kill records before wipes.
+
+### B. Universal IXC entry and local currency lifecycle
+- [ ] Unspent **global IXC** resides in the account wallet indefinitely; on a selected world show total spendable IXC = global unallocated + IXC already bound to that world.
+- [ ] When global IXC is spent into a world's economy, it becomes irrevocably **world/round-bound**; recipients (players or NPCs) may circulate it only inside that exact active world/round. No ordinary withdrawal, item trade, IXC trade or market transfer across worlds.
+- [ ] Seasonal/Blitz wipe remaining world/round-bound IXC at reset, EXCEPT optional capped end-round recovery back into the global wallet: **Seasonal max 15% of IXC held at season end**, **Blitz max 5% of IXC held at round end**, further reduced by transaction/processing fees (fee schedule not finalized). Recovery is based on the *remaining balance in hand*, NOT cumulative deposits/purchases; do not conflate recovery with cash withdrawals.
+- [ ] Eternal-bound IXC persists without seasonal reset. Global IXC is unaffected by resets. Define handling of open orders, escrow, refunds, fractional precision, anti-alt abuse, user disclosures and failure-safe atomic ledger settlement before launch.
+- [ ] Consider original proposed direct purchase reference **$2 USD = 1 IXC**, player IXC/gold exchange and bounded system reserves; these require separate legal, payments and economy review before enabling real-money purchases. Currency spent on system items may be retired rather than transferred.
+- [ ] Test wealthy-player market flooding, player/NPC liquidity, IXC inflation and end-round recovery economics; do not promise immunity from manipulation or a guaranteed real-money return.
+
+### C. Fixed territory map, districts and ownership
+- [ ] Proposed starting map per world: **5 districts**, each comprising **1 major city + 4 smaller towns** = **5 cities, 20 towns, 25 capturable territories**; map size/names remain adjustable.
+- [ ] **One powerful NPC guild (Dominion)** owns the entire map at world launch, occupies high guild and individual rankings, farms items, trades, upgrades its forces, and actively strives to remain #1. It can lose, recapture and defend territory fairly.
+- [ ] Allow organized multi-player guild sieges AND extremely strong independent players to attempt solo conquest; ownership can belong to a player guild, one solo player, or the Dominion.
+- [ ] Support player raids, warehouses, convoys, defenses, scheduled NPC counterattacks and end-of-season server wars.
+- [ ] Territory development levels and facility perks (tentative town 10/city 20; not finalized). **Every successful ownership transfer resets that town/city to level 1 and removes constructed upgrades**, preserving geography, legitimate market accounting and recorded history. Protect private player property from arbitrary conquest loss and avoid immediate recapture loops.
+
+### D. Living resource economy, equipment market and city stocks
+- [ ] Give each town a distinct resource profile: farming/food, wood, furs, minerals, fuel and other raw goods; **towns do NOT all produce the same resources**. Distribute critical supply across districts and alternatives to avoid one permanent, total monopoly.
+- [ ] The four towns supply their central city with needed inputs; **cities depend on town production for profitable manufacturing and sales, while towns depend on cities for refined goods, equipment, energy and essentials**. Each central city has at least one distinctive manufactured good that other cities need.
+- [ ] Track real inventory, production, consumption, transport, population/workforce needs as appropriate, upkeep, city/town treasuries and shortages. Require actual inputs to produce outputs; no fictional treasury/stock.
+- [ ] Maintain one unified market UI scoped only to the currently selected world, with district/location-specific orders, equipment, resources, crafted items, gold/IXC transactions, and later optional city/guild shares.
+- [ ] Dominion NPC traders place *real*, inventory/treasury-backed buy and sell orders, farm and list equipment, convoy resources across cities, and optionally trade local IXC and stocks. Price changes come from actual supply, demand, inventory and completed trades—not fabricated market volume. Prevent wash trading, duplications and unrestricted NPC money printing.
+- [ ] City/guild stock prices and distributions, if introduced, use auditable actual operating performance, genuine participants and funded treasuries; review manipulation and premium-currency/legal implications before launch.
+- [ ] Develop admin-only accelerated world simulator to stress-test one-player worlds, whale participation, shortages, Dominion solvency, siege destruction, currency supply and resource recovery.
+
+### E. Ten-tier legendary bosses, world disruption and unlock chain
+- [ ] Design **10 threat tiers**, with unique boss candidates in each tier; randomly feature a *new/unrepeated* boss in Seasonal each round. Seasonal bosses behave normally: hidden/dormant discoverability, forced Attack/Leave choice, chance to wake, temporary rampage, retreat/dormancy if undefeated.
+- [ ] Persist forced encounter choice server-side across refresh, tabs, login and devices; block *in-game* navigation, messaging and chat until resolved. Do not pretend to block outside communication.
+- [ ] Beatable under legitimate but extremely rare combinations of discoverable weaknesses, obtainable gear, skill builds and synchronized groups; top tiers may realistically require 5 guilds / ~100 concurrent participants. Test for mathematical beatability without hidden rubber-banding or pay-to-win gates.
+- [ ] Bosses first **defeated in Seasonal** join Blitz's unlocked random boss pool. Track **five distinct completed Blitz kills per boss**, cumulative across rounds if needed; the fifth unlocks that boss's dormant **Attack/awakening option in Eternal**. Neither world receives a locked boss prematurely.
+- [ ] Eternal retains unlocked boss history; defeating its current boss randomly spawns the next eligible unlocked boss **dormant**, not immediately rampaging. Allow overlapping active catastrophes in later balancing if independently awakened.
+- [ ] Awakened bosses may temporarily hamper town/city production, transport and economic performance for a few days; if not killed, they retreat and penalties expire/recover. Never permanently destroy the server economy or block new-player progression.
+- [ ] First legendary kills grant extraordinarily rare, participation-verified loot/recognition to the winning players/teams/guilds, plus **2 global IXC to EACH eligible account on that victorious Seasonal server** and a permanent boss-specific account title usable on any world/season. Define once-per-account eligibility, issuance budget, anti-alt controls, and separate first-kill versus repeat rewards before enabling.
+- [ ] Preserve provenance: who discovered/woke/killed the boss, the world and season, contributing guilds, strategies where appropriate, unlock milestones, public achievements and world chronicle.
+
+### F. Delivery order and boundaries
+- [ ] AFTER the existing core checklist is built, validated and stable, first implement account identity and transaction/world isolation foundations; next guild/Dominion and fixed territories; then town/city supply chains and market simulation; then IXC economy and season-end recovery; then boss chain, world events, social/legacy displays and advanced wars.
+- [ ] Keep deep economic rules, city upgrade caps, stock mechanics, boss numerical BP, IXC fees, event probabilities and rewards that aren't explicitly settled as **design proposals**, not automatically approved production values.
+- [ ] Every expansion needs migrations, server-authoritative checks, anti-cheat/anti-duplication, concurrency tests, economic simulations, UX/mobile QA, and publicly understandable rules before release.
