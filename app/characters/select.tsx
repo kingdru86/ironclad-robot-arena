@@ -2,13 +2,13 @@
 import { useState } from 'react';
 import type { CharacterSummary } from '../../lib/character-roster';
 
-export default function CharacterSelect({serverId,characters,revision,lastPlayedPilot}:{serverId:string;characters:CharacterSummary[];revision:number;lastPlayedPilot:number|null}){
+export default function CharacterSelect({serverId,characters,revision,lastPlayedPilot,lastPlayedDestination}:{serverId:string;characters:CharacterSummary[];revision:number;lastPlayedPilot:number|null;lastPlayedDestination:string|null}){
  const [selected,setSelected]=useState<number|null>(lastPlayedPilot);
  const [deleting,setDeleting]=useState<CharacterSummary|null>(null);
  const [typedName,setTypedName]=useState('');
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState('');
- async function enter(){if(selected===null||busy)return;setBusy(true);setError('');try{const response=await fetch('/api/play-context',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({serverId,pilot:selected,destination:'newspaper'})});const data=await response.json() as {error?:string;destination:string};if(!response.ok)throw new Error(data.error||'Character selection failed.');window.location.assign(data.destination);}catch(e){setError(e instanceof Error?e.message:'Try again.');setBusy(false);}}
+ async function enter(){if(selected===null||busy)return;setBusy(true);setError('');try{const destination=selected===lastPlayedPilot&&lastPlayedDestination?lastPlayedDestination:'newspaper';const response=await fetch('/api/play-context',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({serverId,pilot:selected,destination})});const data=await response.json() as {error?:string;destination:string};if(!response.ok)throw new Error(data.error||'Character selection failed.');window.location.assign(data.destination);}catch(e){setError(e instanceof Error?e.message:'Try again.');setBusy(false);}}
  async function remove(){if(!deleting||typedName!==deleting.name||busy)return;setBusy(true);setError('');try{const response=await fetch('/api/characters/delete',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({serverId,pilot:deleting.slot-1,revision,name:typedName})});const data=await response.json() as {error?:string};if(!response.ok)throw new Error(data.error||'Deletion failed.');window.location.reload();}catch(e){setError(e instanceof Error?e.message:'Try again.');setBusy(false);}}
  return <><div className="server-grid character-manage-grid">{[0,1,2].map(pilot=>{const character=characters.find(c=>c.slot===pilot+1);return <article key={pilot} className={'server-card character-manage-card '+(selected===pilot?'selected':'')}>
    <span className="server-card-top">SLOT {String(pilot+1).padStart(2,'0')}<span>{character?(lastPlayedPilot===pilot?'LAST PLAYED':'SAVED CHARACTER'):'EMPTY SLOT'}</span></span>
