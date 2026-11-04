@@ -94,7 +94,11 @@ function ensureItemDetailUI(){
  });
  document.addEventListener('pointerout',event=>{
   if(!itemHoverTarget||!itemHoverTarget.contains(event.target))return;
-  if(event.relatedTarget&&itemHoverTarget.contains(event.relatedTarget))return;
+  if(event.relatedTarget&&(itemHoverTarget.contains(event.relatedTarget)||itemHoverPreview.contains(event.relatedTarget)))return;
+  itemHoverTarget=null;if(itemHoverPreview.matches(':popover-open'))itemHoverPreview.hidePopover();itemHoverPreview.hidden=true;
+ });
+ itemHoverPreview.addEventListener('pointerleave',event=>{
+  if(itemHoverTarget?.contains(event.relatedTarget))return;
   itemHoverTarget=null;if(itemHoverPreview.matches(':popover-open'))itemHoverPreview.hidePopover();itemHoverPreview.hidden=true;
  });
  document.addEventListener('click',event=>{
@@ -128,7 +132,7 @@ function renderEquipment(){
  visible=[...visible].reverse().sort((a,b)=>inventorySortValue==='power'?Items.itemBP(b)-Items.itemBP(a):inventorySortValue==='rarity'?b.rarity-a.rarity:inventorySortValue==='name'?a.name.localeCompare(b.name):0);
  if($('inventoryResults'))$('inventoryResults').textContent=visible.length+' matching item'+(visible.length===1?'':'s')+' · '+inv.items.length+' in backpack'+(!visible.length?' — clear filters or earn equipment in the arena.':'');
  const pageItems=visible.slice(0,Items.backpackCapacity);
- $('choices').innerHTML=pageItems.map(item=>{const rarity=Items.rarities[item.rarity],worn=inv.equipped[item.slot]===item.id;return '<button class="inventory-tile '+(selected?.id===item.id?'selected':'')+'" style="--item-color:'+rarity.color+'" data-item="'+GearUI.escape(item.id)+'" aria-label="'+GearUI.escape(item.name)+' '+rarity.name+' '+Items.itemBP(item)+' Battle Power"><span class="tile-art">'+GearUI.component(item)+'</span><span class="tile-name">'+GearUI.escape(item.name)+'</span><span class="tile-meta">'+rarity.name+' · '+Items.slots[item.slot]+'</span><span class="tile-origin">'+item.origin.toUpperCase()+'</span><span class="tile-foot">'+(worn?'EQUIPPED':'+'+item.enhancement)+'<b>'+Items.itemBP(item)+' BP</b></span>'+(Items.gaCount(item)?'<span class="tile-stars">'+ '★'.repeat(Items.gaCount(item))+'</span>':'')+'</button>';}).join('');
+ $('choices').innerHTML=pageItems.map(item=>{const rarity=Items.rarities[item.rarity],worn=inv.equipped[item.slot]===item.id;return '<button class="inventory-tile '+(selected?.id===item.id?'selected':'')+'" style="--item-color:'+rarity.color+'" data-item="'+GearUI.escape(item.id)+'" aria-label="'+GearUI.escape(item.name)+' '+rarity.name+' '+item.origin+' '+Items.itemBP(item)+' Battle Power"><span class="tile-art">'+GearUI.component(item)+'</span><span class="tile-name">'+GearUI.escape(item.name)+'</span><span class="tile-meta">'+rarity.name+' · '+Items.slots[item.slot]+'</span><span class="tile-origin">'+item.origin.toUpperCase()+'</span><span class="tile-foot">'+(worn?'EQUIPPED':'+'+item.enhancement)+'<b>'+Items.itemBP(item)+' BP</b></span>'+(Items.gaCount(item)?'<span class="tile-stars">'+ '★'.repeat(Items.gaCount(item))+'</span>':'')+'</button>';}).join('');
  const worn=selected?Items.itemForSlot(b,selected.slot):null;
  $('choices').innerHTML+=Array.from({length:Items.backpackCapacity-pageItems.length},()=>'<div class="inventory-empty" aria-label="Empty inventory slot"></div>').join('');
  $('inventoryCompare').innerHTML=renderEquipmentComparison(b,selected,worn);

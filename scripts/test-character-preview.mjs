@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFile} from 'node:fs/promises';
 
-const els=new Map(),created=[],element=()=>({style:{},dataset:{},classList:{toggle(){},add(){},remove(){}},querySelector(){return{value:''}},querySelectorAll(){return[]}});
-const context={document:{getElementById(id){if(!els.has(id))els.set(id,element());return els.get(id)},querySelectorAll(){return[]},createElement(tag){const children=new Map(),listeners={};const el={...element(),tag,children,listeners,open:false,setAttribute(){},matches(){return false},addEventListener(name,handler){listeners[name]=handler},querySelector(selector){if(!children.has(selector))children.set(selector,element());return children.get(selector)},showModal(){this.open=true},close(){this.open=false}};created.push(el);return el},addEventListener(){},body:{append(){}}},localStorage:{getItem(){return null}},window:{addEventListener(){}},requestAnimationFrame(){},structuredClone,Math,console,setTimeout,clearTimeout,Date,AbortSignal,assert};
+const els=new Map(),created=[],documentListeners={},element=()=>({style:{},dataset:{},classList:{toggle(){},add(){},remove(){}},querySelector(){return{value:''}},querySelectorAll(){return[]}});
+const context={document:{getElementById(id){if(!els.has(id))els.set(id,element());return els.get(id)},querySelectorAll(){return[]},createElement(tag){const children=new Map(),listeners={};const el={...element(),tag,children,listeners,open:false,scrollHeight:1000,setAttribute(){},matches(){return false},contains(target){return target===this},addEventListener(name,handler){listeners[name]=handler},querySelector(selector){if(!children.has(selector))children.set(selector,element());return children.get(selector)},showModal(){this.open=true},close(){this.open=false}};created.push(el);return el},addEventListener(name,handler){documentListeners[name]=handler},body:{append(){}}},localStorage:{getItem(){return null}},window:{innerWidth:1024,innerHeight:768,addEventListener(){}},requestAnimationFrame(){},structuredClone,Math,console,setTimeout,clearTimeout,Date,AbortSignal,assert};
 for(const id of ['arena','preview']){const el=element();el.getContext=()=>({});els.set(id,el);}
 vm.createContext(context);vm.runInContext(await readFile('public/game/combat-balance.js','utf8'),context);
 for(const name of ['items-engine','equipment-ui','npc-ai','enemy-tiers'])vm.runInContext(await readFile('public/game/'+name+'.js','utf8'),context);
@@ -72,6 +72,7 @@ vm.runInContext(`
  assert.equal(($('choices').innerHTML.match(/class="inventory-tile /g)||[]).length,30);
  assert.equal(($('choices').innerHTML.match(/class="inventory-empty"/g)||[]).length,0);
  assert.ok($('choices').innerHTML.includes('class="tile-origin">FOUND'));
+ assert.match($('choices').innerHTML,/aria-label="[^"]+ found [0-9]+ Battle Power"/);
  console.log('PASS: 30-item backpack renders exactly three rows of ten, with no overflow navigation.');
  console.log('PASS: combined type/rarity/slot filters, legacy ranged fallback, empty results and fixed 30-slot layout.');
  console.log('PASS: previews match actual equip results without mutation, include full-set BP, enforce Crafted Mythic limits, escape names, and show saved balances.');
@@ -89,6 +90,12 @@ const button={disabled:false,dataset:{detailAction:'equip',detailItem:'slot-0'}}
 await dialog.listeners.click({target:{closest(selector){return selector==='[data-detail-action]'?button:null}}});
 assert.equal(dialog.open,false);
 console.log('PASS: item details show comparison and quick Equip; successful action closes the dialog.');
+const preview=created.find(el=>el.className==='item-hover-preview');
+const tile={dataset:{item:'slot-0'},closest(){return this},contains(target){return target===this},getBoundingClientRect(){return{left:10,right:100,top:300}}};
+documentListeners.pointerover({pointerType:'mouse',target:tile});assert.equal(preview.hidden,false);
+documentListeners.pointerout({target:tile,relatedTarget:preview});assert.equal(preview.hidden,false);
+preview.listeners.pointerleave({relatedTarget:null});assert.equal(preview.hidden,true);
+console.log('PASS: full hover preview stays open for pointer entry and closes when pointer leaves.');
 vm.runInContext(`
  builds[0].attributes.strength=500;builds[0].progression.attributeBudget=1000;renderRpg();
  assert.match($('attributeRows').innerHTML,/aria-label="Increase strength" disabled/);
