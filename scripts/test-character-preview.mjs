@@ -88,3 +88,10 @@ const button={disabled:false,dataset:{detailAction:'equip',detailItem:'slot-0'}}
 await dialog.listeners.click({target:{closest(selector){return selector==='[data-detail-action]'?button:null}}});
 assert.equal(dialog.open,false);
 console.log('PASS: item details show comparison and quick Equip; successful action closes the dialog.');
+vm.runInContext(`
+ builds[0].attributes.strength=500;builds[0].progression.attributeBudget=1000;renderRpg();
+ assert.match($('attributeRows').innerHTML,/aria-label="Increase strength" disabled/);
+ $('attributeRows').onclick({target:{closest(){return{disabled:false,dataset:{attr:'strength',delta:'1'}}}}});
+ assert.equal(builds[0].attributes.strength,500);
+`,context);
+console.log('PASS: attribute controls cannot allocate beyond the server’s 500-point limit.');
