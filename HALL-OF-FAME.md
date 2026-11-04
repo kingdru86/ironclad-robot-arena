@@ -55,5 +55,6 @@ The protected `/admin/hall-of-fame` operations page runs this protocol automatic
 
 - **COMPLETE:** current active Seasonal, Blitz, and Eternal world rankings.
 - **COMPLETE:** stable round separation and preservation-ready projection rows.
-- **PLANNED:** an archive browser and round-finalization snapshot workflow. No historical winners are fabricated.
+- **COMPLETE:** a read-only completed-round browser for preserved Seasonal and Blitz world IDs and their existing ranking projections.
+- **PLANNED:** an explicit round-finalization snapshot workflow and immutable archive seal. No historical winners are fabricated.
 - **PLANNED:** validated public robot profile pages and additional ranking categories.

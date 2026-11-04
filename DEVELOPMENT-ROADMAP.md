@@ -244,7 +244,9 @@ inventory and salvage, keeping undefined recipe quantities and costs explicit.
 
 **PARTIAL (operations):** the schema migration is live on Site version 89; the authenticated initial backfill must still run to completion before the live feature is marked complete.
 
-**PLANNED:** completed Seasonal/Blitz round browsing, immutable final snapshots, public robot profiles, and additional registered categories.
+**COMPLETE (code):** bounded read-only browsing of completed Seasonal and Blitz world rankings by preserved world and round identity.
+
+**PLANNED:** immutable final snapshots and archive seals, public robot profiles, and additional registered categories.
 
 # Public competitive vision
 

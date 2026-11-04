@@ -80,7 +80,7 @@ Progression cap update (November 4): maximum level is now 70 and maximum rebirth
 
 ## Phase 8 — Worlds and Competition
 - [x] Exactly three active worlds: Seasonal (eight months, 1× XP/credits), Blitz (five months, 4.5× XP/credits), Eternal (no reset) — updated registry and rollover tests pass; registry-driven public landing-page descriptions implemented; deployment and hosted visual checks pending
-- [ ] Seasonal and Blitz rounds with archived individual/guild rankings and resets — active individual Battle Power rankings now work; final round snapshots, archive browsing, guild rankings, and non-destructive reset operations remain pending
+- [ ] Seasonal and Blitz rounds with archived individual/guild rankings and resets — active and completed-round individual Battle Power browsing now works; final round snapshots, guild rankings, and non-destructive reset operations remain pending
 - [ ] Persistent Eternal server, characters, economy and guild rankings — permanent characters and current individual Battle Power rankings work; complete economy and guild rankings remain pending
 - [ ] Server vs Server and top-25 Global Championship qualification
 - [ ] Isolate Eternal data from seasonal reset operations
@@ -158,7 +158,8 @@ Planning update (November 4, 2026). This is a long-term design backlog appended 
 - [x] Automated Hall of Fame security/ranking regression coverage.
 - [x] Deploy migration `0021_skinny_speed_demon.sql` — live public API verified on Site version 89.
 - [ ] Run the authenticated production backfill to completion; active players self-index when their saves next load.
-- [ ] Add read-only completed-round archive browser and finalization snapshots.
+- [x] Add read-only completed-round archive browsing for preserved Seasonal and Blitz world IDs.
+- [ ] Add explicit round-finalization snapshots before rollover and immutable archive seals.
 
 ## Public Game Information — 2026-11-04
 
