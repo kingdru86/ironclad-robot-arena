@@ -2,6 +2,7 @@ import { env } from 'cloudflare:workers';
 import { getSelectedServerSave } from '../../../../lib/server-saves';
 import { buildSchema } from '../../../../lib/build-schema';
 import { createInSlot, firstFreeSlot, rosterFromPayload, type Vault } from '../../../../lib/character-mutations';
+import { ensurePublicCharacterIds, syncCurrentHallOfFame } from '../../../../lib/hall-of-fame';
 
 export async function POST(request: Request) {
   const userId = request.headers.get('oai-authenticated-user-id');
@@ -23,11 +24,13 @@ export async function POST(request: Request) {
   if (!serverId) return new Response('Select an available server first.', { status: 409 });
   if(data.has('serverId')&&data.get('serverId')!==serverId)return new Response('Your selected server changed. Return to server selection.',{status:409});
   const roster = rosterFromPayload(save?.payload ?? null);
+  ensurePublicCharacterIds(roster);
   const requestedSlot = data.get('slot');
   const slot = requestedSlot === null ? firstFreeSlot(roster) : /^[0-2]$/.test(String(requestedSlot)) ? Number(requestedSlot) : -1;
   if (slot < 0 || roster[slot]) return new Response('Choose an empty character slot.', { status: 409 });
   const slots = ['head','chassis','shoulders','arms','hands','legs','drive','reactor','module','weapon'];
   const build = buildSchema.parse({
+    publicCharacterId: crypto.randomUUID(),
     createdAt: new Date().toISOString(),
     name, chassis: Number(chassis), head: 0, weapon: 0, drive: 0, color, accent,
     attributes: { strength: 10, intelligence: 10, willpower: 10, dexterity: 10 }, archetype,
@@ -45,6 +48,7 @@ export async function POST(request: Request) {
     : env.DB!.prepare('INSERT INTO server_robot_saves (user_id,server_id,payload,revision,updated_at) VALUES (?,?,?,1,?) ON CONFLICT(user_id,server_id) DO NOTHING').bind(userId,serverId,JSON.stringify(next),updatedAt);
   const result = await statement.run();
   if (!result.meta.changes) return new Response('Your roster changed. Reload character select and try again.', { status: 409 });
+  await syncCurrentHallOfFame(env.DB, userId, serverId, next, updatedAt);
   if (held) await env.DB!.prepare('DELETE FROM empty_roster_vaults WHERE user_id=? AND server_id=?').bind(userId,serverId).run();
   return Response.redirect(new URL('/characters', request.url), 303);
 }

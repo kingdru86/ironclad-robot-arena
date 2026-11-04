@@ -1,0 +1,75 @@
+import assert from 'node:assert/strict';
+import { readFile, readdir, writeFile, mkdtemp, rm } from 'node:fs/promises';
+import path from 'node:path';
+import os from 'node:os';
+import { pathToFileURL } from 'node:url';
+import { DatabaseSync } from 'node:sqlite';
+import ts from 'typescript';
+
+const temp=await mkdtemp(path.join(os.tmpdir(),'ironclad-hof-test-'));
+let db;
+try{
+  await import(pathToFileURL(path.resolve('public/game/items-engine.js')));
+  const compile=(source)=>ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText;
+  const servers=(await readFile('lib/servers.ts','utf8')).replace("import { env } from 'cloudflare:workers';",'const env=globalThis.__ironcladTestEnv;');
+  await writeFile(path.join(temp,'servers.mjs'),compile(servers));
+  const hall=(await readFile('lib/hall-of-fame.ts','utf8')).replace("import '../public/game/items-engine.js';",'').replaceAll("'./servers'","'./servers.mjs'");
+  await writeFile(path.join(temp,'hall.mjs'),compile(hall));
+  const route=(await readFile('app/api/hall-of-fame/route.ts','utf8')).replace("import { env } from 'cloudflare:workers';",'const env=globalThis.__ironcladTestEnv;').replace("'../../../lib/hall-of-fame'","'./hall.mjs'").replace("'../../../lib/servers'","'./servers.mjs'");
+  await writeFile(path.join(temp,'route.mjs'),compile(route));
+  db=new DatabaseSync(path.join(temp,'hall.sqlite'));
+  for(const file of (await readdir('drizzle')).filter(file=>file.endsWith('.sql')).sort())db.exec(await readFile(path.join('drizzle',file),'utf8'));
+  const D1={prepare(query){return{query,values:[],bind(...values){return statement(query,values);},async first(){return db.prepare(query).get()??null;},async all(){return{results:db.prepare(query).all()};}};},async batch(statements){db.exec('BEGIN');try{const results=statements.map(item=>({meta:{changes:Number(db.prepare(item.query).run(...item.values).changes)}}));db.exec('COMMIT');return results;}catch(error){db.exec('ROLLBACK');throw error;}}};
+  function statement(query,values){return{query,values,async first(){return db.prepare(query).get(...values)??null;},async all(){return{results:db.prepare(query).all(...values)};},async run(){const result=db.prepare(query).run(...values);return{meta:{changes:Number(result.changes)}};}};}
+  globalThis.__ironcladTestEnv={DB:D1};
+  const now=Date.now(),iso=new Date(now).toISOString();
+  const insertWorld=db.prepare('INSERT INTO server_settings(server_id,number,name,motto,description,status,is_open,is_active,online_since,updated_at,updated_by,mode,rate_multiplier,duration_months,cycle_started_at,cycle_ends_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
+  insertWorld.run('vanguard','01','Emberforge','Season','Seasonal','online',1,1,iso,iso,'test','seasonal',1,6,now,now+1000000);
+  insertWorld.run('forge','02','Blitz','Fast','Blitz','online',1,1,iso,iso,'test','blitz',4.5,3,now,now+1000000);
+  insertWorld.run('horizon','03','Eternal','Forever','Eternal','online',1,1,iso,iso,'test','eternal',1,null,null,null);
+  const {ensurePublicCharacterIds,syncHallOfFame,readHallOfFame}=await import(pathToFileURL(path.join(temp,'hall.mjs')));
+  const {GET}=await import(pathToFileURL(path.join(temp,'route.mjs')));
+  const worlds={seasonal:{id:'vanguard',mode:'seasonal',roundNumber:1},blitz:{id:'forge',mode:'blitz',roundNumber:1},eternal:{id:'horizon',mode:'eternal',roundNumber:1}};
+  const makeBuild=(name,id,level=1,rebirth=0)=>({publicCharacterId:id,name,archetype:'strength',chassis:0,progression:{level,rebirth},inventoryV2:{version:2,items:[],equipped:{}}});
+  const alpha=makeBuild('ATLAS-PRIME','00000000-0000-4000-8000-000000000010',70,3);
+  const beta=makeBuild('IRON-WRAITH','00000000-0000-4000-8000-000000000020',70,2);
+  await syncHallOfFame(D1,'account-a',worlds.seasonal,[alpha,beta],iso);
+  await syncHallOfFame(D1,'account-b',worlds.blitz,[makeBuild('BLITZ-ONE','00000000-0000-4000-8000-000000000030',55,1)],iso);
+  await syncHallOfFame(D1,'account-b',worlds.eternal,[makeBuild('FOREVER','00000000-0000-4000-8000-000000000040',60,2)],iso);
+  let response=await GET(new Request('https://arena.example/api/hall-of-fame'));
+  assert.equal(response.status,200,'guest access requires no identity header');
+  let body=await response.json();
+  assert.equal(body.world.type,'seasonal');assert.equal(body.entries.length,2);assert.equal(body.entries[0].name,'ATLAS-PRIME');
+  assert.equal(JSON.stringify(body).includes('account-a'),false);assert.equal(JSON.stringify(body).includes('user_id'),false);assert.equal(JSON.stringify(body).includes('payload'),false);
+  assert.deepEqual(Object.keys(body.entries[0]).sort(),['archetype','battlePower','frame','level','name','publicCharacterId','rank','rebirth','world'].sort());
+  assert.equal((await GET(new Request('https://arena.example/api/hall-of-fame?world=forge'))).status,200);
+  body=await (await GET(new Request('https://arena.example/api/hall-of-fame?world=forge'))).json();assert.deepEqual(body.entries.map(entry=>entry.name),['BLITZ-ONE']);
+  body=await (await GET(new Request('https://arena.example/api/hall-of-fame?world=horizon'))).json();assert.deepEqual(body.entries.map(entry=>entry.name),['FOREVER']);
+  // Deterministic final tie breaker uses the opaque public ID.
+  const tieA=makeBuild('TIE-A','00000000-0000-4000-8000-000000000050',20,1),tieB=makeBuild('TIE-B','00000000-0000-4000-8000-000000000049',20,1);
+  await syncHallOfFame(D1,'account-c',worlds.seasonal,[tieA,tieB],iso);
+  const tied=await readHallOfFame(D1,'vanguard',{page:1,pageSize:25,search:'TIE-'});assert.deepEqual(tied.entries.map(entry=>entry.name),['TIE-B','TIE-A']);
+  // Pagination never downloads all Top 500 records.
+  for(let index=0;index<28;index++)await syncHallOfFame(D1,`bulk-${index}`,worlds.seasonal,[makeBuild(`UNIT-${String(index).padStart(2,'0')}`,`10000000-0000-4000-8000-${String(index).padStart(12,'0')}`,2,0)],iso);
+  body=await (await GET(new Request('https://arena.example/api/hall-of-fame?world=vanguard&page=2&pageSize=25'))).json();assert.equal(body.pagination.page,2);assert.equal(body.entries.length,7);
+  body=await (await GET(new Request('https://arena.example/api/hall-of-fame?world=vanguard&search=atlas'))).json();assert.deepEqual(body.entries.map(entry=>entry.name),['ATLAS-PRIME']);assert.equal(body.entries[0].rank,1);
+  body=await (await GET(new Request('https://arena.example/api/hall-of-fame?world=vanguard&search=no-such-robot'))).json();assert.equal(body.entries.length,0);assert.equal(body.pagination.total,0);
+  assert.equal((await GET(new Request('https://arena.example/api/hall-of-fame?page=0'))).status,400);assert.equal((await GET(new Request('https://arena.example/api/hall-of-fame?pageSize=500'))).status,400);assert.equal((await GET(new Request('https://arena.example/api/hall-of-fame?world=invalid%20world'))).status,400);
+  // Equipped official engine items change BP after the affected roster is resynchronized.
+  const prior=(await readHallOfFame(D1,'vanguard',{page:1,pageSize:25,search:'ATLAS'})).entries[0].battlePower;
+  const item=globalThis.IroncladItems.reference('rank-test-item');alpha.inventoryV2.items.push(item);alpha.inventoryV2.equipped[item.slot]=item.id;
+  await syncHallOfFame(D1,'account-a',worlds.seasonal,[alpha,beta]);
+  const after=(await readHallOfFame(D1,'vanguard',{page:1,pageSize:25,search:'ATLAS'})).entries[0].battlePower;assert.equal(after,prior+globalThis.IroncladItems.itemBP(item));
+  alpha.progression.level=65;alpha.progression.rebirth=1;await syncHallOfFame(D1,'account-a',worlds.seasonal,[alpha,beta]);
+  let changed=(await readHallOfFame(D1,'vanguard',{page:1,pageSize:25,search:'ATLAS'})).entries[0];assert.equal(changed.battlePower,65+5+globalThis.IroncladItems.itemBP(item));
+  alpha.progression.level=70;alpha.progression.rebirth=3;await syncHallOfFame(D1,'account-a',worlds.seasonal,[alpha,beta]);changed=(await readHallOfFame(D1,'vanguard',{page:1,pageSize:25,search:'ATLAS'})).entries[0];assert.equal(changed.battlePower,70+15+globalThis.IroncladItems.itemBP(item));
+  const legacy=makeBuild('LEGACY',undefined,4,0);delete legacy.publicCharacterId;assert.equal(ensurePublicCharacterIds([legacy]),true);const legacyId=legacy.publicCharacterId;assert.equal(ensurePublicCharacterIds([legacy]),false);assert.equal(legacy.publicCharacterId,legacyId);await syncHallOfFame(D1,'legacy-account',worlds.eternal,[legacy]);
+  // Repeated sync is an upsert; deletion removes the slot; reuse gets a new identity.
+  await syncHallOfFame(D1,'account-a',worlds.seasonal,[alpha,beta]);assert.equal(db.prepare("SELECT COUNT(*) AS n FROM hall_of_fame_entries WHERE world_id='vanguard' AND user_id='account-a'").get().n,2);
+  const deletedId=beta.publicCharacterId;await syncHallOfFame(D1,'account-a',worlds.seasonal,[alpha,null]);assert.equal(db.prepare('SELECT COUNT(*) AS n FROM hall_of_fame_entries WHERE public_character_id=?').get(deletedId).n,0);
+  const replacement=makeBuild('NEW-SLOT','00000000-0000-4000-8000-000000000099',1,0);await syncHallOfFame(D1,'account-a',worlds.seasonal,[alpha,replacement]);assert.notEqual(replacement.publicCharacterId,deletedId);
+  // Database failures are safe public errors, not leaked SQL messages.
+  globalThis.__ironcladTestEnv.DB={prepare(){throw Error('private SQL failure');}};
+  response=await GET(new Request('https://arena.example/api/hall-of-fame'));assert.equal(response.status,503);assert.equal((await response.json()).error.includes('private SQL'),false);
+  console.log('PASS: public guest access, canonical BP, ordering, ties, multi-character rankings, world isolation, pagination, search, deletion, slot reuse, idempotency, privacy and safe failures.');
+}finally{try{db?.close();}catch{}await rm(temp,{recursive:true,force:true});}

@@ -238,3 +238,16 @@ inventory and salvage, keeping undefined recipe quantities and costs explicit.
 - Category changes dismiss stale item details; service pages always return to equipment operations.
 - These are views of existing saved values, not a second inventory or new resources. Consumable earning/spending still uses the existing client-driven combat system; server-authoritative consumable accounting remains unfinished.
 - Every future published change must include a fresh source-code ZIP download (user request).
+# Hall of Fame delivery
+
+**COMPLETE (code):** public active-world Battle Power rankings, indexed projection, synchronization, pagination, search, guest navigation, safe public API, and administrator backfill.
+
+**PARTIAL (operations):** the schema migration and initial backfill require verified deployment before the live feature is marked complete.
+
+**PLANNED:** completed Seasonal/Blitz round browsing, immutable final snapshots, public robot profiles, and additional registered categories.
+
+# Public competitive vision
+
+**COMPLETE (code):** the existing guest homepage now explains robot progression, equipment collection, Battle Power, PvE, current world formats, live Hall of Fame rankings, and round-based competition. Planned PvP, guilds, alliances, rivalries, guild warfare, historical archives, and future rankings are visibly labeled as planned.
+
+**PARTIAL (verification):** automated checks and production build cover the code; hosted desktop/mobile visual verification remains required after publication.

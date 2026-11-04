@@ -1,0 +1,103 @@
+import '../public/game/items-engine.js';
+import type { ManagedServer, ServerMode } from './servers';
+import { getServer } from './servers';
+
+const Items = (globalThis as any).IroncladItems;
+
+export const rankingCategories = {
+  battle_power: {
+    id: 'battle_power', displayName: 'TOTAL BATTLE POWER', direction: 'desc', public: true,
+    tieBreakers: ['level:desc', 'rebirth:desc', 'publicCharacterId:asc'],
+  },
+} as const;
+
+export type RankingCategory = keyof typeof rankingCategories;
+export type HallOfFameBuild = Record<string, any> & { publicCharacterId?: string };
+
+export function ensurePublicCharacterIds(builds: (HallOfFameBuild | null)[]) {
+  let changed = false;
+  for (const build of builds) if (build && !build.publicCharacterId) {
+    build.publicCharacterId = crypto.randomUUID();
+    changed = true;
+  }
+  return changed;
+}
+
+function frameName(build: HallOfFameBuild) {
+  return ['VANGUARD', 'STRIKER', 'COLOSSUS'][Number.isInteger(build.chassis) ? build.chassis : 0] ?? 'UNKNOWN';
+}
+
+function entry(build: HallOfFameBuild, slot: number, server: Pick<ManagedServer, 'id' | 'mode' | 'roundNumber'>, at: string) {
+  if (!build.publicCharacterId) throw new Error('Character public identity is missing.');
+  const power = Items.power(build);
+  if (!Number.isSafeInteger(power.total) || power.total < 0) throw new Error('Invalid Battle Power projection.');
+  return {
+    worldId: server.id, worldMode: server.mode, roundNumber: server.roundNumber, slot,
+    publicCharacterId: build.publicCharacterId, name: String(build.name).slice(0, 18),
+    archetype: String(build.archetype), frame: frameName(build), level: build.progression.level,
+    rebirth: build.progression.rebirth ?? 0, battlePower: power.total, at,
+  };
+}
+
+export async function syncHallOfFame(db: any, userId: string, server: Pick<ManagedServer, 'id' | 'mode' | 'roundNumber'>, builds: (HallOfFameBuild | null)[], at = new Date().toISOString()) {
+  const statements = [];
+  for (let slot = 0; slot < 3; slot++) {
+    const build = builds[slot];
+    if (!build) {
+      statements.push(db.prepare('DELETE FROM hall_of_fame_entries WHERE world_id=? AND user_id=? AND character_slot=?').bind(server.id, userId, slot));
+      continue;
+    }
+    const row = entry(build, slot, server, at);
+    statements.push(db.prepare(`INSERT INTO hall_of_fame_entries
+      (world_id,world_mode,round_number,category,user_id,character_slot,public_character_id,character_name,archetype,frame,level,rebirth,battle_power,calculated_at,eligible)
+      VALUES (?,?,?,'battle_power',?,?,?,?,?,?,?,?,?,?,1)
+      ON CONFLICT(world_id,user_id,character_slot) DO UPDATE SET
+      world_mode=excluded.world_mode,round_number=excluded.round_number,public_character_id=excluded.public_character_id,
+      character_name=excluded.character_name,archetype=excluded.archetype,frame=excluded.frame,level=excluded.level,
+      rebirth=excluded.rebirth,battle_power=excluded.battle_power,calculated_at=excluded.calculated_at,eligible=1`)
+      .bind(row.worldId,row.worldMode,row.roundNumber,userId,row.slot,row.publicCharacterId,row.name,row.archetype,row.frame,row.level,row.rebirth,row.battlePower,row.at));
+  }
+  if (statements.length) await db.batch(statements);
+}
+
+export async function syncCurrentHallOfFame(db: any, userId: string, worldId: string, builds: (HallOfFameBuild | null)[], at = new Date().toISOString()) {
+  const server = await getServer(worldId);
+  if (server) await syncHallOfFame(db, userId, server, builds, at);
+}
+
+export async function reconcileHallOfFame(db: any, userId: string, worldId: string, builds: (HallOfFameBuild | null)[], sourceUpdatedAt: string) {
+  const state = await db.prepare("SELECT COUNT(*) AS entries,MIN(calculated_at) AS oldest FROM hall_of_fame_entries WHERE world_id=? AND user_id=? AND category='battle_power'").bind(worldId,userId).first() as {entries:number;oldest:string|null}|null;
+  const expected = builds.filter(Boolean).length;
+  if (Number(state?.entries ?? 0) === expected && (expected === 0 || String(state?.oldest ?? '') >= sourceUpdatedAt)) return;
+  await syncCurrentHallOfFame(db,userId,worldId,builds,sourceUpdatedAt);
+}
+
+export type PublicHallOfFameEntry = {
+  rank: number; publicCharacterId: string; name: string; archetype: string; frame: string;
+  level: number; rebirth: number; battlePower: number;
+};
+
+export async function readHallOfFame(db: any, worldId: string, options: { page: number; pageSize: 25 | 50; search: string }) {
+  const { page, pageSize, search } = options;
+  const like = `%${search.replaceAll('\\', '\\\\').replaceAll('%', '\\%').replaceAll('_', '\\_')}%`;
+  const filter = search ? "AND character_name LIKE ? ESCAPE '\\' COLLATE NOCASE" : '';
+  const ranked = `WITH ranked AS (
+    SELECT public_character_id,character_name,archetype,frame,level,rebirth,battle_power,calculated_at,
+      ROW_NUMBER() OVER (ORDER BY battle_power DESC,level DESC,rebirth DESC,public_character_id ASC) AS rank
+    FROM hall_of_fame_entries WHERE world_id=? AND category='battle_power' AND eligible=1
+  ), visible AS (SELECT * FROM ranked WHERE rank<=500 ${filter})`;
+  const values = search ? [worldId, like] : [worldId];
+  const [rows, count, updated] = await Promise.all([
+    db.prepare(`${ranked} SELECT * FROM visible ORDER BY rank LIMIT ? OFFSET ?`).bind(...values,pageSize,(page-1)*pageSize).all(),
+    db.prepare(`${ranked} SELECT COUNT(*) AS total FROM visible`).bind(...values).first(),
+    db.prepare("SELECT MAX(calculated_at) AS updated_at FROM hall_of_fame_entries WHERE world_id=? AND category='battle_power' AND eligible=1").bind(worldId).first(),
+  ]);
+  return {
+    entries: (rows.results ?? []).map((row: any) => ({ rank: row.rank, publicCharacterId: row.public_character_id, name: row.character_name, archetype: row.archetype, frame: row.frame, level: row.level, rebirth: row.rebirth, battlePower: row.battle_power })) as PublicHallOfFameEntry[],
+    total: Math.min(500, Number(count?.total ?? 0)), updatedAt: updated?.updated_at ?? null,
+  };
+}
+
+export function validWorldMode(value: unknown): value is ServerMode {
+  return value === 'seasonal' || value === 'blitz' || value === 'eternal';
+}

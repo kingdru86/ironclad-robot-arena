@@ -2,6 +2,7 @@ import { env } from 'cloudflare:workers';
 import { getChatGPTUser } from '../../../chatgpt-auth';
 import { deleteFromSlot, rosterFromPayload } from '../../../../lib/character-mutations';
 import { getSelectedServerSave } from '../../../../lib/server-saves';
+import { ensurePublicCharacterIds, syncCurrentHallOfFame } from '../../../../lib/hall-of-fame';
 
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'private, no-store' } });
 
@@ -20,6 +21,7 @@ export async function POST(request: Request) {
     if (!serverId || body.serverId !== serverId) return json({ error: 'Server selection changed. Return to server select.' }, 409);
     if (!save || save.revision !== body.revision) return json({ error: 'Roster changed. Reload character select.' }, 409);
     const roster = rosterFromPayload(save.payload);
+    ensurePublicCharacterIds(roster);
     const pilot = Number(body.pilot);
     if (!roster[pilot]) return json({ error: 'Character not found.' }, 404);
     if (roster[pilot].name !== body.name) return json({ error: 'Type the character name exactly to confirm deletion.' }, 400);
@@ -37,6 +39,7 @@ export async function POST(request: Request) {
       ON CONFLICT(user_id,server_id) DO UPDATE SET stash=excluded.stash,materials=excluded.materials,updated_at=excluded.updated_at`).bind(user.userId,serverId,JSON.stringify(heldVault.stash),JSON.stringify(heldVault.materials),at,...guards));
     const results = await env.DB.batch(statements);
     if (!results[0]?.meta.changes) return json({ error: 'Roster changed. Reload character select.' }, 409);
+    await syncCurrentHallOfFame(env.DB, user.userId, serverId, next, at);
     return json({ deletedSlot: pilot, remaining: next.filter(Boolean).length });
   } catch (error) {
     console.error('Character deletion failed', error instanceof Error ? error.message : 'unknown');

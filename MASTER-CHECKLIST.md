@@ -79,9 +79,9 @@ Progression cap update (November 4): maximum level is now 70 and maximum rebirth
 - [ ] Validate ownership, prices and all atomic economy transactions
 
 ## Phase 8 — Worlds and Competition
-- [x] Exactly three active worlds: Seasonal (eight months, 1× XP/credits), Blitz (five months, 4.5× XP/credits), Eternal (no reset) — earlier six/three-month registry and rollover tests passed; updated durations require deployment and re-verification
-- [ ] Seasonal and Blitz rounds with archived individual/guild rankings and resets — world IDs and saved data archive on rollover; rankings remain pending
-- [ ] Persistent Eternal server, characters, economy and guild rankings
+- [x] Exactly three active worlds: Seasonal (eight months, 1× XP/credits), Blitz (five months, 4.5× XP/credits), Eternal (no reset) — updated registry and rollover tests pass; registry-driven public landing-page descriptions implemented; deployment and hosted visual checks pending
+- [ ] Seasonal and Blitz rounds with archived individual/guild rankings and resets — active individual Battle Power rankings now work; final round snapshots, archive browsing, guild rankings, and non-destructive reset operations remain pending
+- [ ] Persistent Eternal server, characters, economy and guild rankings — permanent characters and current individual Battle Power rankings work; complete economy and guild rankings remain pending
 - [ ] Server vs Server and top-25 Global Championship qualification
 - [ ] Isolate Eternal data from seasonal reset operations
 
@@ -96,7 +96,6 @@ Progression cap update (November 4): maximum level is now 70 and maximum rebirth
 - [ ] 3D MMORPG client
 
 Do not guess unresolved balance values; keep approved mechanics unchanged unless specifically instructed.
-
 ## Post-Build Expansion Backlog — IRONCLAD Living World & Legacy (design only; DO NOT implement before core game is finished)
 
 Planning update (November 4, 2026). This is a long-term design backlog appended after the existing phases, NOT a statement that these features are implemented. Preserve existing functionality, verify the complete base game first, then implement these in small independently tested stages. Numeric balance examples are proposals unless expressly approved. These decisions supersede older duration references elsewhere in this checklist: **Seasonal lasts 8 months; Blitz lasts 5 months; Eternal never resets**. The source registry, rollover logic and selection copy have now been updated to eight/five months; hosted deployment and verification remain pending.
@@ -146,3 +145,26 @@ Planning update (November 4, 2026). This is a long-term design backlog appended 
 - [ ] AFTER the existing core checklist is built, validated and stable, first implement account identity and transaction/world isolation foundations; next guild/Dominion and fixed territories; then town/city supply chains and market simulation; then IXC economy and season-end recovery; then boss chain, world events, social/legacy displays and advanced wars.
 - [ ] Keep deep economic rules, city upgrade caps, stock mechanics, boss numerical BP, IXC fees, event probabilities and rewards that aren't explicitly settled as **design proposals**, not automatically approved production values.
 - [ ] Every expansion needs migrations, server-authoritative checks, anti-cheat/anti-duplication, concurrency tests, economic simulations, UX/mobile QA, and publicly understandable rules before release.
+# Public Hall of Fame — 2026-11-04
+
+- [x] Guest-accessible `/hall-of-fame` route with Seasonal, Blitz, and Eternal tabs.
+- [x] Dedicated public `/api/hall-of-fame` response with no account/private-save fields.
+- [x] Canonical server-controlled Battle Power projection, deterministic ordering, Top 500 pagination, and name search.
+- [x] Persistent opaque character identity; deletion and slot reuse cannot inherit ranking identity.
+- [x] Automatic synchronization for save, equipment, progression, creation, deletion, and legacy-load paths.
+- [x] Repeatable administrator backfill endpoint with bounded batches and revision checks.
+- [x] Public and logged-in Hall of Fame navigation.
+- [x] Automated Hall of Fame security/ranking regression coverage.
+- [ ] Deploy migration `0021_skinny_speed_demon.sql` and run the production backfill to completion.
+- [ ] Add read-only completed-round archive browser and finalization snapshots.
+
+## Public Game Information — 2026-11-04
+
+- [x] Preserve the existing public hero, account controls, world preview, robot visual, and footer.
+- [x] Explain robot building, five equipment rarities, upgrades, PvE, future PvP, and the live Hall of Fame with explicit feature-status labels.
+- [x] Present guilds, alliances, rivalries, guild warfare, and guild rankings as planned development rather than playable systems.
+- [x] Render Seasonal, Blitz, and Eternal competition details from the active world registry.
+- [x] Explain non-destructive competitive rounds and distinguish live current rankings from planned historical archives.
+- [x] Link guests to the working Hall of Fame, login, and registration routes.
+- [x] Add responsive two/three-column desktop layouts and stacked mobile layouts without changing game interfaces.
+- [ ] Complete hosted desktop and phone-width visual verification.

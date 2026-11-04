@@ -5,6 +5,7 @@ import { recordActivity } from '../../../lib/newspaper';
 import { getSelectedServerSave } from '../../../lib/server-saves';
 import { getPlayableServer } from '../../../lib/servers';
 import { applyServerRate } from '../../../lib/server-rates';
+import { ensurePublicCharacterIds, syncCurrentHallOfFame } from '../../../lib/hall-of-fame';
 const I=(globalThis as any).IroncladItems;
 export const dynamic='force-dynamic';
 const json=(value:unknown,status=200)=>Response.json(value,{status,headers:{'Cache-Control':'private, no-store','Vary':'oai-authenticated-user-id'}});
@@ -22,7 +23,7 @@ export async function POST(request:Request){
   if(body.serverId!==undefined&&body.serverId!==serverId)return json({error:'Your server changed in another tab. Return to server selection.'},409);
   if(!row)return json({error:'Load your robots before managing gear.'},404);
   if(row.revision!==body.revision)return json({error:'Your save changed on another device. Reload the cloud version.'},409);
-  const builds=JSON.parse(row.payload),b=builds[body.pilot];if(!Array.isArray(builds)||builds.length<1||builds.length>3||!b)return json({error:'Load your character save first.'},409);let outcome:string|null=null,claimedMatchId:string|null=null,itemName:string|null=null,saleAmount:number|null=null,rewards:any=null,materialsEarned:any=null,materialsSpent:any=null;
+  const builds=JSON.parse(row.payload),b=builds[body.pilot];if(!Array.isArray(builds)||builds.length<1||builds.length>3||!b)return json({error:'Load your character save first.'},409);ensurePublicCharacterIds(builds);let outcome:string|null=null,claimedMatchId:string|null=null,itemName:string|null=null,saleAmount:number|null=null,rewards:any=null,materialsEarned:any=null,materialsSpent:any=null;
   if(body.action==='init'){builds.forEach((build:any,index:number)=>{if(build)I.migrate(build,index,body.names,{fresh:body.fresh===true||index===2});});}
   else if(body.action==='consume'){
    if(!['repair','energy'].includes(body.consumable))return json({error:'Select a repair kit or energy cell.'},400);
@@ -123,6 +124,7 @@ export async function POST(request:Request){
    const result=await env.DB.prepare('UPDATE server_robot_saves SET payload = ?, revision = revision + 1, updated_at = ? WHERE user_id = ? AND server_id = ? AND revision = ?').bind(JSON.stringify(builds),updatedAt,userId,serverId,body.revision).run();changed=result.meta.changes;
   }
   if(!changed)return json({error:'Your save changed or this reward was already claimed. Reload the cloud version.'},409);
+  await syncCurrentHallOfFame(env.DB,userId,serverId,builds,updatedAt);
   const activityTitle:Record<string,string>={craft:'Crafted equipment',salvage:'Salvaged equipment',bankDeposit:'Deposited equipment',bankWithdraw:'Withdrew equipment',claim:'Claimed match loot',sell:'Sold equipment',discard:'Discarded equipment',equip:'Equipped item',unequip:'Unequipped item',enhance:'Enhanced equipment',endow:'Endowed equipment',socket:'Added socket',gem:'Changed socketed gem',repair:'Repaired equipment',enchant:'Enchanted equipment',temper:'Tempered equipment',transmute:'Transmuted equipment',saveLoadout:'Saved loadout',equipLoadout:'Equipped loadout',deleteLoadout:'Deleted loadout'};
   const title=outcome==='reborn'?'Robot reborn':outcome==='temper-failed'?'Tempering attempt failed':outcome==='transmute-failed'?'Transmutation attempt failed':outcome==='transmute-locked'?'Transmutation locked equipment':activityTitle[body.action];
   if(title)await recordActivity(userId,body.action==='sell'?'income':'equipment',title,`${itemName||body.name||'Equipment'} · ${b.name}${outcome?` · ${outcome}`:''}`,saleAmount,serverId,body.pilot);

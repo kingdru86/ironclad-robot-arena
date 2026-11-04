@@ -79,6 +79,7 @@ export default async function Newspaper() {
         <a href="/servers">SERVERS</a>
         <a href="/characters">CHARACTERS</a>
         <a className="current" href="/newspaper" aria-current="page">NEWSPAPER</a>
+        <a href="/hall-of-fame">HALL OF FAME</a>
         <a href="/garage">GARAGE</a>
         <a href="/faq">FAQ</a>
         <AccountActions userId={user.userId} />

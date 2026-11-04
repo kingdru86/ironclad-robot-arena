@@ -139,3 +139,25 @@ export const credentialAttempts = sqliteTable('credential_attempts', {
  attempts: integer('attempts').notNull(),
  windowStarted: integer('window_started').notNull(),
 });
+
+export const hallOfFameEntries = sqliteTable('hall_of_fame_entries', {
+  worldId: text('world_id').notNull(),
+  worldMode: text('world_mode').notNull(),
+  roundNumber: integer('round_number').notNull(),
+  category: text('category').notNull().default('battle_power'),
+  userId: text('user_id').notNull(),
+  characterSlot: integer('character_slot').notNull(),
+  publicCharacterId: text('public_character_id').notNull().unique(),
+  characterName: text('character_name').notNull(),
+  archetype: text('archetype').notNull(),
+  frame: text('frame').notNull(),
+  level: integer('level').notNull(),
+  rebirth: integer('rebirth').notNull(),
+  battlePower: integer('battle_power').notNull(),
+  calculatedAt: text('calculated_at').notNull(),
+  eligible: integer('eligible', { mode: 'boolean' }).notNull().default(true),
+}, table => [
+  primaryKey({ columns: [table.worldId, table.userId, table.characterSlot] }),
+  index('hall_of_fame_rank_idx').on(table.worldId, table.category, table.eligible, table.battlePower, table.level, table.rebirth, table.publicCharacterId),
+  index('hall_of_fame_name_idx').on(table.worldId, table.characterName),
+]);

@@ -2,6 +2,7 @@ import { env } from 'cloudflare:workers';
 import '../public/game/items-engine.js';
 const Items=(globalThis as any).IroncladItems;
 import { getPlayableServer as getServer, type ServerId } from './servers';
+import { ensurePublicCharacterIds, reconcileHallOfFame, syncCurrentHallOfFame } from './hall-of-fame';
 
 export type ServerSaveRow = { payload: string; revision: number; updated_at: string };
 
@@ -46,11 +47,11 @@ function normalizeProgression(builds:any[]):boolean {
 async function balanceSave(userId:string,serverId:ServerId,row:ServerSaveRow|null):Promise<ServerSaveRow|null>{
   for(let attempt=0;row&&attempt<3;attempt++){
     const builds=JSON.parse(row.payload);if(!Array.isArray(builds))return row;
-    const rebalanced=Items.rebalanceBuilds(builds),normalized=normalizeBackpacks(builds),progressionNormalized=normalizeProgression(builds);
-    if(!rebalanced&&!normalized&&!progressionNormalized)return row;
+    const rebalanced=Items.rebalanceBuilds(builds),normalized=normalizeBackpacks(builds),progressionNormalized=normalizeProgression(builds),identityAdded=ensurePublicCharacterIds(builds);
+    if(!rebalanced&&!normalized&&!progressionNormalized&&!identityAdded){await reconcileHallOfFame(env.DB!,userId,serverId,builds,row.updated_at);return row;}
     const updatedAt=new Date().toISOString(),payload=JSON.stringify(builds);
     const result=await env.DB!.prepare('UPDATE server_robot_saves SET payload=?,revision=revision+1,updated_at=? WHERE user_id=? AND server_id=? AND revision=?').bind(payload,updatedAt,userId,serverId,row.revision).run();
-    if(result.meta.changes)return{payload,revision:row.revision+1,updated_at:updatedAt};
+    if(result.meta.changes){await syncCurrentHallOfFame(env.DB!,userId,serverId,builds,updatedAt);return{payload,revision:row.revision+1,updated_at:updatedAt};}
     row=await env.DB!.prepare('SELECT payload,revision,updated_at FROM server_robot_saves WHERE user_id=? AND server_id=?').bind(userId,serverId).first<ServerSaveRow>();
   }
   if(row)throw Error('Save changed during item rebalance. Retry loading.');return null;

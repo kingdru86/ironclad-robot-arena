@@ -5,7 +5,7 @@ import { meaningfulActivity } from '../public/session-activity';
 
 export default function InactivityWarning() {
   const pathname=usePathname();
-  const protectedPage=!['/','/forgot-password','/login','/signup'].includes(pathname);
+  const protectedPage=!['/','/forgot-password','/hall-of-fame','/login','/signup'].includes(pathname);
   const [remaining,setRemaining]=useState<number|null>(null);
   const [error,setError]=useState('');
   const [resume,setResume]=useState<(()=>void)|null>(null);

@@ -13,10 +13,12 @@ try {
   const schema=(await readFile('lib/build-schema.ts','utf8')).replace("from 'zod'",`from '${import.meta.resolve('zod')}'`);
   await writeFile(path.join(temp,'schema.mjs'),ts.transpileModule(schema,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText);
   await writeFile(path.join(temp,'servers.mjs'),ts.transpileModule((await readFile('lib/servers.ts','utf8')).replace("import { env } from 'cloudflare:workers';","const env = globalThis.__ironcladTestEnv;"),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText);
-  const serverSaves=(await readFile('lib/server-saves.ts','utf8')).replace("import { env } from 'cloudflare:workers';","const env = globalThis.__ironcladTestEnv;").replace("'./servers'","'./servers.mjs'").replace("'../public/game/items-engine.js'",JSON.stringify(pathToFileURL(path.resolve("public/game/items-engine.js")).href));
+  const hall=(await readFile('lib/hall-of-fame.ts','utf8')).replace("import '../public/game/items-engine.js';",'').replaceAll("'./servers'","'./servers.mjs'");
+  await writeFile(path.join(temp,'hall-of-fame.mjs'),ts.transpileModule(hall,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText);
+  const serverSaves=(await readFile('lib/server-saves.ts','utf8')).replace("import { env } from 'cloudflare:workers';","const env = globalThis.__ironcladTestEnv;").replace("'./servers'","'./servers.mjs'").replace("'./hall-of-fame'","'./hall-of-fame.mjs'").replace("'../public/game/items-engine.js'",JSON.stringify(pathToFileURL(path.resolve("public/game/items-engine.js")).href));
   await writeFile(path.join(temp,'server-saves.mjs'),ts.transpileModule(serverSaves,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText);
   await import(pathToFileURL(path.resolve('public/game/items-engine.js')));
-  const route=(await readFile('app/api/builds/route.ts','utf8')).replace("import { env } from 'cloudflare:workers';","const env = globalThis.__ironcladTestEnv;").replace("'../../../lib/build-schema'","'./schema.mjs'").replace("'../../../lib/server-saves'","'./server-saves.mjs'").replace("'../../../lib/character-payload'","'./character-payload.js'").replace("import '../../../public/game/items-engine.js';",'');
+  const route=(await readFile('app/api/builds/route.ts','utf8')).replace("import { env } from 'cloudflare:workers';","const env = globalThis.__ironcladTestEnv;").replace("'../../../lib/build-schema'","'./schema.mjs'").replace("'../../../lib/server-saves'","'./server-saves.mjs'").replace("'../../../lib/hall-of-fame'","'./hall-of-fame.mjs'").replace("'../../../lib/character-payload'","'./character-payload.js'").replace("import '../../../public/game/items-engine.js';",'');
   await writeFile(path.join(temp,'route.mjs'),ts.transpileModule(route,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText);
   const dbPath=path.join(temp,'robots.sqlite');sql=new DatabaseSync(dbPath);
   for(const file of (await readdir('drizzle')).filter(file=>file.endsWith('.sql')).sort())sql.exec(await readFile('drizzle/'+file,'utf8'));
@@ -54,7 +56,7 @@ try {
   assert.deepEqual(await (await GET(request('owner-a'))).json(),{builds:null,revision:0,updatedAt:null});
   let response=await PUT(request('owner-a',{revision:0,builds}));assert.equal(response.status,200);assert.equal((await response.json()).revision,1);
   sql.close();sql=new DatabaseSync(dbPath);
-  const loaded=await (await GET(request('owner-a'))).json();assert.deepEqual(loaded.builds,builds);assert.equal(loaded.revision,1);
+  const loaded=await (await GET(request('owner-a'))).json();loaded.builds.forEach((build,index)=>{assert.match(build.publicCharacterId,/^[\da-f-]{36}$/i);builds[index].publicCharacterId=build.publicCharacterId;});assert.deepEqual(loaded.builds,builds);assert.equal(loaded.revision,1);
   assert.equal((await (await GET(request('owner-b'))).json()).builds,null);
   assert.equal((await PUT(request('owner-a',{revision:0,builds}))).status,409);
   builds[0].name='DATABASE TEST';response=await PUT(request('owner-a',{revision:1,builds}));assert.equal(response.status,200);assert.equal((await response.json()).revision,2);
@@ -73,7 +75,7 @@ try {
   const newspaper=(await readFile('lib/newspaper.ts','utf8')).replace("import { env } from 'cloudflare:workers';",'const env=globalThis.__ironcladTestEnv;').replace("'./servers'","'./servers.mjs'").replace("'../public/game/items-engine.js'",JSON.stringify(pathToFileURL(path.resolve("public/game/items-engine.js")).href));
   await writeFile(path.join(temp,'newspaper.mjs'),ts.transpileModule(newspaper,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText);
   await writeFile(path.join(temp,'server-rates.mjs'),ts.transpileModule(await readFile('lib/server-rates.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText);
-  const itemsRoute=(await readFile('app/api/items/route.ts','utf8')).replace("import {env} from 'cloudflare:workers';","const env=globalThis.__ironcladTestEnv;").replace("import '../../../public/game/items-engine.js';",'').replace("'../../../lib/newspaper'","'./newspaper.mjs'").replace("'../../../lib/server-saves'","'./server-saves.mjs'").replace("'../../../lib/character-payload'","'./character-payload.js'").replace("'../../../lib/servers'","'./servers.mjs'").replace("'../../../lib/server-rates'","'./server-rates.mjs'");
+  const itemsRoute=(await readFile('app/api/items/route.ts','utf8')).replace("import {env} from 'cloudflare:workers';","const env=globalThis.__ironcladTestEnv;").replace("import '../../../public/game/items-engine.js';",'').replace("'../../../lib/newspaper'","'./newspaper.mjs'").replace("'../../../lib/server-saves'","'./server-saves.mjs'").replace("'../../../lib/hall-of-fame'","'./hall-of-fame.mjs'").replace("'../../../lib/character-payload'","'./character-payload.js'").replace("'../../../lib/servers'","'./servers.mjs'").replace("'../../../lib/server-rates'","'./server-rates.mjs'");
   await writeFile(path.join(temp,'items.mjs'),ts.transpileModule(itemsRoute,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText);
   const {POST}=await import(pathToFileURL(path.join(temp,'items.mjs')));
   let itemRev=2;const action=async(command,args={})=>{const r=await POST(new Request('https://arena.example/api/items',{method:'POST',headers:{'Content-Type':'application/json','oai-authenticated-user-id':'owner-a'},body:JSON.stringify({revision:itemRev,pilot:0,action:command,...args})}));const data=await r.json();if(r.ok)itemRev=data.revision;return{status:r.status,data};};
@@ -165,7 +167,7 @@ try {
   assert.ok(sql.prepare("SELECT count(*) AS count FROM player_activity WHERE user_id=? AND title='Claimed match loot'").get('owner-a').count>=1);
   assert.ok(sql.prepare("SELECT count(*) AS count FROM player_activity WHERE user_id=? AND title='Deposited equipment'").get('owner-a').count>=1);
   const ordered=['EQUIPMENT BATTLE POWER','loot-quality','loot-name','ga-stars','loot-art','loot-meta','loot-base','loot-affixes','loot-sockets','loot-ability','loot-endowment','loot-footer','loot-set'];let previous=-1;for(const marker of ordered){const next=ui.indexOf(marker,previous+1);assert.ok(next>previous,`Card section order: ${marker}`);previous=next;}
-  const oldSave=structuredClone(builds.slice(0,2));oldSave[0].inventoryV2={version:2,items:[],equipped:{},stash:[I.reference('vault-preserve')],prunedStatic:true};
+  const oldSave=structuredClone(builds.slice(0,2));oldSave.forEach(build=>delete build.publicCharacterId);oldSave[0].inventoryV2={version:2,items:[],equipped:{},stash:[I.reference('vault-preserve')],prunedStatic:true};
   sql.prepare('INSERT INTO robot_saves (user_id,payload,revision,updated_at) VALUES (?,?,1,?)').run('owner-legacy',JSON.stringify(oldSave),new Date().toISOString());
   const migrationInput=[...oldSave,structuredClone(builds[2])];migrationInput[2].inventoryV2={version:2,items:[I.reference('injected')],equipped:{}};
   assert.equal((await PUT(request('owner-legacy',{revision:(await (await GET(request('owner-legacy'))).json()).revision,builds:migrationInput}))).status,409);
@@ -290,7 +292,7 @@ try {
   assert.equal(sql.prepare('SELECT revision FROM server_robot_saves WHERE user_id=? AND server_id=?').get('owner-a','vanguard').revision,supplyRevision);
   console.log('PASS: server-owned consumable spending, duplicate-request rejection, empty-stock rejection and forged balance protection.');
   await writeFile(path.join(temp,'character-mutations.mjs'),ts.transpileModule(await readFile('lib/character-mutations.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText);
-  const createSource=(await readFile('app/api/characters/create/route.ts','utf8')).replace("import { env } from 'cloudflare:workers';","const env=globalThis.__ironcladTestEnv;").replace("'../../../../lib/server-saves'","'./server-saves.mjs'").replace("'../../../../lib/build-schema'","'./schema.mjs'").replace("'../../../../lib/character-mutations'","'./character-mutations.mjs'");
+  const createSource=(await readFile('app/api/characters/create/route.ts','utf8')).replace("import { env } from 'cloudflare:workers';","const env=globalThis.__ironcladTestEnv;").replace("'../../../../lib/server-saves'","'./server-saves.mjs'").replace("'../../../../lib/build-schema'","'./schema.mjs'").replace("'../../../../lib/hall-of-fame'","'./hall-of-fame.mjs'").replace("'../../../../lib/character-mutations'","'./character-mutations.mjs'");
   await writeFile(path.join(temp,'create.mjs'),ts.transpileModule(createSource,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText);
   const {POST:createCharacter}=await import(pathToFileURL(path.join(temp,'create.mjs')));
   sql.prepare('INSERT INTO player_accounts (user_id,callsign,server_id,created_at) VALUES (?,?,?,?)').run('creator','CREATOR','vanguard',new Date().toISOString());
@@ -311,7 +313,7 @@ try {
   assert.deepEqual(JSON.parse(creatorSave.payload).map(b=>b.name),['FIRST','SECOND','THIRD']);
   const withVault=JSON.parse(creatorSave.payload);withVault[0].inventoryV2.materials={scrap:23};
   sql.prepare('UPDATE server_robot_saves SET payload=? WHERE user_id=?').run(JSON.stringify(withVault),'creator');
-  const deleteSource=(await readFile('app/api/characters/delete/route.ts','utf8')).replace("import { env } from 'cloudflare:workers';","const env=globalThis.__ironcladTestEnv;").replace("import { getChatGPTUser } from '../../../chatgpt-auth';",'const getChatGPTUser=async()=>globalThis.__ironcladTestUser;').replace("'../../../../lib/server-saves'","'./server-saves.mjs'").replace("'../../../../lib/character-mutations'","'./character-mutations.mjs'");
+  const deleteSource=(await readFile('app/api/characters/delete/route.ts','utf8')).replace("import { env } from 'cloudflare:workers';","const env=globalThis.__ironcladTestEnv;").replace("import { getChatGPTUser } from '../../../chatgpt-auth';",'const getChatGPTUser=async()=>globalThis.__ironcladTestUser;').replace("'../../../../lib/server-saves'","'./server-saves.mjs'").replace("'../../../../lib/hall-of-fame'","'./hall-of-fame.mjs'").replace("'../../../../lib/character-mutations'","'./character-mutations.mjs'");
   await writeFile(path.join(temp,'delete.mjs'),ts.transpileModule(deleteSource,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText);
   const {POST:deleteCharacter}=await import(pathToFileURL(path.join(temp,'delete.mjs')));
   const deleteRequest=(pilot,revision,name,serverId='vanguard')=>new Request('https://arena.example/api/characters/delete',{method:'POST',headers:{Origin:'https://arena.example','Content-Type':'application/json'},body:JSON.stringify({serverId,pilot,revision,name})});

@@ -3,6 +3,7 @@ import { saveSchema } from '../../../lib/build-schema';
 import { characterPayload } from '../../../lib/character-payload';
 import { getSelectedServerSave } from '../../../lib/server-saves';
 import '../../../public/game/items-engine.js';
+import { ensurePublicCharacterIds, syncCurrentHallOfFame } from '../../../lib/hall-of-fame';
 const Items=(globalThis as any).IroncladItems;
 export const dynamic = 'force-dynamic';
 const headers = {'Cache-Control':'private, no-store','Vary':'oai-authenticated-user-id','Content-Type':'application/json'};
@@ -60,8 +61,9 @@ export async function PUT(request:Request){
     // Consumable stock is also server-owned; normal saves may choose skills only.
     const supplySource=previous?JSON.parse(previous.payload):[];
     builds.forEach((b:any,i:number)=>{if(b.combat||supplySource[i]?.combat)b.combat={passive:b.combat?.passive||'assault-calibration',skill:b.combat?.skill||'shock-burst',consumables:supplySource[i]?.combat?.consumables||{repairKits:3,energyCells:3}};});
-    if(previous){const stored=JSON.parse(previous.payload);builds.forEach((b:any,i:number)=>{b.progression=stored[i]?.progression||{level:1,rebirth:0,xp:0,lifetimeXp:0,cycle:'initial'};if(stored[i]?.createdAt)b.createdAt=stored[i].createdAt;else delete b.createdAt;if(stored[i]?.inventoryV2){b.inventoryV2=stored[i].inventoryV2;Items.syncModels(b);}else delete b.inventoryV2;});}
-    else builds.forEach((b:any)=>{delete b.inventoryV2;b.progression={level:1,rebirth:0,xp:0,lifetimeXp:0,cycle:'initial'};});
+    if(previous){const stored=JSON.parse(previous.payload);builds.forEach((b:any,i:number)=>{b.progression=stored[i]?.progression||{level:1,rebirth:0,xp:0,lifetimeXp:0,cycle:'initial'};if(stored[i]?.createdAt)b.createdAt=stored[i].createdAt;else delete b.createdAt;if(stored[i]?.publicCharacterId)b.publicCharacterId=stored[i].publicCharacterId;else delete b.publicCharacterId;if(stored[i]?.inventoryV2){b.inventoryV2=stored[i].inventoryV2;Items.syncModels(b);}else delete b.inventoryV2;});}
+    else builds.forEach((b:any)=>{delete b.publicCharacterId;delete b.inventoryV2;b.progression={level:1,rebirth:0,xp:0,lifetimeXp:0,cycle:'initial'};});
+    ensurePublicCharacterIds(builds);
     // Revalidate after restoring server-owned progression so clients cannot forge a larger attribute budget.
     for (const build of builds) {
       if (build && !saveSchema.shape.builds.element.safeParse(build).success)
@@ -71,6 +73,7 @@ export async function PUT(request:Request){
       ? await env.DB.prepare('INSERT INTO server_robot_saves (user_id,server_id,payload,revision,updated_at) VALUES (?,?,?,1,?) ON CONFLICT(user_id,server_id) DO NOTHING').bind(userId,serverId,JSON.stringify(builds),updatedAt).run()
       : await env.DB.prepare('UPDATE server_robot_saves SET payload = ?, revision = revision + 1, updated_at = ? WHERE user_id = ? AND server_id = ? AND revision = ?').bind(JSON.stringify(builds),updatedAt,userId,serverId,revision).run();
     if(!result.meta.changes)return json({error:'Your robots changed on another device. Load the latest saved version before editing.'},409);
+    await syncCurrentHallOfFame(env.DB,userId,serverId,builds,updatedAt);
     return json({revision:revision+1,updatedAt,...(pilot === undefined ? {progression:builds.map(b=>b.progression)} : {selectedProgression:builds[pilot].progression})});
   }catch(error){console.error('Save robot build failed',error instanceof Error?error.message:'unknown');return json({error:'Unable to save. Your changes remain on this page; retry saving.'},503);}
 }

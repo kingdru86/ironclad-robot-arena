@@ -1,5 +1,8 @@
 # IRONCLAD Robot Arena
 
+Public Battle Power rankings are available at `/hall-of-fame`. Architecture, API, synchronization, security, and backfill details are documented in [HALL-OF-FAME.md](./HALL-OF-FAME.md).
+The guest homepage explains current robot progression, equipment, PvE, and world formats while clearly labeling future PvP, guild, alliance, rivalry, archive, and competitive systems as planned.
+
 An in-development 2D browser-based robot PvP RPG.
 
 ## Current priority
