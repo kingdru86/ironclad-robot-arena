@@ -78,7 +78,7 @@
 @media(max-width:600px){#garage{padding:20px 14px 28px}#garage .garage-heading{align-items:flex-start;gap:12px}#garage .garage-heading p{font-size:12px}#garage .garage-heading .outline{white-space:nowrap;font-size:10px;padding:10px}#garage .garage{grid-template-columns:minmax(0,1fr)}#garage .garage .stage{grid-area:1/1;min-height:610px}#garage .garage .parts-panel{grid-area:2/1}#garage .garage .stats-panel{grid-area:3/1}.garage-toolbar{padding:8px}.garage-shortcuts{width:100%;justify-content:space-between;gap:0}.garage-shortcuts a{padding:10px 8px;font-size:10px}.character-selector{width:100%;justify-content:space-between;padding:4px}.character-selector .pilot-switch{flex:1;max-width:260px}#garage .stage-top{left:14px;right:14px;font-size:9px}#garage .stage-bottom h2{font-size:27px}#garage .character-progression{gap:15px}#garage .resource-row{padding:9px 0}.garage-customization summary{line-height:1.7;padding:14px}.garage-customization summary small{display:block;margin:3px 0 0 16px}.customization-grid{grid-template-columns:1fr;padding:8px 16px 20px}.customization-grid .parts-list{grid-template-columns:1fr 1fr}#garage .gear-system>header{align-items:flex-start;gap:10px}#garage .gear-system>header .tag{display:none}}
 @media(prefers-reduced-motion:reduce){#garage button,#garage .bar i{transition:none}}
 #garage #characterOverview,#garage #customize,#garage #armory,#garage #arenaModes{scroll-margin-top:62px}
-/* Keep the reference's three-panel composition on phones and tablets. */
+/* Preserve the three-panel overview on tablets; phones use readable stacked panels. */
 @media(max-width:1040px){
   #garage #characterOverview{width:var(--character-width,720px);zoom:var(--character-scale,1);grid-template-columns:minmax(0,1fr) minmax(0,1.7fr) minmax(0,1fr);gap:10px;scroll-margin-top:calc(62px / var(--character-scale,1))}
   #garage #characterOverview .stats-panel{grid-area:1/1}
@@ -100,4 +100,16 @@
   #garage #characterOverview .robot-equip-box strong{font-size:10px}
   #garage #characterOverview .stage-top{left:12px;right:12px;font-size:9px}
   #garage #characterOverview .stage-bottom{left:14px;right:14px}
+}
+@media(max-width:600px){
+  #garage #characterOverview{width:100%;zoom:1;grid-template-columns:minmax(0,1fr);gap:14px;scroll-margin-top:62px}
+  #garage #characterOverview .stage{grid-area:1/1;min-height:570px}
+  #garage #characterOverview .stats-panel{grid-area:2/1}
+  #garage #characterOverview .parts-panel{grid-area:3/1;max-height:none;overflow:visible}
+  #garage #characterOverview>.panel{padding:17px}
+  #garage #characterOverview .section-label{font-size:11px;letter-spacing:1px}
+  #garage #characterOverview .character-stat-group>div,#garage #characterOverview .resource-row{font-size:12px}
+  #garage #characterOverview .character-stat-group b,#garage #characterOverview .resource-row b{font-size:13px}
+  #garage #characterOverview .robot-equip-box{width:82px;min-height:50px}
+  #garage #characterOverview .robot-equip-box strong{font-size:10px}
 }
