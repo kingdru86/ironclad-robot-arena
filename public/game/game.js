@@ -71,7 +71,7 @@ function ensureItemDetailUI(){
  itemDetailDialog.innerHTML='<div class="item-detail-heading"><strong>EQUIPMENT DETAILS</strong><button type="button" data-close-item-details aria-label="Close equipment details">×</button></div><div class="item-detail-content"></div>';
  document.body.append(itemDetailDialog);
  itemDetailDialog.addEventListener('click',event=>{if(event.target===itemDetailDialog||event.target.closest('[data-close-item-details]'))itemDetailDialog.close();});
- itemHoverPreview=document.createElement('div');itemHoverPreview.className='item-hover-preview';itemHoverPreview.hidden=true;itemHoverPreview.setAttribute('aria-hidden','true');
+ itemHoverPreview=document.createElement('div');itemHoverPreview.className='item-hover-preview';itemHoverPreview.setAttribute('popover','manual');itemHoverPreview.hidden=true;itemHoverPreview.setAttribute('aria-hidden','true');
  document.body.append(itemHoverPreview);
  document.addEventListener('pointerover',event=>{
   if(event.pointerType!=='mouse'||itemDetailDialog.open)return;
@@ -79,7 +79,7 @@ function ensureItemDetailUI(){
   if(!target||target===itemHoverTarget)return;
   const item=equipmentItemById(target.dataset.previewItem||target.dataset.item);
   if(!item)return;
-  itemHoverTarget=target;itemHoverPreview.innerHTML=GearUI.card(item,builds[pilot]);itemHoverPreview.hidden=false;
+  itemHoverTarget=target;itemHoverPreview.innerHTML=GearUI.card(item,builds[pilot]);itemHoverPreview.hidden=false;if(itemHoverPreview.showPopover&&!itemHoverPreview.matches(':popover-open'))itemHoverPreview.showPopover();
   const rect=target.getBoundingClientRect(),width=Math.min(360,window.innerWidth-24);
   const left=rect.right+12+width<=window.innerWidth?rect.right+12:Math.max(12,rect.left-width-12);
   itemHoverPreview.style.width=width+'px';itemHoverPreview.style.left=left+'px';
@@ -88,7 +88,7 @@ function ensureItemDetailUI(){
  document.addEventListener('pointerout',event=>{
   if(!itemHoverTarget||!itemHoverTarget.contains(event.target))return;
   if(event.relatedTarget&&itemHoverTarget.contains(event.relatedTarget))return;
-  itemHoverTarget=null;itemHoverPreview.hidden=true;
+  itemHoverTarget=null;if(itemHoverPreview.matches(':popover-open'))itemHoverPreview.hidePopover();itemHoverPreview.hidden=true;
  });
  document.addEventListener('click',event=>{
   const inspect=event.target.closest?.('[data-inspect-item]');
@@ -98,7 +98,7 @@ function ensureItemDetailUI(){
 function showEquipmentDetails(id){
  ensureItemDetailUI();
  const item=equipmentItemById(id);if(!item)return;
- itemHoverTarget=null;itemHoverPreview.hidden=true;
+ itemHoverTarget=null;if(itemHoverPreview.matches(':popover-open'))itemHoverPreview.hidePopover();itemHoverPreview.hidden=true;
  itemDetailDialog.querySelector('.item-detail-content').innerHTML=GearUI.card(item,builds[pilot]);
  if(!itemDetailDialog.open)itemDetailDialog.showModal();
 }
