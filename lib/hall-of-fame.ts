@@ -114,15 +114,85 @@ export async function readHallOfFame(db: any, worldId: string, options: { page: 
   };
 }
 
+
+const publicSlots = ['head','chassis','shoulders','arms','hands','legs','drive','reactor','module','weapon'] as const;
+const publicRarities = ['COMMON','UNCOMMON','RARE','LEGENDARY','MYTHIC'] as const;
+const publicPassiveNames: Record<string,string> = {
+  'assault-calibration':'Assault Calibration',
+  'reactive-armor':'Reactive Armor',
+  'evasion-matrix':'Evasion Matrix',
+};
+const publicSkillNames: Record<string,string> = {
+  'shock-burst':'Shock Burst',
+  'repair-pulse':'Repair Pulse',
+  'phase-drive':'Phase Drive',
+};
+function finite(value:unknown,maximum=1000000):number|null {
+  return typeof value==='number' && Number.isFinite(value) && value>=0 && value<=maximum ? value : null;
+}
+function publicRobotDetails(build:any) {
+  const allowedStats=['strength','intelligence','willpower','dexterity'] as const;
+  const attributes=Object.fromEntries(allowedStats.map(k=>[k,finite(build?.attributes?.[k],500)]));
+  const items=Array.isArray(build?.inventoryV2?.items)?build.inventoryV2.items:[];
+  const equipped=build?.inventoryV2?.equipped ?? {};
+  const equipment=publicSlots.map(slot=>{
+    const item=items.find((candidate:any)=>candidate?.slot===slot&&candidate?.id===equipped[slot]);
+    if(!item)return {slot,item:null};
+    return {slot,item:{
+      name:String(item.name??'Unknown equipment').slice(0,80),
+      rarity:publicRarities[item.rarity]??'UNKNOWN',
+      origin:item.origin==='crafted'?'CRAFTED':'FOUND',
+      rank:finite(item.rank,10),
+      enhancement:finite(item.enhancement,12),
+      endowment:finite(item.endowment,12),
+      transmutations:finite(item.transmutations,5),
+      durability:finite(item.durability,100),
+      battlePower:Items.itemBP(item),
+      affixes:(Array.isArray(item.affixes)?item.affixes:[]).slice(0,6).map((affix:any)=>({
+        type:String(affix.type??'').slice(0,32),
+        value:finite(affix.value,100000),
+        greater:Boolean(affix.ga),
+        tempered:Boolean(affix.tempered),
+        modifier:['flat','percent','multiplier'].includes(affix.modifier)?affix.modifier:null,
+      })),
+      gems:(Array.isArray(item.sockets)?item.sockets:[]).slice(0,2).map((gem:any)=>gem?{
+        type:String(gem.type??'').slice(0,16),rank:finite(gem.rank,10),
+      }:null),
+      set:item.set==='voidreign'?'VOIDREIGN':null,
+      ability:item.ability==='void-dominion'?'VOID DOMINION':null,
+    }};
+  });
+  const passive=build?.combat?.passive,skill=build?.combat?.skill;
+  return {attributes,equipment,
+    combat:{passive:publicPassiveNames[passive]??'Not configured',skill:publicSkillNames[skill]??'Not configured'},
+  };
+}
+
 export async function readPublicRobotProfile(db:any,publicCharacterId:string) {
   if(!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(publicCharacterId))return null;
   const row=await db.prepare(`SELECT h.public_character_id,h.character_name,h.archetype,h.frame,h.level,h.rebirth,h.battle_power,h.calculated_at,
-    h.world_id,h.world_mode,h.round_number,s.name AS world_name,s.is_active
+    h.world_id,h.world_mode,h.round_number,h.user_id,s.name AS world_name,s.is_active
     FROM hall_of_fame_entries h JOIN server_settings s ON s.server_id=h.world_id
     WHERE h.public_character_id=? AND h.category='battle_power' AND h.eligible=1 LIMIT 1`).bind(publicCharacterId).first();
   if(!row||!validWorldMode(row.world_mode))return null;
+  // Resolve internal identifiers only on the server. Publish an explicit, safe
+  // equipment/stats/ability allowlist; never serialize a saved robot directly.
+  let details: ReturnType<typeof publicRobotDetails> | null = null;
+  const saved = await db.prepare('SELECT payload FROM server_robot_saves WHERE user_id=? AND server_id=?').bind(row.user_id,row.world_id).first();
+  if (typeof saved?.payload === 'string') {
+    try {
+      const builds = JSON.parse(saved.payload);
+      if (Array.isArray(builds)) {
+        const match = builds.find((build:any) => build && build.publicCharacterId === publicCharacterId);
+        if (match) details = publicRobotDetails(match);
+      }
+    } catch {
+      // A legacy or unavailable save must never expose malformed data.
+    }
+  }
   return {publicCharacterId:row.public_character_id,name:row.character_name,archetype:row.archetype,frame:row.frame,
     level:Number(row.level),rebirth:Number(row.rebirth),battlePower:Number(row.battle_power),calculatedAt:row.calculated_at,
+    details,
     world:{id:row.world_id,name:row.world_name,type:row.world_mode,round:row.world_mode==='eternal'?null:Number(row.round_number),archived:!Boolean(row.is_active)}};
 }
 
