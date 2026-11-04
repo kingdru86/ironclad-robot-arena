@@ -91,7 +91,9 @@ try {
   itemResult=await action('bankWithdraw',{pilot:1,itemId:lootId});assert.equal(itemResult.status,200);assert.equal(itemResult.data.builds[0].inventoryV2.stash.length,0);assert.ok(itemResult.data.builds[1].inventoryV2.items.some(i=>i.id===lootId));
   itemResult=await action('bankDeposit',{pilot:1,itemId:lootId});assert.equal(itemResult.status,200);
   itemResult=await action('bankWithdraw',{pilot:2,itemId:lootId});assert.equal(itemResult.status,200);assert.ok(itemResult.data.builds[2].inventoryV2.items.some(i=>i.id===lootId));
-  itemResult=await action('discard',{pilot:2,itemId:lootId});assert.equal(itemResult.status,200);assert.equal(itemResult.data.builds[2].inventoryV2.items.length,0);
+  itemResult=await action('discard',{pilot:2,itemId:lootId});assert.equal(itemResult.status,400);
+  itemResult=await action('discard',{pilot:2,itemId:lootId,confirmed:true});assert.equal(itemResult.status,200);assert.equal(itemResult.data.builds[2].inventoryV2.items.length,0);
+  assert.equal(sql.prepare("SELECT count(*) AS n FROM player_activity WHERE user_id=? AND title='Discarded equipment'").get('owner-a').n,1);
   // Server progression cannot be forged through a normal character save.
   latest=await (await GET(request('owner-a'))).json();
   assert.equal(latest.builds[0].progression.xp,66);assert.equal(latest.builds[0].inventoryV2.silver,42);

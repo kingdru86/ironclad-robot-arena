@@ -45,6 +45,7 @@ Protected pilot registration and character creation now share the global account
 ## Phase 3 — Items and Equipment
 Equipment origin pass (November 4): Found/Crafted is now visible on every rarity's equipment card, inventory tile, bank row and slot picker, not just Mythic cards. All five rarity-card variants and the 30-slot inventory render pass their tests.
 Live Garage follow-up (November 4): ChatGPT sign-in restored KINGDRU on Emberforge; the Common test visor and detail dialog were verified on desktop. The hover card could clip long item details, so the preview now scrolls and remains open while the pointer enters it. Pointer-transition and inventory tests pass; phone-width visual QA remains pending.
+Inventory safety follow-up (November 4): selling and permanent discard now require explicit client confirmation and a matching server-side confirmation flag. Unconfirmed forged requests are rejected, and successful discards are recorded in the character activity feed. This preserves the existing equipment/loadout protections and avoids accidental destructive taps on mobile.
 - [ ] Rarity Common/Uncommon/Rare/Legendary/Mythic and slot-specific generation
 - [ ] Maximum 5 natural affixes; optional sixth only via approved Tempering
 - [ ] Maximum 5 Greater Affixes; none on Common; correct tier thresholds and displays

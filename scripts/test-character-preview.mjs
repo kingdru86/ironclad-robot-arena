@@ -3,7 +3,8 @@ import vm from 'node:vm';
 import {readFile} from 'node:fs/promises';
 
 const els=new Map(),created=[],documentListeners={},element=()=>({style:{},dataset:{},classList:{toggle(){},add(){},remove(){}},querySelector(){return{value:''}},querySelectorAll(){return[]}});
-const context={document:{getElementById(id){if(!els.has(id))els.set(id,element());return els.get(id)},querySelectorAll(){return[]},createElement(tag){const children=new Map(),listeners={};const el={...element(),tag,children,listeners,open:false,scrollHeight:1000,setAttribute(){},matches(){return false},contains(target){return target===this},addEventListener(name,handler){listeners[name]=handler},querySelector(selector){if(!children.has(selector))children.set(selector,element());return children.get(selector)},showModal(){this.open=true},close(){this.open=false}};created.push(el);return el},addEventListener(name,handler){documentListeners[name]=handler},body:{append(){}}},localStorage:{getItem(){return null}},window:{innerWidth:1024,innerHeight:768,addEventListener(){}},requestAnimationFrame(){},structuredClone,Math,console,setTimeout,clearTimeout,Date,AbortSignal,assert};
+let confirmResult=true,lastConfirm='';
+const context={document:{getElementById(id){if(!els.has(id))els.set(id,element());return els.get(id)},querySelectorAll(){return[]},createElement(tag){const children=new Map(),listeners={};const el={...element(),tag,children,listeners,open:false,scrollHeight:1000,setAttribute(){},matches(){return false},contains(target){return target===this},addEventListener(name,handler){listeners[name]=handler},querySelector(selector){if(!children.has(selector))children.set(selector,element());return children.get(selector)},showModal(){this.open=true},close(){this.open=false}};created.push(el);return el},addEventListener(name,handler){documentListeners[name]=handler},body:{append(){}}},localStorage:{getItem(){return null}},window:{innerWidth:1024,innerHeight:768,addEventListener(){}},requestAnimationFrame(){},confirm(message){lastConfirm=message;return confirmResult},structuredClone,Math,console,setTimeout,clearTimeout,Date,AbortSignal,assert};
 for(const id of ['arena','preview']){const el=element();el.getContext=()=>({});els.set(id,el);}
 vm.createContext(context);vm.runInContext(await readFile('public/game/combat-balance.js','utf8'),context);
 for(const name of ['items-engine','equipment-ui','npc-ai','enemy-tiers'])vm.runInContext(await readFile('public/game/'+name+'.js','utf8'),context);
@@ -90,6 +91,15 @@ const button={disabled:false,dataset:{detailAction:'equip',detailItem:'slot-0'}}
 await dialog.listeners.click({target:{closest(selector){return selector==='[data-detail-action]'?button:null}}});
 assert.equal(dialog.open,false);
 console.log('PASS: item details show comparison and quick Equip; successful action closes the dialog.');
+vm.runInContext("selectedItemId='slot-0';equipmentAction=async(action,args)=>{assert.equal(action,'discard');assert.equal(args.confirmed,true);return true}",context);
+const discardButton={disabled:false,dataset:{itemAction:'discard'}};
+await els.get('itemActions').onclick({target:{closest(selector){return selector==='[data-item-action]'?discardButton:null}}});
+assert.match(lastConfirm,/Discard Voidreign Frame Plate/);
+confirmResult=false;context.destructiveCall=false;
+vm.runInContext("equipmentAction=async()=>{destructiveCall=true}",context);
+await els.get('itemActions').onclick({target:{closest(selector){return selector==='[data-item-action]'?discardButton:null}}});
+assert.equal(context.destructiveCall,false);
+console.log('PASS: destructive inventory actions require confirmation and send a server confirmation flag.');
 const preview=created.find(el=>el.className==='item-hover-preview');
 const tile={dataset:{item:'slot-0'},closest(){return this},contains(target){return target===this},getBoundingClientRect(){return{left:10,right:100,top:300}}};
 documentListeners.pointerover({pointerType:'mouse',target:tile});assert.equal(preview.hidden,false);
