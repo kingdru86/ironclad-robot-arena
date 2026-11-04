@@ -10,8 +10,8 @@ export type ManagedServer = {
 };
 
 export const defaultServers: ManagedServer[] = [
-  { id: 'vanguard', number: '01', name: 'Emberforge', motto: 'The six-month front line.', description: 'Seasonal world · six months · standard 1× XP and credits. A fresh world begins when the round ends.', status: 'online', isOpen: true, mode: 'seasonal', rateMultiplier: 1, durationMonths: 6, cycleStartedAt: null, cycleEndsAt: null, roundNumber: 1 },
-  { id: 'forge', number: '02', name: 'Blitz', motto: 'Move fast. Build faster.', description: 'Three-month round · 4.5× XP and credits. Each new round starts with a fresh roster.', status: 'online', isOpen: true, mode: 'blitz', rateMultiplier: 4.5, durationMonths: 3, cycleStartedAt: null, cycleEndsAt: null, roundNumber: 1 },
+  { id: 'vanguard', number: '01', name: 'Emberforge', motto: 'The eight-month front line.', description: 'Seasonal world · eight months · standard 1× XP and credits. A fresh world begins when the round ends.', status: 'online', isOpen: true, mode: 'seasonal', rateMultiplier: 1, durationMonths: 8, cycleStartedAt: null, cycleEndsAt: null, roundNumber: 1 },
+  { id: 'forge', number: '02', name: 'Blitz', motto: 'Move fast. Build faster.', description: 'Five-month round · 4.5× XP and credits. Each new round starts with a fresh roster.', status: 'online', isOpen: true, mode: 'blitz', rateMultiplier: 4.5, durationMonths: 5, cycleStartedAt: null, cycleEndsAt: null, roundNumber: 1 },
   { id: 'horizon', number: '03', name: 'Eternal', motto: 'Your legacy never resets.', description: 'Permanent world · standard 1× XP and credits. Characters and progress carry forward indefinitely.', status: 'online', isOpen: true, mode: 'eternal', rateMultiplier: 1, durationMonths: null, cycleStartedAt: null, cycleEndsAt: null, roundNumber: 1 },
 ];
 
@@ -48,9 +48,23 @@ async function ensureServerRegistry(now: number) {
   if (current.some(row => row.is_active && row.mode === null && !defaultServers.some(server => server.id === row.server_id))) setup.push(env.DB.prepare("UPDATE server_settings SET is_active=0,updated_at=?,updated_by='system' WHERE is_active=1 AND mode IS NULL AND server_id NOT IN ('vanguard','forge','horizon')").bind(updatedAt));
   if (setup.length) await env.DB.batch(setup);
 
+  // Existing active rounds retain their original start date when durations change.
+  // Correct stored end dates before evaluating expiry, otherwise a stale old date
+  // could roll a still-valid round into the next one.
+  const timed = (await env.DB.prepare("SELECT server_id,mode,duration_months,cycle_started_at,cycle_ends_at FROM server_settings WHERE is_active=1 AND mode IN ('seasonal','blitz')").all<{ server_id: string; mode: ServerMode; duration_months: number | null; cycle_started_at: number | null; cycle_ends_at: number | null }>()).results ?? [];
+  const corrections = timed.flatMap(row => {
+    const months = row.mode === 'blitz' ? 5 : 8;
+    if (row.cycle_started_at === null) return [];
+    const end = addCalendarMonths(row.cycle_started_at, months);
+    return row.duration_months === months && row.cycle_ends_at === end ? [] : [
+      env.DB!.prepare("UPDATE server_settings SET duration_months=?,cycle_ends_at=?,updated_at=?,updated_by='system' WHERE server_id=? AND is_active=1").bind(months,end,updatedAt,row.server_id),
+    ];
+  });
+  if (corrections.length) await env.DB.batch(corrections);
+
   const expired = (await env.DB.prepare("SELECT server_id,mode,duration_months,cycle_ends_at FROM server_settings WHERE is_active=1 AND mode IN ('seasonal','blitz') AND cycle_ends_at<=?").bind(now).all<{ server_id: string; mode: ServerMode; duration_months: number; cycle_ends_at: number }>()).results ?? [];
   for (const old of expired) {
-    const months = old.mode === 'blitz' ? 3 : 6;
+    const months = old.mode === 'blitz' ? 5 : 8;
     let start = old.cycle_ends_at, end = addCalendarMonths(start, months);
     while (end <= now) { start = end; end = addCalendarMonths(start, months); }
     const id = `${old.mode}-${new Date(start).toISOString().slice(0,10).replaceAll('-', '')}`;
@@ -66,7 +80,7 @@ export async function getServers(): Promise<ManagedServer[]> {
   if (!env.DB) return defaultServers.map(server => ({ ...server }));
   await ensureServerRegistry(Date.now());
   const rows = await env.DB.prepare("SELECT s.server_id,s.number,s.name,s.motto,s.description,s.status,s.is_open,s.is_active,s.mode,s.rate_multiplier,s.duration_months,s.cycle_started_at,s.cycle_ends_at,(SELECT COUNT(*) FROM server_settings h WHERE h.mode=s.mode AND h.cycle_started_at<=s.cycle_started_at) AS round_number FROM server_settings s WHERE s.is_active=1 AND s.mode IN ('seasonal','blitz','eternal') ORDER BY CASE s.mode WHEN 'seasonal' THEN 1 WHEN 'blitz' THEN 2 ELSE 3 END").all<RegistryRow>();
-  return (rows.results ?? []).filter(row => validServerId(row.server_id)).map(row => ({ id: row.server_id, number: row.number, name: row.name, motto: row.motto, description: row.description, status: ['online','maintenance','offline'].includes(row.status) ? row.status as ServerStatus : 'offline', isOpen: Boolean(row.is_open), mode: row.mode as ServerMode, rateMultiplier: row.mode === 'blitz' ? 4.5 : 1, durationMonths: row.mode === 'eternal' ? null : row.mode === 'blitz' ? 3 : 6, cycleStartedAt: row.cycle_started_at, cycleEndsAt: row.cycle_ends_at, roundNumber: Math.max(1, row.round_number) }));
+  return (rows.results ?? []).filter(row => validServerId(row.server_id)).map(row => ({ id: row.server_id, number: row.number, name: row.name, motto: row.motto, description: row.description, status: ['online','maintenance','offline'].includes(row.status) ? row.status as ServerStatus : 'offline', isOpen: Boolean(row.is_open), mode: row.mode as ServerMode, rateMultiplier: row.mode === 'blitz' ? 4.5 : 1, durationMonths: row.mode === 'eternal' ? null : row.mode === 'blitz' ? 5 : 8, cycleStartedAt: row.cycle_started_at, cycleEndsAt: row.cycle_ends_at, roundNumber: Math.max(1, row.round_number) }));
 }
 
 export async function getServer(value: unknown) {
