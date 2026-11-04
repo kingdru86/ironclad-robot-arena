@@ -79,7 +79,7 @@ Progression cap update (November 4): maximum level is now 70 and maximum rebirth
 - [ ] Validate ownership, prices and all atomic economy transactions
 
 ## Phase 8 — Worlds and Competition
-- [x] Exactly three active worlds: Seasonal (six months, 1× XP/credits), Blitz (three months, 4.5× XP/credits), Eternal (no reset) — registry and rollover tests pass; public landing-page and hosted visual checks pending
+- [x] Exactly three active worlds: Seasonal (eight months, 1× XP/credits), Blitz (five months, 4.5× XP/credits), Eternal (no reset) — earlier six/three-month registry and rollover tests passed; updated durations require deployment and re-verification
 - [ ] Seasonal and Blitz rounds with archived individual/guild rankings and resets — world IDs and saved data archive on rollover; rankings remain pending
 - [ ] Persistent Eternal server, characters, economy and guild rankings
 - [ ] Server vs Server and top-25 Global Championship qualification
@@ -99,7 +99,7 @@ Do not guess unresolved balance values; keep approved mechanics unchanged unless
 
 ## Post-Build Expansion Backlog — IRONCLAD Living World & Legacy (design only; DO NOT implement before core game is finished)
 
-Planning update (November 4, 2026). This is a long-term design backlog appended after the existing phases, NOT a statement that these features are implemented. Preserve existing functionality, verify the complete base game first, then implement these in small independently tested stages. Numeric balance examples are proposals unless expressly approved. These decisions supersede older duration references elsewhere in this checklist: **Seasonal lasts 8 months; Blitz lasts 5 months; Eternal never resets**. The existing checked 6-month/3-month registry reflects earlier implementation and MUST be updated and retested later; do not claim the new durations are already deployed.
+Planning update (November 4, 2026). This is a long-term design backlog appended after the existing phases, NOT a statement that these features are implemented. Preserve existing functionality, verify the complete base game first, then implement these in small independently tested stages. Numeric balance examples are proposals unless expressly approved. These decisions supersede older duration references elsewhere in this checklist: **Seasonal lasts 8 months; Blitz lasts 5 months; Eternal never resets**. The source registry, rollover logic and selection copy have now been updated to eight/five months; hosted deployment and verification remain pending.
 
 ### A. Worlds, resets, accounts and community
 - [ ] Update world registry, timers, UI, tests and archival/reset operations to **Seasonal = 8 months**, **Blitz = 5 months (accelerated 4.5× XP/credits baseline)**, **Eternal = permanent**.
