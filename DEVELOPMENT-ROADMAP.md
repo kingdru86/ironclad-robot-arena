@@ -246,7 +246,9 @@ inventory and salvage, keeping undefined recipe quantities and costs explicit.
 
 **COMPLETE (code):** bounded read-only browsing of completed Seasonal and Blitz world rankings by preserved world and round identity.
 
-**PLANNED:** immutable final snapshots and archive seals, public robot profiles, and additional registered categories.
+**COMPLETE (code):** guest public robot profiles linked from ranking names and restricted to approved projection/world fields.
+
+**PLANNED:** immutable final snapshots and archive seals, plus additional registered categories.
 
 # Public competitive vision
 

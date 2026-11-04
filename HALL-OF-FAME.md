@@ -8,6 +8,7 @@ Status: **PARTIAL — functional beta implementation and production migration de
 - `GET /api/hall-of-fame` is a public read-only JSON API. Supported parameters are `world`, `category=battle_power`, `page` (1–20), `pageSize` (25 or 50), and an optional `search` of at most 18 characters.
 - Results are capped at the Top 500 for the selected active world and ordered by Battle Power descending, level descending, rebirth descending, then opaque public character ID ascending.
 - Responses contain only the public robot identity, name, archetype, frame, level, rebirth, Battle Power, rank, and public world metadata. They are CDN-cacheable for a short period and never vary on authentication.
+- Ranked robot names open `/robots/[publicCharacterId]`. The guest profile queries only the ranking projection and world registry; it never reads or renders account identity, inventory contents, or full save payloads.
 
 ## Projection architecture
 
@@ -57,4 +58,5 @@ The protected `/admin/hall-of-fame` operations page runs this protocol automatic
 - **COMPLETE:** stable round separation and preservation-ready projection rows.
 - **COMPLETE:** a read-only completed-round browser for preserved Seasonal and Blitz world IDs and their existing ranking projections.
 - **PLANNED:** an explicit round-finalization snapshot workflow and immutable archive seal. No historical winners are fabricated.
-- **PLANNED:** validated public robot profile pages and additional ranking categories.
+- **COMPLETE:** validated public robot profile pages using approved projection fields only.
+- **PLANNED:** additional ranking categories.

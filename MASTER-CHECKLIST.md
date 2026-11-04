@@ -155,6 +155,7 @@ Planning update (November 4, 2026). This is a long-term design backlog appended 
 - [x] Repeatable administrator backfill endpoint with bounded batches and revision checks.
 - [x] Protected Hall of Fame operations page with projection coverage, per-world status, pause-safe batched reconciliation, and a direct public-ranking link.
 - [x] Public and logged-in Hall of Fame navigation.
+- [x] Safe guest-accessible public robot profiles linked from ranked character names; profiles expose projection fields only.
 - [x] Automated Hall of Fame security/ranking regression coverage.
 - [x] Deploy migration `0021_skinny_speed_demon.sql` — live public API verified on Site version 89.
 - [ ] Run the authenticated production backfill to completion; active players self-index when their saves next load.
