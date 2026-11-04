@@ -175,11 +175,11 @@ Friendly 1v1 rooms on the selected server. The host simulates the existing comba
 
 ## October 26 — Progression and rebirth
 
-The user authorized Diablo IV as a balance template adapted to IRONCLAD, level cap 140, and a Conquer-inspired rebirth system extended to 100 rebirths. See BALANCE.md for sourced numbers versus custom tuning.
+The current progression rule is level cap 70 with a maximum of 3 rebirths. Diablo IV remains a balance reference adapted to IRONCLAD; see BALANCE.md for sourced numbers versus custom tuning.
 
-Implemented persistent XP with server-calculated encounter rewards, weighted enemy-tier loot, level-dependent life/damage, layered armor and six resistance ratings, toughness, and 35% repair kits. Explore now includes the Rebirth Chamber: level 140 resets to level 15 with cumulative +1% life/damage and +5 BP, preserving equipment, credits and bank. The garage shows XP and rebirth count alongside the existing centered robot. Regular build saves cannot edit progression. Reward receipts and inventory/XP changes are committed atomically with revision checks.
+Implemented persistent XP with server-calculated encounter rewards, weighted enemy-tier loot, level-dependent life/damage, layered armor and six resistance ratings, toughness, and 35% repair kits. Explore now includes the Rebirth Chamber: level 70 resets to level 15 with cumulative +1% life/damage and +5 BP, through 3 rebirths, preserving equipment, credits and bank. The garage shows XP and rebirth count alongside the existing centered robot. Regular build saves cannot edit progression. Reward receipts and inventory/XP changes are committed atomically with revision checks.
 
-Tests cover level thresholds/overflow, all 100 rebirths, persistence after database reopen, retained equipment, forged progression, old-cycle claims, duplicate claims, rollback on failure, server-derived reward snapshots, character comparisons, AI and friendly multiplayer. Match outcomes are still client reported; authoritative combat validation remains a later PvP requirement. Workshop odds, new gem effects/material costs, complete affix generation, economy balancing and additional skill systems remain open.
+Tests cover level thresholds/overflow, all 3 rebirths, legacy-cap normalization, persistence after database reopen, retained equipment, forged progression, old-cycle claims, duplicate claims, rollback on failure, server-derived reward snapshots, character comparisons, AI and friendly multiplayer. Match outcomes are still client reported; authoritative combat validation remains a later PvP requirement. Workshop odds, new gem effects/material costs, complete affix generation, economy balancing and additional skill systems remain open.
 
 ## October 26 — Combat stats made obtainable
 

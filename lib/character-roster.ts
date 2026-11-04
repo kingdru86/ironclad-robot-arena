@@ -28,7 +28,7 @@ function inventoryPower(build: Record<string, any>, level: number) {
   if (!inventory || !Array.isArray(inventory.items) || !object(inventory.equipped)) return null;
   const equippedIds = new Set(Object.values(inventory.equipped).filter(id => typeof id === 'string'));
   const equipped = inventory.items.filter(item => object(item) && equippedIds.has(item.id));
-  let total = level + integer(object(build.progression)?.rebirth, 0, 0, 100) * 5;
+  let total = level + integer(object(build.progression)?.rebirth, 0, 0, 3) * 5;
   let setPieces = 0;
   for (const raw of equipped) {
     const item = object(raw)!;
@@ -50,7 +50,7 @@ function inventoryPower(build: Record<string, any>, level: number) {
 }
 
 function legacyPower(build: Record<string, any>, level: number) {
-  let total = level + integer(object(build.progression)?.rebirth, 0, 0, 100) * 5;
+  let total = level + integer(object(build.progression)?.rebirth, 0, 0, 3) * 5;
   const gear = object(build.gear) ?? {};
   const forging = object(build.forging) ?? {};
   for (const slot of slots) {
@@ -71,7 +71,7 @@ export function summarizeCharacters(payload: unknown): CharacterSummary[] {
     const build = object(raw);
     if (!build) return [];
     const progression = object(build.progression);
-    const level = integer(progression?.level, 1, 1, 140);
+    const level = integer(progression?.level, 1, 1, 70);
     const chassis = integer(build.chassis, 0, 0, 2);
     const archetype = typeof build.archetype === 'string' ? archetypes[build.archetype] ?? 'Unassigned' : 'Unassigned';
     const name = typeof build.name === 'string' && build.name.trim() ? build.name.trim().slice(0, 18) : `CHARACTER ${String(index + 1).padStart(2, '0')}`;

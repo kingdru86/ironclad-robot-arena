@@ -29,11 +29,25 @@ function normalizeBackpacks(builds:any[]):boolean {
   return changed;
 }
 
+// Preserve legacy saves while applying the current progression ceiling. No
+// inventory, lifetime XP, attribute allocation, currency, or history is reset.
+function normalizeProgression(builds:any[]):boolean {
+  let changed=false;
+  for(const build of builds){
+    if(!build||typeof build!=='object')continue;
+    const previous=build.progression||{};
+    const next=Items.progression.state(build);
+    if(next.level===Items.progression.rules.levelCap)next.xp=0;
+    if(JSON.stringify(previous)!==JSON.stringify(next)){build.progression=next;changed=true;}
+  }
+  return changed;
+}
+
 async function balanceSave(userId:string,serverId:ServerId,row:ServerSaveRow|null):Promise<ServerSaveRow|null>{
   for(let attempt=0;row&&attempt<3;attempt++){
     const builds=JSON.parse(row.payload);if(!Array.isArray(builds))return row;
-    const rebalanced=Items.rebalanceBuilds(builds),normalized=normalizeBackpacks(builds);
-    if(!rebalanced&&!normalized)return row;
+    const rebalanced=Items.rebalanceBuilds(builds),normalized=normalizeBackpacks(builds),progressionNormalized=normalizeProgression(builds);
+    if(!rebalanced&&!normalized&&!progressionNormalized)return row;
     const updatedAt=new Date().toISOString(),payload=JSON.stringify(builds);
     const result=await env.DB!.prepare('UPDATE server_robot_saves SET payload=?,revision=revision+1,updated_at=? WHERE user_id=? AND server_id=? AND revision=?').bind(payload,updatedAt,userId,serverId,row.revision).run();
     if(result.meta.changes)return{payload,revision:row.revision+1,updated_at:updatedAt};

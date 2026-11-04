@@ -1,6 +1,6 @@
 # IRONCLAD balance baseline — 26 October 2026
 
-The user approved Diablo IV as a template adapted to this robot arena, with a level-140 cap and up to 100 Conquer-inspired rebirths. These are an initial playable balance baseline, not a claim to duplicate either game's complete formulas. Existing rolled item values are preserved.
+The user approved Diablo IV as a template adapted to this robot arena. The current progression ceiling is level 70 with up to 3 Conquer-inspired rebirths. These are an initial playable balance baseline, not a claim to duplicate either game's complete formulas. Existing rolled item values are preserved.
 
 ## Sources and adaptation
 
@@ -12,8 +12,8 @@ The user approved Diablo IV as a template adapted to this robot arena, with a le
 ## XP and rebirth
 
 - New characters start at level 1; existing character levels remain intact.
-- Level cap 140. Cost at levels 1–69 follows the pinned numeric template; levels 70–139 grow 6% per level from the level-69 cost. Level 140 has no next-level cost. Overflow advances multiple levels; excess current-cycle XP at cap is discarded, lifetime earned XP remains recorded.
-- Rebirth requires level 140 and fewer than 100 rebirths. Reset to level 15, current XP 0, new cycle ID. Lifetime XP, allocated attributes, skills, appearance, gear, gem sockets, upgrades, loadouts, credits and shared bank are retained.
+- Level cap 70. Cost at levels 1–69 follows the pinned numeric template. Level 70 has no next-level cost. Overflow advances multiple levels; excess current-cycle XP at cap is discarded, lifetime earned XP remains recorded.
+- Rebirth requires level 70 and fewer than 3 rebirths. Reset to level 15, current XP 0, new cycle ID. Lifetime XP, allocated attributes, skills, appearance, gear, gem sockets, upgrades, loadouts, credits and shared bank are retained.
 - Each rebirth adds 1% life and damage additively within the rebirth layer and 5 permanent BP. At 100: +100% life/damage and +500 BP. Level power resets and must be rebuilt.
 - Level life/damage multiplier: `1 + (level - 1) × 0.004`. Rebirth multiplier: `1 + rebirth × 0.01`. Multiply these with existing gear/attribute/passive calculations, then round once.
 

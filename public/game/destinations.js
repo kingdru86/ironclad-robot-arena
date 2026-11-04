@@ -14,7 +14,7 @@
     appearance: ['APPEARANCE', 'Customize your robot’s paint, identity and base components.'],
     records: ['MATCH HISTORY', 'Review battles, watch replays and claim equipment.'],
     power: ['BATTLE POWER', 'Inspect the contributions to your character’s total power.'],
-    rebirth: ['REBIRTH CHAMBER', 'Reach level 140. Rebuild at level 15. Carry permanent power into your next life.'],
+    rebirth: ['REBIRTH CHAMBER', 'Reach level 70. Rebuild at level 15. Carry permanent power into your next life.'],
   };
   const armory = $('armory');
   const inspector = armory.querySelector('.gear-inspector');
@@ -57,7 +57,7 @@
     link.innerHTML = button.innerHTML;
     button.replaceWith(link);
   }
-  const extra = [['text-arena','⚔','TEXT ARENA','Turn-by-turn battles'],['training','⌘','BUILD LAB','Attributes & skills'],['appearance','◉','APPEARANCE','Paint & identity'],['records','▤','MATCH HISTORY','Replays & rewards'],['power','ϟ','BATTLE POWER','Equipment breakdown'],['rebirth','↻','REBIRTH CHAMBER','Level 140 · up to 100 rebirths']];
+  const extra = [['text-arena','⚔','TEXT ARENA','Turn-by-turn battles'],['training','⌘','BUILD LAB','Attributes & skills'],['appearance','◉','APPEARANCE','Paint & identity'],['records','▤','MATCH HISTORY','Replays & rewards'],['power','ϟ','BATTLE POWER','Equipment breakdown'],['rebirth','↻','REBIRTH CHAMBER','Level 70 · up to 3 rebirths']];
   for (const [id, icon, title, subtitle] of extra) {
     const link = document.createElement('a');
     link.className = 'district-node'; link.href = '/'+routeFor(id); link.dataset.district = id;

@@ -63,8 +63,9 @@ Consumable-accounting update: repair kits and energy cells are deducted through 
 - [ ] Red Core offense, Blue Matrix defense, Green Circuit utility gems, 10 ranks and sockets
 
 ## Phase 5 — Progression and PvE
+Progression cap update (November 4): maximum level is now 70 and maximum rebirth is 3. The engine, server schema, roster summaries, Battle Power, Rebirth Chamber, FAQ and navigation use the same centralized caps. On first load, legacy saves above either cap are revision-safely normalized while retaining equipment, currencies, bank, lifetime XP, attributes and match history. Legacy level-140 reward snapshots remain claimable as max-level records.
 - [ ] Finalize attributes, resistances, statuses, damage calculation and skill interactions
-- [ ] Level 140, XP, rebirth cap 100 and approved rebirth rewards
+- [x] Level 70, XP, rebirth cap 3 and approved rebirth rewards
 - [ ] Finish enemy AI, missions, elites, bosses, drops and anti-duplication checks
 
 ## Phase 6 — PvP
