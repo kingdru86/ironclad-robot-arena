@@ -5,9 +5,35 @@ import { getPlayableServer as getServer, type ServerId } from './servers';
 
 export type ServerSaveRow = { payload: string; revision: number; updated_at: string };
 
+// Older saves could exceed the 30-slot backpack. Move surplus, unequipped gear
+// into the server vault before returning a save; never discard a player's item.
+function normalizeBackpacks(builds:any[]):boolean {
+  const bank=builds.find(build=>build?.inventoryV2)?.inventoryV2;
+  if(!bank)return false;
+  bank.stash??=[];
+  let changed=false;
+  for(const build of builds){
+    const inv=build?.inventoryV2;
+    if(!inv||inv.items.length<=Items.backpackCapacity)continue;
+    const protectedIds=new Set([...Object.values(inv.equipped||{}),...(inv.loadouts||[]).flatMap((loadout:any)=>Object.values(loadout.equipped||{}))]);
+    const protectedItems=inv.items.filter((item:any)=>protectedIds.has(item.id));
+    if(protectedItems.length>Items.backpackCapacity)throw Error('Too many equipped or saved-loadout items for the backpack.');
+    const keepIds=new Set(protectedItems.map((item:any)=>item.id));
+    for(const item of inv.items)if(keepIds.size<Items.backpackCapacity)keepIds.add(item.id);
+    const surplus=inv.items.filter((item:any)=>!keepIds.has(item.id));
+    if(bank.stash.length+surplus.length>60)throw Error('Server vault has insufficient space for legacy backpack items.');
+    inv.items=inv.items.filter((item:any)=>keepIds.has(item.id));
+    bank.stash.push(...surplus);
+    changed=true;
+  }
+  return changed;
+}
+
 async function balanceSave(userId:string,serverId:ServerId,row:ServerSaveRow|null):Promise<ServerSaveRow|null>{
   for(let attempt=0;row&&attempt<3;attempt++){
-    const builds=JSON.parse(row.payload);if(!Array.isArray(builds)||!Items.rebalanceBuilds(builds))return row;
+    const builds=JSON.parse(row.payload);if(!Array.isArray(builds))return row;
+    const rebalanced=Items.rebalanceBuilds(builds),normalized=normalizeBackpacks(builds);
+    if(!rebalanced&&!normalized)return row;
     const updatedAt=new Date().toISOString(),payload=JSON.stringify(builds);
     const result=await env.DB!.prepare('UPDATE server_robot_saves SET payload=?,revision=revision+1,updated_at=? WHERE user_id=? AND server_id=? AND revision=?').bind(payload,updatedAt,userId,serverId,row.revision).run();
     if(result.meta.changes)return{payload,revision:row.revision+1,updated_at:updatedAt};

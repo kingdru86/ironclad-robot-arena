@@ -154,6 +154,16 @@ try {
   const {buildSchema}=await import(pathToFileURL(path.join(temp,'schema.mjs')));
   const invalidRarity=structuredClone(latest.builds[0]);const common=I.makeItem({id:'common-validation',slot:'head',model:0,rarity:0,origin:'found'},()=>.5);invalidRarity.inventoryV2.items.push(common);
   assert.ok(buildSchema.safeParse(invalidRarity).success);common.affixes=[{type:'life',value:1,ga:false,tempered:false}];assert.equal(buildSchema.safeParse(invalidRarity).success,false);
+  latest=await (await GET(request('owner-a'))).json();const preNormalizeRevision=latest.revision;
+  while(latest.builds[0].inventoryV2.items.length<31)latest.builds[0].inventoryV2.items.push(I.makeItem({id:'old-overfill-'+latest.builds[0].inventoryV2.items.length,slot:'head',model:0,rarity:0,origin:'found'},()=>.5));
+  const originalIds=latest.builds[0].inventoryV2.items.map(item=>item.id),originalVaultCount=(latest.builds[0].inventoryV2.stash||[]).length;
+  assert.equal(buildSchema.safeParse(latest.builds[0]).success,false);putFixture();
+  latest=await (await GET(request('owner-a'))).json();assert.equal(latest.revision,preNormalizeRevision+1);
+  assert.equal(latest.builds[0].inventoryV2.items.length,30);assert.equal(latest.builds[0].inventoryV2.stash.length,originalVaultCount+1);
+  assert.deepEqual([...latest.builds[0].inventoryV2.items,...latest.builds[0].inventoryV2.stash].map(item=>item.id).filter(id=>originalIds.includes(id)).sort(),originalIds.sort());
+  assert.ok(Object.values(latest.builds[0].inventoryV2.equipped).every(id=>latest.builds[0].inventoryV2.items.some(item=>item.id===id)));
+  assert.ok(buildSchema.safeParse(latest.builds[0]).success);
+  console.log('PASS: legacy 31-item backpack moves surplus to vault without losing equipped gear or item IDs.');
   latest=await (await GET(request('owner-a'))).json();itemRev=latest.revision;
   while(latest.builds[0].inventoryV2.items.length<30)latest.builds[0].inventoryV2.items.push(I.makeItem({id:'capacity-'+latest.builds[0].inventoryV2.items.length,slot:'weapon',model:0,rarity:0,origin:'found',weaponKind:'sword'},()=>.5));
   latest.builds[0].inventoryV2.stash=[I.makeItem({id:'capacity-vault',slot:'weapon',model:1,rarity:2,origin:'found',weaponKind:'bat'},()=>.5)];putFixture();

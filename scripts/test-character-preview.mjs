@@ -3,10 +3,13 @@ import vm from 'node:vm';
 import {readFile} from 'node:fs/promises';
 
 const els=new Map(),element=()=>({style:{},dataset:{},classList:{toggle(){},add(){},remove(){}},querySelector(){return{value:''}},querySelectorAll(){return[]}});
-const context={document:{getElementById(id){if(!els.has(id))els.set(id,element());return els.get(id)},querySelectorAll(){return[]}},localStorage:{getItem(){return null}},window:{addEventListener(){}},requestAnimationFrame(){},structuredClone,Math,console,setTimeout,clearTimeout,Date,AbortSignal,assert};
+const context={document:{getElementById(id){if(!els.has(id))els.set(id,element());return els.get(id)},querySelectorAll(){return[]},createElement(){return{...element(),setAttribute(){},addEventListener(){}}},addEventListener(){},body:{append(){}}},localStorage:{getItem(){return null}},window:{addEventListener(){}},requestAnimationFrame(){},structuredClone,Math,console,setTimeout,clearTimeout,Date,AbortSignal,assert};
 for(const id of ['arena','preview']){const el=element();el.getContext=()=>({});els.set(id,el);}
 vm.createContext(context);vm.runInContext(await readFile('public/game/combat-balance.js','utf8'),context);
 for(const name of ['items-engine','equipment-ui','npc-ai','enemy-tiers'])vm.runInContext(await readFile('public/game/'+name+'.js','utf8'),context);
+assert.ok(!(await readFile('public/game/expanded-features.js','utf8')).includes('inventoryHover'),'Only one item-detail overlay should be installed');
+assert.ok(!(await readFile('public/game/index.html','utf8')).includes('id="inventoryPages"'),'Backpacks must not expose overflow pages');
+assert.ok(!(await readFile('public/game/expanded-features.css','utf8')).includes('#garage #armory .gear-inspector{display:none!important}'),'Selected-item actions must remain visible');
 const source=(await readFile('public/game/game.js','utf8')).replace("renderGarage();$('garage').inert=true;loadCloud();requestAnimationFrame(frame);",'');
 vm.runInContext(source,context);
 vm.runInContext(`
@@ -64,6 +67,11 @@ vm.runInContext(`
  inventoryTypeValue='armor';renderEquipment();assert.equal(($('choices').innerHTML.match(/class="inventory-empty"/g)||[]).length,30);
  assert.ok($('inventoryResults').textContent.includes('0 matching'));
  assert.ok(matchesInventoryType({slot:'weapon',model:0},'ranged'),'Legacy weapons remain ranged');
+ build.inventoryV2.items=Array.from({length:30},(_,i)=>Items.reference('slot-'+i));build.inventoryV2.equipped={};
+ inventoryTypeValue='all';inventoryRarityValue='all';inventoryFilterValue='all';inventorySortValue='recent';renderEquipment();
+ assert.equal(($('choices').innerHTML.match(/class="inventory-tile /g)||[]).length,30);
+ assert.equal(($('choices').innerHTML.match(/class="inventory-empty"/g)||[]).length,0);
+ console.log('PASS: 30-item backpack renders exactly three rows of ten, with no overflow navigation.');
  console.log('PASS: combined type/rarity/slot filters, legacy ranged fallback, empty results and fixed 30-slot layout.');
  console.log('PASS: previews match actual equip results without mutation, include full-set BP, enforce Crafted Mythic limits, escape names, and show saved balances.');
  console.log('PASS: multiword inventory search preserves input, combined rarity/slot filters work, and name sorting is alphabetical.');
