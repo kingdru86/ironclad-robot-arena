@@ -1,0 +1,8 @@
+.admin-test-item{margin-top:28px;padding:24px;border:1px solid #52606a;background:linear-gradient(145deg,#18222b,#10171f);color:#eef1ef}
+.admin-test-item>span,.admin-test-target{color:#ffad78;font:700 10px ui-monospace,Consolas,monospace;letter-spacing:1px}
+.admin-test-item h2{margin:10px 0;font:900 27px Impact,'Arial Narrow',sans-serif;letter-spacing:1px}
+.admin-test-item p{max-width:700px;color:#b9c6cb;line-height:1.6}
+.admin-test-item p strong{color:#fff}
+.admin-test-target{margin:20px 0;padding:12px;border:1px solid #48555e;background:#0e171e}
+.admin-test-item button:disabled{opacity:.5;cursor:not-allowed}
+.admin-test-item [role=status]{min-height:20px;color:#b9e7a5}
