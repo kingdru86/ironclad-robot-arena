@@ -71,6 +71,7 @@ vm.runInContext(`
  inventoryTypeValue='all';inventoryRarityValue='all';inventoryFilterValue='all';inventorySortValue='recent';renderEquipment();
  assert.equal(($('choices').innerHTML.match(/class="inventory-tile /g)||[]).length,30);
  assert.equal(($('choices').innerHTML.match(/class="inventory-empty"/g)||[]).length,0);
+ assert.ok($('choices').innerHTML.includes('class="tile-origin">FOUND'));
  console.log('PASS: 30-item backpack renders exactly three rows of ten, with no overflow navigation.');
  console.log('PASS: combined type/rarity/slot filters, legacy ranged fallback, empty results and fixed 30-slot layout.');
  console.log('PASS: previews match actual equip results without mutation, include full-set BP, enforce Crafted Mythic limits, escape names, and show saved balances.');

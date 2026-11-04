@@ -49,3 +49,4 @@ body:not([data-view="garage"]) .inventory-categories{display:none}
 .supply-links{display:flex;gap:12px;flex-wrap:wrap}
 .supply-link{display:inline-flex;align-items:center;text-decoration:none}
 @media(max-width:760px){.supply-grid{grid-template-columns:1fr}.inventory-supplies{padding:14px}.supply-card{padding:16px}.inventory-categories{gap:6px}.inventory-categories button{flex:1;padding-inline:8px!important;font-size:10px!important}}
+.tile-origin{display:block;margin-top:2px;color:#e3c18f;font:700 8px/1.2 ui-monospace,monospace;letter-spacing:.04em}

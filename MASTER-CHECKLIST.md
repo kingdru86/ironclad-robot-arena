@@ -43,6 +43,7 @@ Protected pilot registration and character creation now share the global account
 - [ ] Keep 3 seasonal character slots separate from 3 Eternal slots
 
 ## Phase 3 — Items and Equipment
+Equipment origin pass (November 4): Found/Crafted is now visible on every rarity's equipment card, inventory tile, bank row and slot picker, not just Mythic cards. All five rarity-card variants and the 30-slot inventory render pass their tests.
 - [ ] Rarity Common/Uncommon/Rare/Legendary/Mythic and slot-specific generation
 - [ ] Maximum 5 natural affixes; optional sixth only via approved Tempering
 - [ ] Maximum 5 Greater Affixes; none on Common; correct tier thresholds and displays

@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import '../public/game/items-engine.js';
+import '../public/game/equipment-ui.js';
 const I=globalThis.IroncladItems;
+for(let rarity=0;rarity<5;rarity++)for(const origin of ['found','crafted']){
+ const item=I.makeItem({id:`origin-${rarity}-${origin}`,slot:'head',model:0,rarity,origin},()=>.5);
+ const card=globalThis.IroncladEquipmentUI.card(item,{inventoryV2:{items:[item],equipped:{}}});
+ assert.ok(card.includes(`<span>${origin.toUpperCase()}</span>`),`${origin} origin missing from rarity ${rarity} card`);
+}
 for(const slot of Object.keys(I.slots))for(let model=0;model<3;model++)for(let rarity=0;rarity<5;rarity++){
  const make=r=>I.makeItem({id:slot+model+rarity,slot,model,rarity,origin:'found'},()=>r);
  const low=make(0),high=make(.999999);
