@@ -1,5 +1,5 @@
 import { env } from 'cloudflare:workers';
-import { readHallOfFame, rankingCategories } from '../../../lib/hall-of-fame';
+import { readHallOfFame, readHallOfFameArchives, rankingCategories } from '../../../lib/hall-of-fame';
 import { getServers, validServerId } from '../../../lib/servers';
 
 export const dynamic = 'force-dynamic';
@@ -21,17 +21,22 @@ export async function GET(request: Request) {
   if (search.length > 18 || /[\u0000-\u001f]/.test(search)) return json({ error: 'Search must be 18 characters or fewer.' }, 400);
   try {
     const worlds = await getServers();
-    const selected = worldId ? worlds.find(world => world.id === worldId) : worlds.find(world => world.mode === 'seasonal');
+    const archives = await readHallOfFameArchives(env.DB);
+    const activeSelected = worldId ? worlds.find(world => world.id === worldId) : worlds.find(world => world.mode === 'seasonal');
+    const archivedSelected = worldId ? archives.find(world => world.id === worldId) : null;
+    const selected = activeSelected ? { id:activeSelected.id,name:activeSelected.name,type:activeSelected.mode,round:activeSelected.mode==='eternal'?null:activeSelected.roundNumber,archived:false }
+      : archivedSelected ? { ...archivedSelected,archived:true } : null;
     if (!selected) return json({ error: 'World not found.' }, 404);
     const result = await readHallOfFame(env.DB, selected.id, { page, pageSize: pageSize as 25 | 50, search });
     const totalPages = Math.max(1, Math.min(Math.ceil(result.total / pageSize), Math.floor(500 / pageSize)));
     return json({
       category: rankingCategories.battle_power,
-      world: { id: selected.id, name: selected.name, type: selected.mode, round: selected.mode === 'eternal' ? null : selected.roundNumber },
+      world: selected,
       worlds: worlds.map(world => ({ id: world.id, name: world.name, type: world.mode, round: world.mode === 'eternal' ? null : world.roundNumber })),
+      archives,
       updatedAt: result.updatedAt,
       pagination: { page, pageSize, total: result.total, totalPages, maxEntries: 500 },
-      entries: result.entries.map(entry => ({ ...entry, world: { id: selected.id, name: selected.name, type: selected.mode, round: selected.mode === 'eternal' ? null : selected.roundNumber } })),
+      entries: result.entries.map(entry => ({ ...entry, world: selected })),
     });
   } catch (error) {
     console.error('Public Hall of Fame read failed', error instanceof Error ? error.message : 'unknown');

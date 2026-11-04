@@ -77,6 +77,22 @@ export type PublicHallOfFameEntry = {
   level: number; rebirth: number; battlePower: number;
 };
 
+export type HallOfFameArchive = {
+  id:string; name:string; type:'seasonal'|'blitz'; round:number; startedAt:number|null; endedAt:number|null;
+};
+
+export async function readHallOfFameArchives(db:any):Promise<HallOfFameArchive[]> {
+  const rows=await db.prepare(`SELECT s.server_id,s.name,s.mode,s.cycle_started_at,s.cycle_ends_at,
+    (SELECT COUNT(*) FROM server_settings h WHERE h.mode=s.mode AND h.cycle_started_at<=s.cycle_started_at) AS round_number
+    FROM server_settings s
+    WHERE s.is_active=0 AND s.mode IN ('seasonal','blitz')
+    ORDER BY s.cycle_started_at DESC,s.server_id ASC LIMIT 50`).all();
+  return (rows.results??[]).filter((row:any)=>validWorldMode(row.mode)&&row.mode!=='eternal').map((row:any)=>({
+    id:String(row.server_id),name:String(row.name),type:row.mode,round:Math.max(1,Number(row.round_number)||1),
+    startedAt:row.cycle_started_at===null?null:Number(row.cycle_started_at),endedAt:row.cycle_ends_at===null?null:Number(row.cycle_ends_at),
+  }));
+}
+
 export async function readHallOfFame(db: any, worldId: string, options: { page: number; pageSize: 25 | 50; search: string }) {
   const { page, pageSize, search } = options;
   const like = `%${search.replaceAll('\\', '\\\\').replaceAll('%', '\\%').replaceAll('_', '\\_')}%`;

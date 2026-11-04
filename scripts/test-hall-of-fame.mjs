@@ -35,6 +35,7 @@ try{
   insertWorld.run('vanguard','01','Emberforge','Season','Seasonal','online',1,1,iso,iso,'test','seasonal',1,6,now,now+1000000);
   insertWorld.run('forge','02','Blitz','Fast','Blitz','online',1,1,iso,iso,'test','blitz',4.5,3,now,now+1000000);
   insertWorld.run('horizon','03','Eternal','Forever','Eternal','online',1,1,iso,iso,'test','eternal',1,null,null,null);
+  insertWorld.run('seasonal-old','01','Emberforge','Season','Completed Seasonal round','offline',0,0,null,iso,'test','seasonal',1,8,now-2000000,now-1000000);
   const {ensurePublicCharacterIds,syncHallOfFame,readHallOfFame}=await import(pathToFileURL(path.join(temp,'hall.mjs')));
   const {GET}=await import(pathToFileURL(path.join(temp,'route.mjs')));
   const {GET:getProjectionStatus,POST:runBackfill}=await import(pathToFileURL(path.join(temp,'admin-route.mjs')));
@@ -45,6 +46,7 @@ try{
   await syncHallOfFame(D1,'account-a',worlds.seasonal,[alpha,beta],iso);
   await syncHallOfFame(D1,'account-b',worlds.blitz,[makeBuild('BLITZ-ONE','00000000-0000-4000-8000-000000000030',55,1)],iso);
   await syncHallOfFame(D1,'account-b',worlds.eternal,[makeBuild('FOREVER','00000000-0000-4000-8000-000000000040',60,2)],iso);
+  await syncHallOfFame(D1,'archive-account',{id:'seasonal-old',mode:'seasonal',roundNumber:1},[makeBuild('PAST-LEGEND','00000000-0000-4000-8000-000000000041',70,3)],iso);
   let response=await GET(new Request('https://arena.example/api/hall-of-fame'));
   assert.equal(response.status,200,'guest access requires no identity header');
   let body=await response.json();
@@ -54,6 +56,7 @@ try{
   assert.equal((await GET(new Request('https://arena.example/api/hall-of-fame?world=forge'))).status,200);
   body=await (await GET(new Request('https://arena.example/api/hall-of-fame?world=forge'))).json();assert.deepEqual(body.entries.map(entry=>entry.name),['BLITZ-ONE']);
   body=await (await GET(new Request('https://arena.example/api/hall-of-fame?world=horizon'))).json();assert.deepEqual(body.entries.map(entry=>entry.name),['FOREVER']);
+  body=await (await GET(new Request('https://arena.example/api/hall-of-fame?world=seasonal-old'))).json();assert.equal(body.world.archived,true);assert.deepEqual(body.entries.map(entry=>entry.name),['PAST-LEGEND']);assert.equal(body.archives[0].id,'seasonal-old');
   // Deterministic final tie breaker uses the opaque public ID.
   const tieA=makeBuild('TIE-A','00000000-0000-4000-8000-000000000050',20,1),tieB=makeBuild('TIE-B','00000000-0000-4000-8000-000000000049',20,1);
   await syncHallOfFame(D1,'account-c',worlds.seasonal,[tieA,tieB],iso);
@@ -81,7 +84,7 @@ try{
   let adminResponse=await getProjectionStatus(new Request('https://arena.example/api/admin/hall-of-fame/backfill'));assert.equal(adminResponse.status,401);
   globalThis.__ironcladTestUser={userId:'pilot-a'};adminResponse=await getProjectionStatus(new Request('https://arena.example/api/admin/hall-of-fame/backfill'));assert.equal(adminResponse.status,403);
   globalThis.__ironcladTestUser={userId:'admin-a'};adminResponse=await getProjectionStatus(new Request('https://arena.example/api/admin/hall-of-fame/backfill'));assert.equal(adminResponse.status,200);
-  let adminBody=await adminResponse.json();assert.equal(adminBody.projectedCharacters,35);assert.equal(adminBody.worlds.find(world=>world.server_id==='vanguard').entries,32);
+  let adminBody=await adminResponse.json();assert.equal(adminBody.projectedCharacters,36);assert.equal(adminBody.worlds.find(world=>world.server_id==='vanguard').entries,32);
   const backfillBuild=makeBuild('BACKFILL-ME','20000000-0000-4000-8000-000000000001',8,0);
   db.prepare('INSERT INTO server_robot_saves(user_id,server_id,payload,revision,updated_at) VALUES (?,?,?,?,?)').run('backfill-account','vanguard',JSON.stringify([backfillBuild,null,null]),1,iso);
   const backfillRequest=(origin='https://arena.example')=>new Request('https://arena.example/api/admin/hall-of-fame/backfill',{method:'POST',headers:{'Content-Type':'application/json',Origin:origin},body:JSON.stringify({limit:1})});
@@ -92,7 +95,7 @@ try{
     const result=await runBackfill(request);assert.equal(result.status,200);const batch=await result.json();
     found=Boolean(db.prepare("SELECT COUNT(*) AS n FROM hall_of_fame_entries WHERE character_name='BACKFILL-ME'").get().n);cursor=batch.nextCursor;if(batch.done)break;
   }
-  assert.equal(found,true);adminBody=await (await getProjectionStatus(new Request('https://arena.example/api/admin/hall-of-fame/backfill'))).json();assert.equal(adminBody.sourceSaves,1);assert.equal(adminBody.projectedCharacters,36);
+  assert.equal(found,true);adminBody=await (await getProjectionStatus(new Request('https://arena.example/api/admin/hall-of-fame/backfill'))).json();assert.equal(adminBody.sourceSaves,1);assert.equal(adminBody.projectedCharacters,37);
   // Database failures are safe public errors, not leaked SQL messages.
   globalThis.__ironcladTestEnv.DB={prepare(){throw Error('private SQL failure');}};
   response=await GET(new Request('https://arena.example/api/hall-of-fame'));assert.equal(response.status,503);assert.equal((await response.json()).error.includes('private SQL'),false);
