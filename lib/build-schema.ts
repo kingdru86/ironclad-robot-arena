@@ -22,7 +22,7 @@ export const buildSchema = z.object({
   name:z.string().min(1).max(18),chassis:index,head:index,weapon:index,drive:index,color,accent:color,
   attributes,archetype:z.enum(['strength','intelligence','willpower','dexterity']),
   gear:z.object({shoulders:optionalIndex,arms:optionalIndex,hands:optionalIndex,legs:optionalIndex,reactor:optionalIndex,module:optionalIndex}).strict(),
-  progression:z.object({level:z.number().int().min(1).max(70),rebirth:z.number().int().min(0).max(3),xp:z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).optional(),lifetimeXp:z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).optional(),cycle:z.string().min(1).max(80).optional(),attributeBudget:z.number().int().min(0).max(234).optional()}).strict(),
+  progression:z.object({level:z.number().int().min(1).max(140),rebirth:z.number().int().min(0).max(100),xp:z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).optional(),lifetimeXp:z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).optional(),cycle:z.string().min(1).max(80).optional(),attributeBudget:z.number().int().min(0).max(13000).optional()}).strict(),
   forging:z.object({head:items,chassis:items,shoulders:items,arms:items,hands:items,legs:items,drive:items,reactor:items,module:items,weapon:items}).strict(),
 }).refine(b=>Object.values(b.attributes).reduce((sum,n)=>sum+n,0)<=40+(b.progression.attributeBudget??40),'Attribute budget exceeded'); // Only persisted fields are retained. Derived combat stats are recalculated client-side.
 export const saveSchema = z.object({revision:z.number().int().min(0).max(Number.MAX_SAFE_INTEGER-1),pilot:index.optional(),serverId:z.string().min(1).max(80).optional(),builds:z.array(buildSchema).min(1).max(3)}).strict();
