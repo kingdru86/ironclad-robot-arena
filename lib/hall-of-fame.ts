@@ -114,6 +114,18 @@ export async function readHallOfFame(db: any, worldId: string, options: { page: 
   };
 }
 
+export async function readPublicRobotProfile(db:any,publicCharacterId:string) {
+  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(publicCharacterId))return null;
+  const row=await db.prepare(`SELECT h.public_character_id,h.character_name,h.archetype,h.frame,h.level,h.rebirth,h.battle_power,h.calculated_at,
+    h.world_id,h.world_mode,h.round_number,s.name AS world_name,s.is_active
+    FROM hall_of_fame_entries h JOIN server_settings s ON s.server_id=h.world_id
+    WHERE h.public_character_id=? AND h.category='battle_power' AND h.eligible=1 LIMIT 1`).bind(publicCharacterId).first();
+  if(!row||!validWorldMode(row.world_mode))return null;
+  return {publicCharacterId:row.public_character_id,name:row.character_name,archetype:row.archetype,frame:row.frame,
+    level:Number(row.level),rebirth:Number(row.rebirth),battlePower:Number(row.battle_power),calculatedAt:row.calculated_at,
+    world:{id:row.world_id,name:row.world_name,type:row.world_mode,round:row.world_mode==='eternal'?null:Number(row.round_number),archived:!Boolean(row.is_active)}};
+}
+
 export function validWorldMode(value: unknown): value is ServerMode {
   return value === 'seasonal' || value === 'blitz' || value === 'eternal';
 }

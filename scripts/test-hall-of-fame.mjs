@@ -36,7 +36,7 @@ try{
   insertWorld.run('forge','02','Blitz','Fast','Blitz','online',1,1,iso,iso,'test','blitz',4.5,3,now,now+1000000);
   insertWorld.run('horizon','03','Eternal','Forever','Eternal','online',1,1,iso,iso,'test','eternal',1,null,null,null);
   insertWorld.run('seasonal-old','01','Emberforge','Season','Completed Seasonal round','offline',0,0,null,iso,'test','seasonal',1,8,now-2000000,now-1000000);
-  const {ensurePublicCharacterIds,syncHallOfFame,readHallOfFame}=await import(pathToFileURL(path.join(temp,'hall.mjs')));
+  const {ensurePublicCharacterIds,syncHallOfFame,readHallOfFame,readPublicRobotProfile}=await import(pathToFileURL(path.join(temp,'hall.mjs')));
   const {GET}=await import(pathToFileURL(path.join(temp,'route.mjs')));
   const {GET:getProjectionStatus,POST:runBackfill}=await import(pathToFileURL(path.join(temp,'admin-route.mjs')));
   const worlds={seasonal:{id:'vanguard',mode:'seasonal',roundNumber:1},blitz:{id:'forge',mode:'blitz',roundNumber:1},eternal:{id:'horizon',mode:'eternal',roundNumber:1}};
@@ -57,6 +57,7 @@ try{
   body=await (await GET(new Request('https://arena.example/api/hall-of-fame?world=forge'))).json();assert.deepEqual(body.entries.map(entry=>entry.name),['BLITZ-ONE']);
   body=await (await GET(new Request('https://arena.example/api/hall-of-fame?world=horizon'))).json();assert.deepEqual(body.entries.map(entry=>entry.name),['FOREVER']);
   body=await (await GET(new Request('https://arena.example/api/hall-of-fame?world=seasonal-old'))).json();assert.equal(body.world.archived,true);assert.deepEqual(body.entries.map(entry=>entry.name),['PAST-LEGEND']);assert.equal(body.archives[0].id,'seasonal-old');
+  const profile=await readPublicRobotProfile(D1,'00000000-0000-4000-8000-000000000041');assert.equal(profile.name,'PAST-LEGEND');assert.equal(profile.world.archived,true);assert.equal(JSON.stringify(profile).includes('archive-account'),false);assert.equal(await readPublicRobotProfile(D1,'not-a-public-id'),null);
   // Deterministic final tie breaker uses the opaque public ID.
   const tieA=makeBuild('TIE-A','00000000-0000-4000-8000-000000000050',20,1),tieB=makeBuild('TIE-B','00000000-0000-4000-8000-000000000049',20,1);
   await syncHallOfFame(D1,'account-c',worlds.seasonal,[tieA,tieB],iso);
