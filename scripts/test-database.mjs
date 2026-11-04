@@ -227,12 +227,14 @@ try {
   assert.equal((await GET(request('owner-a'))).status,200);
   assert.deepEqual(sql.prepare('SELECT payload,revision FROM server_robot_saves WHERE user_id=? AND server_id=?').get('owner-a','vanguard'),closedSnapshot);
   const savedRoster=JSON.parse(sql.prepare('SELECT payload FROM server_robot_saves WHERE user_id=? AND server_id=?').get('owner-a','vanguard').payload);
+  savedRoster[1].createdAt='2026-01-01T00:00:00.000Z';
+  sql.prepare('UPDATE server_robot_saves SET payload=? WHERE user_id=? AND server_id=?').run(JSON.stringify(savedRoster),'owner-a','vanguard');
   const selectedResponse=await GET(new Request('https://arena.example/api/builds?pilot=1',{headers:{'oai-authenticated-user-id':'owner-a'}}));
   const selected=await selectedResponse.json();assert.equal(selectedResponse.status,200);assert.equal(selected.builds,undefined);assert.deepEqual(selected.build,savedRoster[1]);assert.equal(selected.sharedBank.items,undefined);
-  selected.build.name='SELECTED ONLY';
+  selected.build.name='SELECTED ONLY';selected.build.createdAt='2099-01-01T00:00:00.000Z';
   const selectedSave=await PUT(request('owner-a',{revision:selected.revision,pilot:1,builds:[selected.build]}));assert.equal(selectedSave.status,200);
   const afterSelected=JSON.parse(sql.prepare('SELECT payload FROM server_robot_saves WHERE user_id=? AND server_id=?').get('owner-a','vanguard').payload);
-  assert.deepEqual(afterSelected[0],savedRoster[0]);assert.deepEqual(afterSelected[2],savedRoster[2]);assert.equal(afterSelected[1].name,'SELECTED ONLY');
+  assert.deepEqual(afterSelected[0],savedRoster[0]);assert.deepEqual(afterSelected[2],savedRoster[2]);assert.equal(afterSelected[1].name,'SELECTED ONLY');assert.equal(afterSelected[1].createdAt,'2026-01-01T00:00:00.000Z');
   assert.equal((await GET(new Request('https://arena.example/api/builds?pilot=7',{headers:{'oai-authenticated-user-id':'owner-a'}}))).status,400);
   console.log('PASS: selected-character API omits sibling builds and preserves them during saves.');
   const scopedSnapshot=sql.prepare('SELECT payload,revision FROM server_robot_saves WHERE user_id=? AND server_id=?').get('owner-a','vanguard');

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {readFile,writeFile,mkdtemp,rm} from 'node:fs/promises';
+import {readFile,readdir,writeFile,mkdtemp,rm} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import {pathToFileURL} from 'node:url';
@@ -13,17 +13,18 @@ try{
  const route=(await readFile('app/api/match-history/route.ts','utf8')).replace("import {env} from 'cloudflare:workers';",'const env=globalThis.__ironcladTestEnv;').replace("from 'zod'",`from '${import.meta.resolve('zod')}'`).replace("'../../../lib/servers'","'./servers.mjs'");
  await writeFile(path.join(temp,'route.mjs'),ts.transpileModule(route,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText);
  db=new DatabaseSync(path.join(temp,'history.sqlite'));
- for(const file of ['0000_damp_dorian_gray.sql','0001_lying_iron_fist.sql','0002_polite_pete_wisdom.sql','0003_last_supernaut.sql','0004_huge_sersi.sql','0005_typical_slipstream.sql','0006_yummy_starbolt.sql','0007_broken_sharon_ventura.sql','0008_naive_forge.sql','0009_outstanding_proteus.sql','0010_chunky_giant_girl.sql','0011_sweet_jetstream.sql','0012_wakeful_nehzno.sql','0013_fuzzy_domino.sql'])db.exec(await readFile('drizzle/'+file,'utf8'));
+ for(const file of (await readdir('drizzle')).filter(name=>/^\d{4}_.*\.sql$/.test(name)).sort())db.exec(await readFile('drizzle/'+file,'utf8'));
  globalThis.__ironcladTestEnv={DB:{prepare(query){return{query,values:[],bind(...values){return{query,values,async first(){return db.prepare(query).get(...values)??null;},async all(){return{results:db.prepare(query).all(...values)};},async run(){db.prepare(query).run(...values);return{meta:{changes:1}};}};},async first(){return db.prepare(query).get()??null;},async all(){return{results:db.prepare(query).all()};}};},async batch(statements){db.exec('BEGIN');try{const results=statements.map(statement=>db.prepare(statement.query).run(...statement.values));db.exec('COMMIT');return results;}catch(error){db.exec('ROLLBACK');throw error;}}}};
  const {GET,POST}=await import(pathToFileURL(path.join(temp,'route.mjs')));
  const req=(user,method,body,id,origin)=>new Request('https://arena.example/api/match-history'+(id?'?id='+id:''),{method,headers:{...(user?{'oai-authenticated-user-id':user}:{}),...(body?{'Content-Type':'application/json'}:{}),...(origin?{Origin:origin}:{})},...(body?{body:JSON.stringify(body)}:{})});
  const gear={shoulders:0,arms:0,hands:0,legs:0,reactor:0,module:0};
  const robot=name=>({name,chassis:0,head:0,weapon:0,drive:0,color:'#d8c7a0',accent:'#ff6b2d',gear,maxHp:100,bp:58});
  const report=()=>({shots:1,hits:1,damage:10,crit:0,lightning:10,physical:0,healing:0,ability:0,hazard:0,coreDamage:0,shieldBlocked:0,energyRestored:0,voidMarks:0});
- const payload={summary:{mode:'control',arena:'crossfire',robots:[robot('ATLAS'),robot('GHOST')],report:[report(),report()],score:[100,50],winner:0,duration:42},replay:[[0,180,0,0,130,330,0,100,970,330,0,100],[42,0,100,50,550,330,0,80,970,330,0,10]]};
+ const payload={summary:{pilot:0,mode:'control',arena:'crossfire',robots:[robot('ATLAS'),robot('GHOST')],report:[report(),report()],score:[100,50],winner:0,duration:42},replay:[[0,180,0,0,130,330,0,100,970,330,0,100],[42,0,100,50,550,330,0,80,970,330,0,10]]};
  assert.equal((await GET(req(null,'GET'))).status,401);
  assert.equal((await POST(req('pilot','POST',payload,null,'https://evil.example'))).status,403);
  assert.equal((await POST(req('pilot','POST',{...payload,summary:{...payload.summary,winner:3}}))).status,400);
+ assert.equal((await POST(req('pilot','POST',{...payload,summary:{...payload.summary,pilot:undefined}}))).status,400);
  assert.equal((await POST(req('pilot','POST',{...payload,summary:{...payload.summary,mode:'duel'}}))).status,400);
  assert.equal((await POST(req('pilot','POST',{...payload,summary:{...payload.summary,mode:'friend'}}))).status,400);
  assert.equal((await POST(req('pilot','POST',payload))).status,409);
@@ -42,6 +43,7 @@ try{
  assert.equal((await POST(req('pilot','POST',{...payload,serverId:'vanguard'}))).status,409);
  assert.equal((await GET(new Request('https://arena.example/api/match-history?serverId=vanguard',{headers:{'oai-authenticated-user-id':'pilot'}}))).status,409);
  assert.equal(db.prepare('SELECT count(*) AS count FROM match_history WHERE server_id=?').get('forge').count,0);
+ db.prepare('INSERT INTO server_robot_saves (user_id,server_id,payload,revision,updated_at) VALUES (?,?,?,1,?)').run('pilot','forge',JSON.stringify([{name:'ATLAS',progression:{level:1,rebirth:0,cycle:'initial'}}]),new Date().toISOString());
  const hunt={...payload,summary:{...payload.summary,mode:'hunt',enemyTier:'world',arena:'reactor',score:[1,0]}};
  assert.equal((await POST(req('pilot','POST',hunt))).status,200);
  const huntList=await (await GET(req('pilot','GET'))).json();assert.equal(huntList.matches.length,1);assert.equal(huntList.matches[0].summary.enemyTier,'world');assert.equal(huntList.matches[0].serverId,'forge');assert.equal((await GET(req('pilot','GET',null,id))).status,404);

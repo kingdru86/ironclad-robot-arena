@@ -22,7 +22,9 @@ try{
   assert.equal((await run(request('/session/begin'))).headers.get('location'),'/signout-with-chatgpt?return_to=%2Fsession%2Fbegin');
   assert.equal((await run(request('/session/complete'))).headers.get('location'),'/session/begin');
   assert.equal((await run(request('/'))).status,200);
+  await sessionGate(request('/'),db,forwarded=>{assert.equal(forwarded.headers.get('oai-authenticated-user-id'),null);return new Response('public');},1000);
   const cookie=await issue();
+  await sessionGate(request('/',{cookie}),db,forwarded=>{assert.equal(forwarded.headers.get('oai-authenticated-user-id'),'pilot-a');return new Response('public');},1000);
   assert.equal((await run(request('/api/items',{cookie,method:'POST'}))).status,200);
   assert.equal((await run(request('/api/builds',{cookie,user:'pilot-b'}))).status,401);
   assert.equal((await run(request('/session/complete',{cookie}))).headers.get('location'),'/session/begin');
@@ -32,6 +34,7 @@ try{
   assert.equal((await run(request('/api/session',{cookie,method:'POST',origin:'https://evil.test'}),before+100)).status,403);
   assert.equal((await run(request('/api/session',{cookie,method:'POST'}),before+IDLE_MS)).status,401);
   assert.equal((await run(request('/api/items',{cookie,method:'POST'}),before+IDLE_MS)).status,401);
+  await sessionGate(request('/',{cookie}),db,forwarded=>{assert.equal(forwarded.headers.get('oai-authenticated-user-id'),null);return new Response('public');},before+IDLE_MS);
   const renewed=await issue(2000000);
   const response=await run(request('/api/session',{cookie:renewed,method:'POST'}),2001000);
   assert.equal((await response.json()).expiresAt,2001000+IDLE_MS);
