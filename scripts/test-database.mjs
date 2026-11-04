@@ -155,12 +155,12 @@ try {
   const invalidRarity=structuredClone(latest.builds[0]);const common=I.makeItem({id:'common-validation',slot:'head',model:0,rarity:0,origin:'found'},()=>.5);invalidRarity.inventoryV2.items.push(common);
   assert.ok(buildSchema.safeParse(invalidRarity).success);common.affixes=[{type:'life',value:1,ga:false,tempered:false}];assert.equal(buildSchema.safeParse(invalidRarity).success,false);
   latest=await (await GET(request('owner-a'))).json();itemRev=latest.revision;
-  while(latest.builds[0].inventoryV2.items.length<33)latest.builds[0].inventoryV2.items.push(I.makeItem({id:'capacity-'+latest.builds[0].inventoryV2.items.length,slot:'weapon',model:0,rarity:0,origin:'found',weaponKind:'sword'},()=>.5));
+  while(latest.builds[0].inventoryV2.items.length<30)latest.builds[0].inventoryV2.items.push(I.makeItem({id:'capacity-'+latest.builds[0].inventoryV2.items.length,slot:'weapon',model:0,rarity:0,origin:'found',weaponKind:'sword'},()=>.5));
   latest.builds[0].inventoryV2.stash=[I.makeItem({id:'capacity-vault',slot:'weapon',model:1,rarity:2,origin:'found',weaponKind:'bat'},()=>.5)];putFixture();
   assert.equal((await action('bankWithdraw',{itemId:'capacity-vault'})).status,400);
   const fullMatch=addMatch({mode:'npc',winner:0,pilot:0,progressionSnapshot:latest.builds[0].progression});assert.equal((await action('claim',{matchId:fullMatch})).status,400);
   assert.equal(sql.prepare('SELECT loot_claimed_at FROM match_history WHERE id=?').get(fullMatch).loot_claimed_at,null);
-  const fullReload=await (await GET(request('owner-a'))).json();assert.equal(fullReload.revision,itemRev);assert.equal(fullReload.builds[0].inventoryV2.items.length,33);assert.equal(fullReload.builds[0].inventoryV2.stash[0].weaponKind,'bat');
+  const fullReload=await (await GET(request('owner-a'))).json();assert.equal(fullReload.revision,itemRev);assert.equal(fullReload.builds[0].inventoryV2.items.length,30);assert.equal(fullReload.builds[0].inventoryV2.stash[0].weaponKind,'bat');
   assert.ok(buildSchema.safeParse(fullReload.builds[0]).success);
   // Salvage removes the item and credits the shared vault in one revision-checked save.
   latest=await (await GET(request('owner-a'))).json();itemRev=latest.revision;
@@ -316,7 +316,7 @@ try {
   console.log('PASS: previously selected closed, maintenance, offline and invalid-state servers reject reads and equipment writes without changing saved data; reopening restores access.');
   console.log('PASS: atomic crafting, insufficient funds, capacity, recipe validation, forged-cost/rarity rejection, duplicate revisions and persisted random rolls.');
   console.log('PASS: salvage confirmation, equipment/loadout/gem protections, shared material persistence, replay conflicts and forged-balance rejection.');
-  console.log('PASS: 33-slot server capacity, full inventory claims do not consume rewards, melee metadata persists.');
+  console.log('PASS: 30-slot server capacity, full inventory claims do not consume rewards, melee metadata persists.');
   console.log('PASS: rarity migration persists originals, survives reopen, never rerolls on reload, and server schema rejects extra Common affixes.');
   console.log('PASS: empty fresh inventory, legacy preservation and pruning, match loot claims, rolled affixes, equip/unequip, shared bank deposit/withdraw, database persistence, and card ordering.');
   console.log('PASS: account and server isolation, save/load after database reopen, revision conflicts, unauthenticated writes, origin checks, gem validation, attribute budget.');

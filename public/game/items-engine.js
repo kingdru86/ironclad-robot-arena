@@ -57,7 +57,7 @@
   if(!Object.hasOwn(slots,slot)||!Number.isInteger(model)||model<0||model>2)reason='Select a valid equipment slot and model.';
   else if(slot==='weapon'&&(!Object.hasOwn(weaponKinds,weaponKind)||(['pulse','rail','scatter'].includes(weaponKind)&&['pulse','rail','scatter'][model]!==weaponKind)))reason='Select a matching weapon type and model.';
   else if(!build.inventoryV2||!bank)reason='Load your inventory and shared vault first.';
-  else if(build.inventoryV2.items.length>=33)reason='Backpack is full. Free a slot before crafting.';
+  else if(build.inventoryV2.items.length>=30)reason='Backpack is full. Free a slot before crafting.';
   else if(scrap<recipe.scrap)reason='Not enough Scrap.';
   return{allowed:!reason,reason,recipe,cost:recipe.scrap,balance:scrap,remaining:scrap-recipe.scrap};
  }
@@ -235,5 +235,5 @@
  }
  function rollRarity(tier,random=Math.random){const weights=rewardTiers[tier]?.rarity;if(!weights)throw Error('Unknown reward tier.');let roll=random()*100;for(let i=0;i<weights.length;i++){roll-=weights[i];if(roll<0)return i;}return 4;}
  const progression={rules:progressionRules,xpRequired,state:progressionState,addExperience,rebirth,matchRewards,rollRarity,rewardTiers};
- root.IroncladItems={recipes,craftQuote,craftEquipment,salvageQuote,salvage,materialCap,slots,rarities,weaponKinds,weaponProfile,rarityBaseline,baselineVersion,affixRange,baselineAffix,rebalanceItem,rebalanceBuilds,affixes,combatAffixes,gems,modifierTypes,rules,balance,progression,setSlots,gaCount,gemBP,bpParts,itemBP,equipped,setCount,power,factor,baseValue,affixValue,bonuses,itemForSlot,weaponDamage,voidAbility,makeItem,reference,migrate,pruneStatic,syncModels,equipItem,removeItem,wear,rollAffix,workshopReady,modify};
+ root.IroncladItems={backpackCapacity:30,recipes,craftQuote,craftEquipment,salvageQuote,salvage,materialCap,slots,rarities,weaponKinds,weaponProfile,rarityBaseline,baselineVersion,affixRange,baselineAffix,rebalanceItem,rebalanceBuilds,affixes,combatAffixes,gems,modifierTypes,rules,balance,progression,setSlots,gaCount,gemBP,bpParts,itemBP,equipped,setCount,power,factor,baseValue,affixValue,bonuses,itemForSlot,weaponDamage,voidAbility,makeItem,reference,migrate,pruneStatic,syncModels,equipItem,removeItem,wear,rollAffix,workshopReady,modify};
 })(typeof window!=='undefined'?window:globalThis);

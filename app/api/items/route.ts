@@ -57,7 +57,7 @@ export async function POST(request:Request){
     }else{
      const item=bank.stash.find((entry:any)=>entry.id===body.itemId);if(!item)return json({error:'Item not in the bank.'},404);
      itemName=item.name;
-     if(inv.items.length>=33)return json({error:'Backpack is full (33 items).'},400);
+    if(inv.items.length>=I.backpackCapacity)return json({error:`Backpack is full (${I.backpackCapacity} items).`},400);
      if(inv.items.some((entry:any)=>entry.id===item.id))return json({error:'An item with this ID is already in the backpack.'},409);
      bank.stash=bank.stash.filter((entry:any)=>entry.id!==item.id);inv.items.push(item);outcome='withdrawn';
     }
@@ -95,7 +95,7 @@ export async function POST(request:Request){
      rewards=applyServerRate(I.progression.matchRewards(summary),server.rateMultiplier);rewards.levelsGained=I.progression.addExperience(b,rewards.xp);inv.silver=(inv.silver||0)+rewards.credits;
      b.combat={passive:b.combat?.passive||'assault-calibration',skill:b.combat?.skill||'shock-burst',consumables:{repairKits:Math.min(99,(b.combat?.consumables?.repairKits??3)+1),energyCells:Math.min(99,(b.combat?.consumables?.energyCells??3)+1)}};
     }
-    if(inv.items.length>=33)return json({error:'Inventory is full (33 items). Sell unused gear first.'},400);
+    if(inv.items.length>=I.backpackCapacity)return json({error:`Inventory is full (${I.backpackCapacity} items). Bank or discard unused gear first.`},400);
     const slot=Object.keys(I.slots)[Math.floor(random()*10)],rarity=I.progression.rollRarity(rewards?.tier||'regular',random),model=Math.floor(random()*3);
     const item=I.makeItem({id:crypto.randomUUID(),slot,model,rarity,origin:'found'},random);inv.items.push(item);body.itemId=item.id;itemName=item.name;claimedMatchId=body.matchId;outcome='loot-claimed';
    }else if(body.action==='found'||body.action==='craft'){

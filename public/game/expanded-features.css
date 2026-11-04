@@ -1,5 +1,5 @@
-/* Fixed 33-slot backpack; wide grid scrolls on small screens rather than changing row count. */
-#armory .inventory-list{display:grid!important;grid-template-columns:repeat(11,minmax(76px,1fr))!important;grid-template-rows:repeat(3,126px);gap:7px!important;max-height:none!important;overflow-x:auto;padding:4px}
+/* Fixed 30-slot backpack; phones can scroll the ten-column grid horizontally. */
+#armory .inventory-list{display:grid!important;grid-template-columns:repeat(10,minmax(76px,1fr))!important;grid-template-rows:repeat(3,126px);gap:7px!important;max-height:none!important;overflow-x:auto;padding:4px}
 #armory .inventory-tile{min-height:0!important;height:126px;padding:5px!important;border-radius:9px}
 #armory .tile-art{height:54px!important}
 #armory .tile-name{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

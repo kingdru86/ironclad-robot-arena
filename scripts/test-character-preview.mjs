@@ -59,12 +59,12 @@ vm.runInContext(`
  build.inventoryV2.items.push(sword,gun);
  inventoryTypeValue='melee';inventoryRarityValue='2';inventoryFilterValue='weapon';renderEquipment();
  assert.ok($('choices').innerHTML.includes('type-sword'));assert.ok(!$('choices').innerHTML.includes('type-gun'));
- assert.equal(($('choices').innerHTML.match(/class="inventory-empty"/g)||[]).length,32);
+ assert.equal(($('choices').innerHTML.match(/class="inventory-empty"/g)||[]).length,29);
  inventoryTypeValue='ranged';renderEquipment();assert.ok($('choices').innerHTML.includes('type-gun'));assert.ok(!$('choices').innerHTML.includes('type-sword'));
- inventoryTypeValue='armor';renderEquipment();assert.equal(($('choices').innerHTML.match(/class="inventory-empty"/g)||[]).length,33);
+ inventoryTypeValue='armor';renderEquipment();assert.equal(($('choices').innerHTML.match(/class="inventory-empty"/g)||[]).length,30);
  assert.ok($('inventoryResults').textContent.includes('0 matching'));
  assert.ok(matchesInventoryType({slot:'weapon',model:0},'ranged'),'Legacy weapons remain ranged');
- console.log('PASS: combined type/rarity/slot filters, legacy ranged fallback, empty results and fixed 33-slot layout.');
+ console.log('PASS: combined type/rarity/slot filters, legacy ranged fallback, empty results and fixed 30-slot layout.');
  console.log('PASS: previews match actual equip results without mutation, include full-set BP, enforce Crafted Mythic limits, escape names, and show saved balances.');
  console.log('PASS: multiword inventory search preserves input, combined rarity/slot filters work, and name sorting is alphabetical.');
  }

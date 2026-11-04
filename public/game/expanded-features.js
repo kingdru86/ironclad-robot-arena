@@ -7,8 +7,19 @@
  const overlay=document.createElement('aside');overlay.id='inventoryHover';overlay.className='inventory-hover';overlay.hidden=true;overlay.setAttribute('aria-label','Item details');document.body.append(overlay);
  let pinned=false,closeTimer,sourceItemId=null,returningFocus=false,suppressHover=false;
  function hide(restore=false){clearTimeout(closeTimer);overlay.hidden=true;pinned=false;if(restore)suppressHover=true;if(restore&&sourceItemId){const tile=Array.from($('choices').querySelectorAll('[data-item]')).find(el=>el.dataset.item===sourceItemId);returningFocus=true;tile?.focus();returningFocus=false;}}
- function show(tile,pin=false){const item=builds[pilot].inventoryV2?.items.find(i=>i.id===tile.dataset.item);if(!item)return;clearTimeout(closeTimer);pinned=pin;sourceItemId=item.id;overlay.setAttribute('role',pin?'dialog':'region');overlay.innerHTML='<button class="outline hover-close" aria-label="Close item details">CLOSE ×</button>'+GearUI.card(item,builds[pilot])+'<button class="primary" data-overlay-equip="'+GearUI.escape(item.id)+'">'+(builds[pilot].inventoryV2.equipped[item.slot]===item.id?'UNEQUIP ITEM':'EQUIP ITEM')+'</button><div class="overlay-comparison">'+renderEquipmentComparison(builds[pilot],item,Items.itemForSlot(builds[pilot],item.slot))+'</div><p id="hoverMessage" role="status"></p>';overlay.hidden=false;const rect=tile.getBoundingClientRect(),width=Math.min(460,innerWidth-24);overlay.style.width=width+'px';overlay.style.left=Math.max(12,Math.min(innerWidth-width-12,rect.right+12))+'px';overlay.style.top='64px';if(pin)overlay.querySelector('.hover-close').focus();}
- $('choices').addEventListener('pointerover',e=>{if(e.pointerType==='touch'||suppressHover)return;const tile=e.target.closest('[data-item]');if(tile&&!pinned)show(tile);});
+ function show(tile,pin=false){
+  const item=builds[pilot].inventoryV2?.items.find(i=>i.id===tile.dataset.item);if(!item)return;
+  clearTimeout(closeTimer);pinned=pin;sourceItemId=item.id;
+  overlay.setAttribute('role',pin?'dialog':'region');
+  overlay.innerHTML='<button class="outline hover-close" aria-label="Close item details">CLOSE ×</button>'+GearUI.card(item,builds[pilot])+'<button class="primary" data-overlay-equip="'+GearUI.escape(item.id)+'">'+(builds[pilot].inventoryV2.equipped[item.slot]===item.id?'UNEQUIP ITEM':'EQUIP ITEM')+'</button><div class="overlay-comparison">'+renderEquipmentComparison(builds[pilot],item,Items.itemForSlot(builds[pilot],item.slot))+'</div><p id="hoverMessage" role="status"></p>';
+  overlay.hidden=false;
+  const rect=tile.getBoundingClientRect(),width=Math.min(460,innerWidth-24);
+  const left=rect.right+width+12<=innerWidth-12?rect.right+12:rect.left-width-12>=12?rect.left-width-12:12;
+  const top=Math.max(12,Math.min(rect.top,innerHeight-360));
+  overlay.style.width=width+'px';overlay.style.left=left+'px';overlay.style.top=top+'px';overlay.style.maxHeight=Math.max(220,innerHeight-top-12)+'px';
+  if(pin)overlay.querySelector('.hover-close').focus();
+ }
+ $('choices').addEventListener('pointerover',e=>{if(e.pointerType==='touch'||suppressHover)return;const tile=e.target.closest('[data-item]');if(tile&&!tile.contains(e.relatedTarget)&&!pinned)show(tile);});
  $('choices').addEventListener('focusin',e=>{const tile=e.target.closest('[data-item]');if(tile&&!returningFocus&&!pinned)show(tile);});
  $('choices').addEventListener('pointerout',e=>{if(!pinned&&!$('choices').contains(e.relatedTarget)&&!overlay.contains(e.relatedTarget))closeTimer=setTimeout(hide,180);});
  $('choices').addEventListener('pointermove',()=>{suppressHover=false;});
@@ -23,10 +34,10 @@
  const oldSetPage=setPage;setPage=function(next){hide();oldSetPage(next);};
  const faqLink=document.createElement('button');faqLink.textContent='FAQ';faqLink.dataset.district='faq';faqLink.dataset.page='faq';document.querySelector('[data-page="help"]').after(faqLink);
  const questions=[
- ['How do I craft equipment?','Explore → Blacksmith → Crafting. Choose a recipe, slot and model or weapon type, then review the Scrap cost before confirming. The new item occupies one of your 33 backpack slots. Shared Scrap is deducted once and the randomized item is saved to your selected character. Common costs 5, Uncommon 10 and Rare 20 Scrap. Legendary, Mythic and gem recipes are not available yet.'],
+ ['How do I craft equipment?','Explore → Blacksmith → Crafting. Choose a recipe, slot and model or weapon type, then review the Scrap cost before confirming. The new item occupies one of your 30 backpack slots. Shared Scrap is deducted once and the randomized item is saved to your selected character. Common costs 5, Uncommon 10 and Rare 20 Scrap. Legendary, Mythic and gem recipes are not available yet.'],
  ['How do I salvage equipment?','Explore → Blacksmith. Select an item, choose Review Salvage, then confirm. Common through Mythic return 1–5 Scrap. Salvage permanently consumes the item and upgrades. Unequip it, remove it from loadouts, and remove gems first. Scrap is shared by all three characters on this server and shown at the Bank and on your character sheet. Common, Uncommon and Rare equipment recipes cost 5, 10 and 20 Scrap at the Blacksmith. Higher-tier recipes remain pending.'],
  ['How do I equip items?','Open Garage, select an inventory item, inspect the comparison and press Equip Item. Hover or focus a slot for full details. On mobile, tap an item and use Close to dismiss details.'],
- ['Why is my backpack full?','The backpack holds 33 items in three rows of eleven. Equipped items also occupy backpack slots. Bank or discard unused equipment before claiming loot. Older inventories above 33 remain accessible through overflow pages; no items are deleted.'],
+ ['Why is my backpack full?','The backpack holds 30 items in three rows of ten. Equipped items also occupy backpack slots. Bank or discard unused equipment before claiming loot. Older inventories above 30 remain accessible through overflow pages; no items are deleted.'],
  ['What do rarities mean?','Common: base stats and 0 natural affixes. Uncommon: 1. Rare: 2. Legendary: 3. Mythic: 5. Matching affix ranges and component base stats increase with rarity at equal upgrades. Rarity BP is 1, 2, 3, 4 and 5 respectively.'],
  ['What weapons can I find?','Ranged: Pulse cannon, Rail driver and Scattergun. Close quarters: Arc sword, Impact bat and Siege hammer. Weapons drop from claimed enemy victories. Melee attacks require you to close the distance; armor, dodge, block, critical hits and recovery still apply.'],
  ['What are purple stars and sockets?','Each filled purple star represents one actual Greater Affix, worth 2 BP. Equipment supports at most five Greater Affixes and two sockets. Gems have ten ranks; Rank 10 gives 15 BP. Intermediate gem effects and some workshop odds are still pending.'],
