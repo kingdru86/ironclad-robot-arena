@@ -102,6 +102,7 @@ function showEquipmentDetails(id){
  itemDetailDialog.querySelector('.item-detail-content').innerHTML=GearUI.card(item,builds[pilot]);
  if(!itemDetailDialog.open)itemDetailDialog.showModal();
 }
+ensureItemDetailUI();
 function renderEquipment(){
  const b=builds[pilot],inv=b.inventoryV2;
  if(!inv){$('liveItemCard').innerHTML='<div class="no-item">Sign in to load your inventory.</div>';$('choices').innerHTML='';return;}
