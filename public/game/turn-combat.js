@@ -1,0 +1,135 @@
+'use strict';
+(function(root){
+ const I=root.IroncladItems;
+ const traits=I.hiddenWeaponTraits;
+ const enemyTiers={
+  regular:{hp:1,damage:1},elite:{hp:1.35,damage:1.12},enhanced:{hp:1.6,damage:1.2},
+  boss:{hp:2.2,damage:1.28},uber:{hp:3.2,damage:1.4},world:{hp:4.5,damage:1.5}
+ };
+ const bound=(value,min,max)=>Math.max(min,Math.min(max,value));
+ const rnd=(random)=>bound(random(),0,0.999999999);
+ function fighter(build,enemyTier=null){
+  const s=I.combatStats(build);
+  if(!s)throw Error('Equipment must be initialized before combat.');
+  const tier=enemyTiers[enemyTier]||enemyTiers.regular;
+  const hp=Math.max(1,Math.round(s.hp*(enemyTier?tier.hp:1)));
+  const energy=Math.max(1,s.maxEnergy||100);
+  const equipped=I.itemForSlot(build,'weapon');
+  const hidden=equipped?.slot==='weapon'&&equipped.origin==='found'&&traits[equipped.hiddenTrait]?equipped.hiddenTrait:null;
+  return {name:build.name,level:build.progression?.level||1,bp:I.power(build).total,
+   hp,maxHp:hp,energy,maxEnergy:energy,damage:Math.max(1,Math.round(s.damage*(enemyTier?tier.damage:1))),
+   critical:bound(s.crit||0,0,.75),critDamage:s.critDamage||1.5,dodge:bound(s.dodge||0,0,.5),
+   block:bound(s.blockChance||0,0,.5),armor:bound(s.armorReduction||0,0,.85),
+   resistances:s.resistances||{},damageReduction:s.damageReductions||{},
+   weapon:equipped?.name||'Standard Weapon',hiddenTrait:hidden,
+   shield:0,statuses:[],guard:0,phase:0,ability:'shock-burst',supplies:{repair:3,energy:3}};
+ }
+ function create(build,options={},random=Math.random){
+  if(!['regular','elite','enhanced','boss','uber','world'].includes(options.tier||'regular'))throw Error('Unknown enemy tier.');
+  const tier=options.tier||'regular',difficulty=['rookie','veteran','elite'].includes(options.difficulty)?options.difficulty:'veteran';
+  const enemyBuild=structuredClone(build);
+  enemyBuild.inventoryV2={version:2,items:[],equipped:{}};
+  enemyBuild.name=({'regular':'Patrol Unit','elite':'Elite Sentinel','enhanced':'Enhanced Reaver','boss':'Arena Commander','uber':'Uber Guardian','world':'World Destroyer'})[tier];
+  enemyBuild.weapon=({'regular':0,'elite':1,'enhanced':2,'boss':1,'uber':1,'world':1})[tier];
+  enemyBuild.archetype='strength';
+  enemyBuild.attributes={strength:12,intelligence:12,willpower:12,dexterity:12};
+  const p=fighter(build),e=fighter(enemyBuild,tier);
+  const difficultyFactor={rookie:.85,veteran:1,elite:1.18}[difficulty];
+  e.damage=Math.max(1,Math.round(e.damage*difficultyFactor));
+  p.supplies={repair:bound(Math.trunc(build.combat?.consumables?.repairKits??3),0,99),energy:bound(Math.trunc(build.combat?.consumables?.energyCells??3),0,99)};
+  p.ability=build.combat?.skill||'shock-burst';
+  return {version:1,turn:1,status:'active',mode:'pve',tier,difficulty,pilot:options.pilot??0,
+   player:p,enemy:e,log:[{turn:0,type:'system',text:'Battle initiated: '+p.name+' vs '+e.name+'.'},
+    {turn:1,type:'system',text:'Your turn — choose Attack, Skills, Items, or Run.'}],outcome:null};
+ }
+ function event(state,type,text){state.log.push({turn:state.turn,type,text});state.log=state.log.slice(-90);}
+ function hit(state,attacker,target,random,source='Attack',power=1,element='physical'){
+  if(rnd(random)<target.dodge+(target.phase>0?.15:0)){event(state,'dodge',target.name+' dodges '+source+'.');return false;}
+  const critical=rnd(random)<attacker.critical,mitigation=bound(target.damageReduction[element]??target.armor,0,.9);
+  let damage=Math.max(1,Math.round(attacker.damage*power*(critical?attacker.critDamage:1)*(1-mitigation)));
+  if(target.guard>0)damage=Math.max(1,Math.round(damage*.6));
+  if(target.shield>0){const absorbed=Math.min(target.shield,damage);target.shield-=absorbed;damage-=absorbed;}
+  target.hp=Math.max(0,target.hp-damage);
+  event(state,critical?'critical':'attack',attacker.name+' uses '+source+(critical?' — CRITICAL!':'')+' '+target.name+' takes '+damage+' damage.');
+  if(damage>0&&target.hp>0)trigger(state,attacker,target,random);
+  return true;
+ }
+ function trigger(state,attacker,target,random){
+  const trait=traits[attacker.hiddenTrait];
+  if(!trait||rnd(random)>=trait.chance)return;
+  event(state,'trait',attacker.name+' activates '+trait.name+'!');
+  if(trait.kind==='siphon'){const heal=Math.min(trait.heal,attacker.maxHp-attacker.hp);attacker.hp+=heal;event(state,'heal',attacker.name+' siphons '+heal+' Life.');return;}
+  if(trait.kind==='drain'||trait.kind==='shock'){
+   const amount=Math.min(trait.drain,target.energy);target.energy-=amount;
+   if(trait.kind==='drain')attacker.energy=Math.min(attacker.maxEnergy,attacker.energy+Math.min(trait.restore,amount));
+   else target.shockTurns=1;
+   event(state,'trait',target.name+' loses '+amount+' Energy'+(trait.kind==='shock'?' and is disrupted.':'.'));return;
+  }
+  const duration=trait.kind==='dot'?trait.ticks:Math.ceil(trait.duration);
+  target.statuses=target.statuses.filter(s=>s.id!==attacker.hiddenTrait);
+  target.statuses.push({id:attacker.hiddenTrait,name:trait.name,kind:trait.kind,remaining:duration,
+   tickDamage:trait.kind==='dot'?trait.damage/trait.ticks:0,damageType:trait.damageType||'',
+   slow:trait.slow||0,bonus:trait.bonus||0});
+  event(state,'trait',target.name+' is affected by '+trait.name+' ('+duration+' turns).');
+ }
+ function tick(state,who){
+  const remaining=[];
+  for(const s of who.statuses){
+   if(s.kind==='dot'){
+    const amount=Math.min(who.hp,Math.max(0,Math.round(s.tickDamage)));
+    who.hp-=amount;
+    event(state,'status',who.name+' suffers '+amount+' '+s.damageType+' damage from '+s.name+'.');
+   }
+   s.remaining--;
+   if(s.remaining>0&&who.hp>0)remaining.push(s);
+  }
+  who.statuses=remaining;
+  who.guard=0;if(who.phase>0)who.phase--;
+ }
+ function finish(state){
+  if(state.player.hp<=0||state.enemy.hp<=0){
+   state.status='finished';state.outcome=state.enemy.hp<=0&&state.player.hp>0?'victory':state.player.hp<=0&&state.enemy.hp>0?'defeat':'draw';
+   event(state,'system',state.outcome==='victory'?'VICTORY — enemy defeated.':state.outcome==='defeat'?'DEFEAT — robot disabled.':'DRAW.');
+   return true;
+  }return false;
+ }
+ function act(state,input,random=Math.random){
+  if(state.status!=='active')throw Error('Battle has already finished.');
+  if(!input||!['attack','skill','item','run'].includes(input.action))throw Error('Invalid battle command.');
+  const p=state.player,e=state.enemy,action=input.action;
+  if(action==='run'){
+   state.status='finished';state.outcome='escaped';event(state,'system',p.name+' escaped the PvE encounter.');return state;
+  }
+  if(action==='attack')hit(state,p,e,random,'Attack');
+  if(action==='skill'){
+   const skill=input.choice;
+   if(!['shock-burst','repair-pulse','phase-drive','guard'].includes(skill))throw Error('Unknown combat skill.');
+   const cost=skill==='shock-burst'?25:skill==='repair-pulse'?20:skill==='phase-drive'?15:0;
+   if(p.energy<cost)throw Error('Not enough Energy.');
+   p.energy-=cost;
+   if(skill==='shock-burst')hit(state,p,e,random,'Shock Burst',1.35,'lightning');
+   else if(skill==='repair-pulse'){const heal=Math.min(p.maxHp-p.hp,Math.round(p.maxHp*.18));p.hp+=heal;event(state,'heal',p.name+' repairs '+heal+' Life.');}
+   else if(skill==='phase-drive'){p.phase=2;event(state,'skill',p.name+' activates Phase Drive (evasion for 2 turns).');}
+   else {p.guard=1;event(state,'skill',p.name+' braces for the next attack.');}
+  }
+  if(action==='item'){
+   if(!['repair','energy'].includes(input.choice))throw Error('Unknown combat item.');
+   if(p.supplies[input.choice]<=0)throw Error('No '+input.choice+' supplies remain.');
+   p.supplies[input.choice]--;
+   if(input.choice==='repair'){const heal=Math.min(p.maxHp-p.hp,Math.round(p.maxHp*.35));p.hp+=heal;event(state,'item',p.name+' uses Repair Kit and restores '+heal+' Life.');}
+   else {const restored=Math.min(p.maxEnergy-p.energy,60);p.energy+=restored;event(state,'item',p.name+' uses Energy Cell and restores '+restored+' Energy.');}
+  }
+  if(finish(state))return state;
+  tick(state,e);if(finish(state))return state;
+  // Enemy turns are automatic and entirely resolved inside the trusted action.
+  if(e.shockTurns){e.shockTurns=0;event(state,'trait',e.name+' is disrupted and loses its action.');}
+  else if(e.energy>=25&&rnd(random)<.2){e.energy-=25;hit(state,e,p,random,'Core Strike',1.2,'lightning');}
+  else hit(state,e,p,random,'Attack');
+  if(finish(state))return state;
+  tick(state,p);if(finish(state))return state;
+  p.energy=Math.min(p.maxEnergy,p.energy+12);e.energy=Math.min(e.maxEnergy,e.energy+12);
+  state.turn++;event(state,'system','Turn '+state.turn+' — choose an action.');
+  return state;
+ }
+ root.IroncladTurnCombat={create,act,fighter,enemyTiers};
+})(typeof window!=='undefined'?window:globalThis);
