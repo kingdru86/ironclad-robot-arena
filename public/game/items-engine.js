@@ -212,8 +212,45 @@
   if(new Set(items.map(x=>x.id)).size!==items.length)throw Error('Starter equipment IDs must be unique.');
   inv.items.push(...items);
   inv.equipped={chassis:items[0].id,legs:items[1].id,weapon:items[2].id};
+  inv.starterBackfillComplete=true;
   syncModels(build);
   return items;
+ }
+ // One-time repair for existing level-1 characters. It never replaces an item,
+ // overwrites equipment, or grants a second copy of a represented gear slot.
+ function backfillStarterKit(build,newId){
+  if(!build||build.progression?.level!==1||!classIds.includes(build.archetype))return{added:[],changed:false,reason:'not-eligible'};
+  const inv=build.inventoryV2;
+  if(!inv||inv.starterBackfillComplete)return{added:[],changed:false,reason:'already-processed'};
+  if(typeof newId!=='function')throw Error('Starter ID factory required.');
+  inv.equipped??={};
+  const classWeapon=starterWeapons[build.archetype];
+  const templates=[
+   {slot:'chassis',model:build.chassis??0,name:'Starter Chest Armor'},
+   {slot:'legs',model:0,name:'Starter Leg Armor'},
+   {slot:'weapon',model:classWeapon.model,weaponKind:classWeapon.kind,name:classWeapon.label}
+  ];
+  const missing=templates.filter(template=>!inv.items.some(i=>i.slot===template.slot));
+  if(inv.items.length+missing.length>backpackCapacity)return{added:[],changed:false,reason:'backpack-full'};
+  const added=missing.map(template=>{
+   const item=makeItem({id:newId(),slot:template.slot,model:template.model,
+    weaponKind:template.weaponKind,rarity:0,origin:'found',itemLevel:1},()=>.5);
+   item.name=template.name;
+   item.description=template.slot==='weapon'
+    ?'Level 1 starter weapon assigned to the '+classProfiles[build.archetype].name+' class.'
+    :'Level 1 armor granted to an existing level 1 character.';
+   delete item.hiddenTrait;
+   delete item.requiredClass;
+   if(template.slot==='weapon')item.requiredClass=build.archetype;
+   return item;
+  });
+  const existingIds=new Set(inv.items.map(i=>i.id));
+  if(added.some(i=>existingIds.has(i.id))||new Set(added.map(i=>i.id)).size!==added.length)throw Error('Duplicate starter item ID.');
+  inv.items.push(...added);
+  for(const item of added)if(!inv.equipped[item.slot])inv.equipped[item.slot]=item.id;
+  inv.starterBackfillComplete=true;
+  if(added.length)syncModels(build);
+  return{added,changed:true,reason:added.length?'backfilled':'already-equipped-or-owned'};
  }
  // Deterministic one-time rebalance: keep IDs, upgrades and roll positions; archive old stats.
  function rebalanceItem(item){
@@ -365,5 +402,5 @@
   result.mitigation=result.damageReductions.physical;result.resist=result.damageReductions.lightning;result.fireResistance=result.resistances.fire;result.toughness=Math.min(...Object.values(result.toughnessByType));return result;
  }
  function baseCombatStats(build){return combatStats({...build,inventoryV2:{version:2,items:[],equipped:{}}});}
- root.IroncladItems={starterKit,starterWeapons,classItemChance,classIds,canEquipClass,classProfiles,classTraining,offhandWeapon,equipOffhand,unequipOffhand,itemLevelMax,itemLevelMultiplier,itemLevelOf,hiddenTraitChance,hiddenWeaponTraits,backpackCapacity:30,recipes,craftQuote,craftEquipment,salvageQuote,salvage,materialCap,slots,rarities,weaponKinds,weaponProfile,rarityBaseline,baselineVersion,affixRange,baselineAffix,rebalanceItem,rebalanceBuilds,affixes,combatAffixes,gems,modifierTypes,rules,balance,progression,combatBase,baseCombatStats,combatStats,setSlots,gaCount,gemBP,bpParts,itemBP,equipped,setCount,power,factor,baseValue,affixValue,bonuses,itemForSlot,weaponDamage,voidAbility,makeItem,reference,migrate,pruneStatic,syncModels,equipItem,removeItem,wear,rollAffix,workshopReady,modify};
+ root.IroncladItems={backfillStarterKit,starterKit,starterWeapons,classItemChance,classIds,canEquipClass,classProfiles,classTraining,offhandWeapon,equipOffhand,unequipOffhand,itemLevelMax,itemLevelMultiplier,itemLevelOf,hiddenTraitChance,hiddenWeaponTraits,backpackCapacity:30,recipes,craftQuote,craftEquipment,salvageQuote,salvage,materialCap,slots,rarities,weaponKinds,weaponProfile,rarityBaseline,baselineVersion,affixRange,baselineAffix,rebalanceItem,rebalanceBuilds,affixes,combatAffixes,gems,modifierTypes,rules,balance,progression,combatBase,baseCombatStats,combatStats,setSlots,gaCount,gemBP,bpParts,itemBP,equipped,setCount,power,factor,baseValue,affixValue,bonuses,itemForSlot,weaponDamage,voidAbility,makeItem,reference,migrate,pruneStatic,syncModels,equipItem,removeItem,wear,rollAffix,workshopReady,modify};
 })(typeof window!=='undefined'?window:globalThis);
