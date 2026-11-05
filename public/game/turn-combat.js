@@ -46,7 +46,8 @@
  function hit(state,attacker,target,random,source='Attack',power=1,element='physical'){
   if(rnd(random)<target.dodge+(target.phase>0?.15:0)){event(state,'dodge',target.name+' dodges '+source+'.');return false;}
   const critical=rnd(random)<attacker.critical,mitigation=bound(target.damageReduction[element]??target.armor,0,.9);
-  let damage=Math.max(1,Math.round(attacker.damage*power*(critical?attacker.critDamage:1)*(1-mitigation)));
+  const exposed=target.statuses.filter(s=>s.kind==='armor-break').reduce((max,s)=>Math.max(max,s.bonus),0);
+  let damage=Math.max(1,Math.round(attacker.damage*power*(critical?attacker.critDamage:1)*(1-mitigation)*(1+exposed)));
   if(target.guard>0)damage=Math.max(1,Math.round(damage*.6));
   if(target.shield>0){const absorbed=Math.min(target.shield,damage);target.shield-=absorbed;damage-=absorbed;}
   target.hp=Math.max(0,target.hp-damage);
@@ -100,7 +101,7 @@
   if(action==='run'){
    state.status='finished';state.outcome='escaped';event(state,'system',p.name+' escaped the PvE encounter.');return state;
   }
-  if(action==='attack')hit(state,p,e,random,'Attack');
+  if(action==='attack'){const slowed=p.statuses.filter(s=>s.kind==='slow').reduce((max,s)=>Math.max(max,s.slow),0);if(slowed>0&&rnd(random)<slowed)event(state,'status',p.name+' is slowed and misses the attack.');else hit(state,p,e,random,'Attack');}
   if(action==='skill'){
    const skill=input.choice;
    if(!['shock-burst','repair-pulse','phase-drive','guard'].includes(skill))throw Error('Unknown combat skill.');
@@ -122,7 +123,9 @@
   if(finish(state))return state;
   tick(state,e);if(finish(state))return state;
   // Enemy turns are automatic and entirely resolved inside the trusted action.
+  const frozen=e.statuses.filter(s=>s.kind==='slow').reduce((max,s)=>Math.max(max,s.slow),0);
   if(e.shockTurns){e.shockTurns=0;event(state,'trait',e.name+' is disrupted and loses its action.');}
+  else if(frozen>0&&rnd(random)<frozen){event(state,'status',e.name+' is slowed by Frost and loses this action.');}
   else if(e.energy>=25&&rnd(random)<.2){e.energy-=25;hit(state,e,p,random,'Core Strike',1.2,'lightning');}
   else hit(state,e,p,random,'Attack');
   if(finish(state))return state;
