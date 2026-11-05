@@ -35,12 +35,21 @@
   const status=(f.statuses||[]).map(x=>'<span class="tb-tag">'+esc(x.name)+' · '+x.remaining+' turns</span>').join('');
   const trait=f.hiddenTrait&&traitNames[f.hiddenTrait];
   return '<h2>'+esc(f.name)+'</h2><div class="tb-level">LEVEL '+f.level+' <span>BP '+number(f.bp)+'</span></div>'+
-   '<div class="tb-robot-mark">⬡<span>◈</span></div>'+
+   '<canvas class="tb-robot-art" width="280" height="150" role="img" aria-label="Robot portrait"></canvas>'+
    '<div class="tb-meter-label">♥ HP <b>'+number(f.hp)+' / '+number(f.maxHp)+'</b></div><div class="tb-meter tb-hp"><i style="width:'+percent(f.hp,f.maxHp)+'%"></i></div>'+
    '<div class="tb-meter-label">ϟ ENERGY <b>'+number(f.energy)+' / '+number(f.maxEnergy)+'</b></div><div class="tb-meter tb-energy"><i style="width:'+percent(f.energy,f.maxEnergy)+'%"></i></div>'+
    '<div class="tb-character-stats"><p><span>Attack</span><b>'+number(f.damage)+'</b></p><p><span>Critical Chance</span><b>'+Math.round(f.critical*100)+'%</b></p><p><span>Critical Damage</span><b>+'+Math.round((f.critDamage-1)*100)+'%</b></p><p><span>Dodge Chance</span><b>'+Math.round(f.dodge*100)+'%</b></p></div>'+
    '<div class="tb-weapon"><small>EQUIPPED WEAPON</small><strong>'+esc(f.weapon)+'</strong>'+(trait?'<p class="tb-trait-name">☣ '+esc(trait.name)+'</p>':'')+'</div>'+
    '<div class="tb-effects"><small>ACTIVE STATUS EFFECTS</small><div>'+ (status||'<span class="tb-muted">None</span>')+'</div></div>';
+ }
+ function paintPortrait(panel,enemy){
+  const canvas=panel.querySelector('.tb-robot-art');if(!canvas)return;
+  const context=canvas.getContext('2d');if(!context)return;
+  context.clearRect(0,0,canvas.width,canvas.height);
+  const playerBuild=typeof builds!=='undefined'&&typeof pilot!=='undefined'?builds[pilot]:null;
+  const model=enemy?{chassis:2,head:0,weapon:1,drive:2,gear:{shoulders:0,arms:0,hands:0,legs:0,reactor:0,module:0},color:'#4b4754',accent:'#f35b66'}:playerBuild;
+  if(typeof robot==='function'&&model){try{robot(context,model,140,91,1.75,0,0,false);return;}catch{}}
+  context.fillStyle=enemy?'#f35b66':'#a077ef';context.textAlign='center';context.font='74px serif';context.fillText('⬡',140,110);
  }
  function show(){
   const b=current;
@@ -50,6 +59,7 @@
   $('tbPhase').textContent=!b?'Choose an enemy and deploy':b.status==='active'?'YOUR TURN — CHOOSE AN ACTION':b.outcome==='victory'?'VICTORY':b.outcome==='defeat'?'DEFEAT':b.outcome==='escaped'?'ESCAPED':'BATTLE FINISHED';
   $('tbLog').innerHTML=(b?.log||[{type:'system',turn:0,text:'Select an enemy class to begin.'}]).map(e=>'<div class="tb-log-entry '+(eventKinds[e.type]||'')+'"><small>T'+e.turn+'</small>'+esc(e.text)+'</div>').join('');
   $('tbLog').scrollTop=$('tbLog').scrollHeight;
+  paintPortrait($('tbPlayer'),false);paintPortrait($('tbEnemy'),true);
   const active=b?.status==='active';
   $('tbActions').querySelectorAll('button').forEach(x=>x.disabled=!active||pending);
   $('tbActionHead').textContent=active?'YOUR TURN — CHOOSE AN ACTION':'ENCOUNTER STATUS';
