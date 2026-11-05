@@ -169,6 +169,52 @@
    if(slot==='weapon'&&origin==='found'&&random()<hiddenTraitChance){const keys=Object.keys(hiddenWeaponTraits);item.hiddenTrait=keys[Math.floor(random()*keys.length)];}
    return item;
  }
+ // Starter gear is created once, only by the authenticated character-creation
+ // endpoint. Fixed rolls cannot produce random-drop-only Hidden Traits or bonus
+ // class-restricted loot. The class weapon is explicitly locked to its class.
+ const starterWeapons={
+  strength:{kind:'hammer',model:2,label:'Warrior Impact Hammer'},
+  trojan:{kind:'sword',model:0,label:'Trojan One-Handed Sword'},
+  dexterity:{kind:'rail',model:1,label:'Archer Rail Bow'},
+  assassin:{kind:'bat',model:1,label:'Assassin Close-Combat Blade'},
+  ninja:{kind:'sword',model:0,label:'Ninja Precision Blade'},
+  monk:{kind:'bat',model:1,label:'Monk Impact Staff'},
+  pirate:{kind:'scatter',model:2,label:'Pirate Scatter Cannon'},
+  dragon_warrior:{kind:'sword',model:0,label:'Dragon Warrior Saber'},
+  windwalker:{kind:'sword',model:0,label:'Windwalker Light Blade'},
+  willpower:{kind:'pulse',model:0,label:'Water Taoist Restoration Emitter'},
+  intelligence:{kind:'pulse',model:0,label:'Fire Taoist Thermal Emitter'},
+  thunderstriker:{kind:'pulse',model:0,label:'Thunderstriker Arc Launcher'}
+ };
+ function starterKit(build,newId){
+  if(!build||!classIds.includes(build.archetype)||!build.inventoryV2)throw Error('Invalid starter character.');
+  const inv=build.inventoryV2;
+  if(inv.items.length||Object.keys(inv.equipped||{}).length)throw Error('Starter equipment can only be granted to a new character.');
+  if(typeof newId!=='function')throw Error('Starter item ID factory is required.');
+  const classWeapon=starterWeapons[build.archetype];
+  const templates=[
+   {slot:'chassis',model:build.chassis??0,name:'Starter Chest Armor'},
+   {slot:'legs',model:0,name:'Starter Leg Armor'},
+   {slot:'weapon',model:classWeapon.model,weaponKind:classWeapon.kind,name:classWeapon.label}
+  ];
+  const items=templates.map(template=>{
+   const item=makeItem({id:newId(),slot:template.slot,model:template.model,
+    weaponKind:template.weaponKind,rarity:0,origin:'found',itemLevel:1},()=>.5);
+   item.name=template.name;
+   item.description=template.slot==='weapon'
+    ?'Level 1 starter weapon assigned to the '+classProfiles[build.archetype].name+' class.'
+    :'Level 1 armor provided when this character was created.';
+   delete item.hiddenTrait;
+   delete item.requiredClass;
+   if(template.slot==='weapon')item.requiredClass=build.archetype;
+   return item;
+  });
+  if(new Set(items.map(x=>x.id)).size!==items.length)throw Error('Starter equipment IDs must be unique.');
+  inv.items.push(...items);
+  inv.equipped={chassis:items[0].id,legs:items[1].id,weapon:items[2].id};
+  syncModels(build);
+  return items;
+ }
  // Deterministic one-time rebalance: keep IDs, upgrades and roll positions; archive old stats.
  function rebalanceItem(item){
   if(item.balanceVersion===baselineVersion)return false;
@@ -319,5 +365,5 @@
   result.mitigation=result.damageReductions.physical;result.resist=result.damageReductions.lightning;result.fireResistance=result.resistances.fire;result.toughness=Math.min(...Object.values(result.toughnessByType));return result;
  }
  function baseCombatStats(build){return combatStats({...build,inventoryV2:{version:2,items:[],equipped:{}}});}
- root.IroncladItems={classItemChance,classIds,canEquipClass,classProfiles,classTraining,offhandWeapon,equipOffhand,unequipOffhand,itemLevelMax,itemLevelMultiplier,itemLevelOf,hiddenTraitChance,hiddenWeaponTraits,backpackCapacity:30,recipes,craftQuote,craftEquipment,salvageQuote,salvage,materialCap,slots,rarities,weaponKinds,weaponProfile,rarityBaseline,baselineVersion,affixRange,baselineAffix,rebalanceItem,rebalanceBuilds,affixes,combatAffixes,gems,modifierTypes,rules,balance,progression,combatBase,baseCombatStats,combatStats,setSlots,gaCount,gemBP,bpParts,itemBP,equipped,setCount,power,factor,baseValue,affixValue,bonuses,itemForSlot,weaponDamage,voidAbility,makeItem,reference,migrate,pruneStatic,syncModels,equipItem,removeItem,wear,rollAffix,workshopReady,modify};
+ root.IroncladItems={starterKit,starterWeapons,classItemChance,classIds,canEquipClass,classProfiles,classTraining,offhandWeapon,equipOffhand,unequipOffhand,itemLevelMax,itemLevelMultiplier,itemLevelOf,hiddenTraitChance,hiddenWeaponTraits,backpackCapacity:30,recipes,craftQuote,craftEquipment,salvageQuote,salvage,materialCap,slots,rarities,weaponKinds,weaponProfile,rarityBaseline,baselineVersion,affixRange,baselineAffix,rebalanceItem,rebalanceBuilds,affixes,combatAffixes,gems,modifierTypes,rules,balance,progression,combatBase,baseCombatStats,combatStats,setSlots,gaCount,gemBP,bpParts,itemBP,equipped,setCount,power,factor,baseValue,affixValue,bonuses,itemForSlot,weaponDamage,voidAbility,makeItem,reference,migrate,pruneStatic,syncModels,equipItem,removeItem,wear,rollAffix,workshopReady,modify};
 })(typeof window!=='undefined'?window:globalThis);
