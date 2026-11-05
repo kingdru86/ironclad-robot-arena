@@ -50,11 +50,20 @@ export async function PUT(request:Request){
     if(!serverId)return json({error:'Select a server before saving characters.'},409);
     if(parsed.data.serverId!==undefined&&parsed.data.serverId!==serverId)return json({error:'Your server changed in another tab. Return to server selection.'},409);
     if(previous && pilot === undefined && JSON.parse(previous.payload).length !== builds.length)return json({error:'Character saves cannot add or remove roster slots.'},409);
+    // A combat class is chosen once when the character is created. Never let a
+    // normal or pilot-scoped save reassign it (even if the browser is modified).
+    if(previous){
+      const savedRoster=JSON.parse(previous.payload);
+      const classChanged=pilot===undefined
+        ?builds.some((candidate:any,index:number)=>candidate&&savedRoster[index]?.archetype!==candidate.archetype)
+        :savedRoster[pilot]?.archetype!==builds[0]?.archetype;
+      if(classChanged)return json({error:'Character class is permanent after creation.'},409);
+    }
     if(pilot !== undefined){
       if(!previous || builds.length !== 1)return json({error:'Select an existing character.'},409);
       const stored=JSON.parse(previous.payload);
       if(!stored[pilot])return json({error:'Character not found.'},404);
-      stored[pilot]={...builds[0],progression:stored[pilot].progression,inventoryV2:stored[pilot].inventoryV2};
+      stored[pilot]={...builds[0],archetype:stored[pilot].archetype,progression:stored[pilot].progression,inventoryV2:stored[pilot].inventoryV2};
       builds=stored;
     }
     // Item records may only change through the equipment endpoint.
