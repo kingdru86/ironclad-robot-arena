@@ -4,6 +4,7 @@ import { isAdministrator } from '../../../../../lib/admin';
 import { getPlayerAccount } from '../../../../../lib/player-account';
 import { getPlayContext } from '../../../../../lib/play-context';
 import { recordActivity } from '../../../../../lib/newspaper';
+import { adminAuditStatement } from '../../../../../lib/admin-audit';
 import '../../../../../public/game/items-engine.js';
 
 export const dynamic = 'force-dynamic';
@@ -42,12 +43,13 @@ export async function POST(request: Request) {
     item.description = 'Level 1 Common test equipment for checking inventory and item details.';
     inventory.items.push(item);
     const updatedAt = new Date().toISOString();
-    const result = await env.DB.prepare(`UPDATE server_robot_saves SET payload=?,revision=revision+1,updated_at=?
+    const update = env.DB.prepare(`UPDATE server_robot_saves SET payload=?,revision=revision+1,updated_at=?
       WHERE user_id=? AND server_id=? AND revision=?
       AND EXISTS (SELECT 1 FROM player_accounts WHERE user_id=? AND server_id=?)
       AND EXISTS (SELECT 1 FROM player_play_context WHERE user_id=? AND server_id=? AND pilot=?)`)
       .bind(JSON.stringify(builds), updatedAt, user.userId, account.serverId, row.revision,
-        user.userId, account.serverId, user.userId, account.serverId, context.pilot).run();
+        user.userId, account.serverId, user.userId, account.serverId, context.pilot);
+    const [result] = await env.DB.batch([update,adminAuditStatement(env.DB,{actorUserId:user.userId,action:'item.test_grant',targetType:'character',targetId:build.publicCharacterId??`${account.serverId}:${context.pilot}`,worldId:account.serverId,summary:`Granted ${item.name} to ${build.name}.`,occurredAt:updatedAt,requirePreviousChange:true})]);
     if (!result.meta.changes) return json({ error: 'Character or save changed. Reload and try again.' }, 409);
     await recordActivity(user.userId, 'item', 'Test item granted', `${item.name} · Level 1 Common`, null, account.serverId, context.pilot);
     return json({ itemName: item.name, itemId: item.id, character: build.name, serverId: account.serverId, rank: item.rank, rarity: 'Common' }, 201);

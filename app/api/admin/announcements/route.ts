@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { getChatGPTUser } from '../../../chatgpt-auth';
 import { isAdministrator } from '../../../../lib/admin';
 import { getServers } from '../../../../lib/servers';
+import { adminAuditStatement } from '../../../../lib/admin-audit';
 
 export const dynamic = 'force-dynamic';
 const headers = { 'Cache-Control': 'private, no-store', 'Vary': 'oai-authenticated-user-id' };
@@ -34,8 +35,10 @@ export async function POST(request: Request) {
     if (!parsed.success) return json({ error: 'Enter a title and message within the allowed lengths.' }, 400);
     if (parsed.data.serverId !== null && !(await getServers()).some(server => server.id === parsed.data.serverId)) return json({ error: 'Select an active server.' }, 400);
     const id = crypto.randomUUID(), publishedAt = new Date().toISOString();
-    await env.DB!.prepare('INSERT INTO server_announcements (id,server_id,title,body,published_at,published_by) VALUES (?,?,?,?,?,?)')
-      .bind(id, parsed.data.serverId, parsed.data.title, parsed.data.body, publishedAt, access.user!.userId).run();
+    await env.DB!.batch([
+      env.DB!.prepare('INSERT INTO server_announcements (id,server_id,title,body,published_at,published_by) VALUES (?,?,?,?,?,?)').bind(id,parsed.data.serverId,parsed.data.title,parsed.data.body,publishedAt,access.user!.userId),
+      adminAuditStatement(env.DB,{actorUserId:access.user!.userId,action:'announcement.publish',targetType:'announcement',targetId:id,worldId:parsed.data.serverId,summary:`Published announcement: ${parsed.data.title}`,occurredAt:publishedAt}),
+    ]);
     return json({ announcement: { id, serverId: parsed.data.serverId, title: parsed.data.title, body: parsed.data.body, publishedAt } }, 201);
   } catch {
     return json({ error: 'Could not publish the announcement.' }, 503);
@@ -50,8 +53,13 @@ export async function DELETE(request: Request) {
     if (raw.length > 512) return json({ error: 'Invalid request.' }, 413);
     const parsed = deletion.safeParse(JSON.parse(raw));
     if (!parsed.success) return json({ error: 'Select an announcement.' }, 400);
-    const result = await env.DB!.prepare('DELETE FROM server_announcements WHERE id=?').bind(parsed.data.id).run();
-    if (!result.meta.changes) return json({ error: 'Announcement not found.' }, 404);
+    const existing=await env.DB!.prepare('SELECT title,server_id FROM server_announcements WHERE id=?').bind(parsed.data.id).first<{title:string;server_id:string|null}>();
+    if(!existing)return json({error:'Announcement not found.'},404);
+    const occurredAt=new Date().toISOString();
+    await env.DB!.batch([
+      env.DB!.prepare('DELETE FROM server_announcements WHERE id=?').bind(parsed.data.id),
+      adminAuditStatement(env.DB,{actorUserId:access.user!.userId,action:'announcement.delete',targetType:'announcement',targetId:parsed.data.id,worldId:existing.server_id,summary:`Removed announcement: ${existing.title}`,occurredAt}),
+    ]);
     return json({ deleted: parsed.data.id });
   } catch {
     return json({ error: 'Could not remove the announcement.' }, 503);

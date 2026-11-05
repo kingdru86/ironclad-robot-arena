@@ -262,6 +262,8 @@ inventory and salvage, keeping undefined recipe quantities and costs explicit.
 
 **COMPLETE (code):** protected read-only player directory with bounded account/callsign/username/character search, selected-world and save coverage, presence timestamps, and projected-character links. Authentication secrets, emails, IP data, sessions, and raw saves are excluded.
 
-**COMPLETE (code):** protected read-only player-activity log with bounded search, category/world filtering, and a 100-event query ceiling. It uses the existing per-player activity ledger and does not imply that administrator or system audit storage exists.
+**COMPLETE (code):** protected read-only player-activity log with bounded search, category/world filtering, and a 100-event query ceiling. It uses the existing per-player activity ledger; separate system-event storage remains planned.
+
+**COMPLETE (code):** centralized administrative audit ledger and protected 100-event viewer. Server-setting updates, announcement publication/removal, and controlled test-item grants write bounded records containing operator, action, target, world, summary, and timestamp. Failed revision-checked item grants cannot create false audit entries. Migration `0023_dizzy_mister_fear.sql` requires production deployment.
 
 **PLANNED:** permission-scoped moderation actions, account notes, suspension/bans, and their required administrative audit trail.

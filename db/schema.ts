@@ -169,3 +169,18 @@ export const hallOfFameArchives = sqliteTable('hall_of_fame_archives', {
   finalizedAt: text('finalized_at').notNull(),
   entryCount: integer('entry_count').notNull(),
 });
+
+export const adminAuditLogs = sqliteTable('admin_audit_logs', {
+  id: text('id').primaryKey(),
+  actorUserId: text('actor_user_id').notNull(),
+  action: text('action').notNull(),
+  targetType: text('target_type').notNull(),
+  targetId: text('target_id'),
+  serverId: text('server_id'),
+  summary: text('summary').notNull(),
+  occurredAt: text('occurred_at').notNull(),
+}, table => [
+  index('admin_audit_time_idx').on(table.occurredAt),
+  index('admin_audit_actor_time_idx').on(table.actorUserId, table.occurredAt),
+  index('admin_audit_action_time_idx').on(table.action, table.occurredAt),
+]);

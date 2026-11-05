@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { getChatGPTUser } from '../../../chatgpt-auth';
 import { isAdministrator } from '../../../../lib/admin';
 import { getServers, validServerId } from '../../../../lib/servers';
+import { adminAuditStatement } from '../../../../lib/admin-audit';
 
 export const dynamic = 'force-dynamic';
 const responseHeaders = { 'Cache-Control': 'private, no-store', 'Vary': 'oai-authenticated-user-id' };
@@ -36,8 +37,10 @@ export async function PUT(request: Request) {
     const active = await getServers();
     if (active.length !== 3 || ids.some(id => !active.some(server => server.id === id))) return json({ error: 'The three permanent server modes cannot be added, removed, or replaced.' }, 409);
     const updatedAt = new Date().toISOString();
-    await env.DB.batch(parsed.data.servers.map(server => env.DB!.prepare(`UPDATE server_settings SET number=?,name=?,motto=?,description=?,status=?,is_open=?,online_since=CASE WHEN ?='online' AND status!='online' THEN ? WHEN ?!='online' THEN NULL ELSE online_since END,updated_at=?,updated_by=? WHERE server_id=? AND is_active=1`)
-      .bind(server.number,server.name,server.motto,server.description,server.status,server.isOpen ? 1 : 0,server.status,updatedAt,server.status,updatedAt,user.userId,server.id)));
+    const updates=parsed.data.servers.map(server => env.DB!.prepare(`UPDATE server_settings SET number=?,name=?,motto=?,description=?,status=?,is_open=?,online_since=CASE WHEN ?='online' AND status!='online' THEN ? WHEN ?!='online' THEN NULL ELSE online_since END,updated_at=?,updated_by=? WHERE server_id=? AND is_active=1`)
+      .bind(server.number,server.name,server.motto,server.description,server.status,server.isOpen ? 1 : 0,server.status,updatedAt,server.status,updatedAt,user.userId,server.id));
+    updates.push(adminAuditStatement(env.DB,{actorUserId:user.userId,action:'server.settings.update',targetType:'world_registry',targetId:'active',summary:'Updated display and availability settings for the three active worlds.',occurredAt:updatedAt}));
+    await env.DB.batch(updates);
     return json({ servers: await getServers(), updatedAt });
   } catch (error) {
     console.error('Server administration update failed', error instanceof Error ? error.message : 'unknown');

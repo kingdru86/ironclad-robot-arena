@@ -10,18 +10,21 @@ const temp = await mkdtemp(path.join(os.tmpdir(), 'ironclad-admin-test-'));
 const db = new DatabaseSync(':memory:');
 try {
   for (const file of (await readdir('drizzle')).filter(file => file.endsWith('.sql')).sort()) db.exec(await readFile('drizzle/' + file, 'utf8'));
-  globalThis.__ironcladTestEnv = { ADMIN_USER_IDS: 'admin-a', DB: { prepare(query) { return { query, values: [], bind(...values) { return { query, values, async first() { return db.prepare(query).get(...values) ?? null; }, async all() { return { results: db.prepare(query).all(...values) }; }, async run() { const result = db.prepare(query).run(...values); return { meta: { changes: Number(result.changes) } }; } }; }, async first() { return db.prepare(query).get() ?? null; }, async all() { return { results: db.prepare(query).all() }; } }; }, async batch(statements) { db.exec('BEGIN'); try { for (const statement of statements) db.prepare(statement.query).run(...statement.values); db.exec('COMMIT'); } catch (error) { db.exec('ROLLBACK'); throw error; } } } };
+  globalThis.__ironcladTestEnv = { ADMIN_USER_IDS: 'admin-a', DB: { prepare(query) { return { query, values: [], bind(...values) { return { query, values, async first() { return db.prepare(query).get(...values) ?? null; }, async all() { return { results: db.prepare(query).all(...values) }; }, async run() { const result = db.prepare(query).run(...values); return { meta: { changes: Number(result.changes) } }; } }; }, async first() { return db.prepare(query).get() ?? null; }, async all() { return { results: db.prepare(query).all() }; } }; }, async batch(statements) { db.exec('BEGIN'); try { const results=statements.map(statement=>{const result=db.prepare(statement.query).run(...statement.values);return{meta:{changes:Number(result.changes)}};}); db.exec('COMMIT'); return results; } catch (error) { db.exec('ROLLBACK'); throw error; } } } };
   globalThis.__ironcladTestUser = null;
   const serversSource = (await readFile('lib/servers.ts', 'utf8')).replace("import { env } from 'cloudflare:workers';", 'const env=globalThis.__ironcladTestEnv;');
   await writeFile(path.join(temp, 'servers.mjs'), ts.transpileModule(serversSource, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText);
   const adminSource = (await readFile('lib/admin.ts', 'utf8')).replace("import { env } from 'cloudflare:workers';", 'const env=globalThis.__ironcladTestEnv;');
   await writeFile(path.join(temp, 'admin.mjs'), ts.transpileModule(adminSource, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText);
+  const auditSource=(await readFile('lib/admin-audit.ts','utf8')).replace("import { env } from 'cloudflare:workers';",'const env=globalThis.__ironcladTestEnv;');
+  await writeFile(path.join(temp,'admin-audit.mjs'),ts.transpileModule(auditSource,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText);
   const routeSource = (await readFile('app/api/admin/servers/route.ts', 'utf8'))
     .replace("import { env } from 'cloudflare:workers';", 'const env=globalThis.__ironcladTestEnv;')
     .replace("from 'zod'", `from '${import.meta.resolve('zod')}'`)
     .replace("import { getChatGPTUser } from '../../../chatgpt-auth';", 'const getChatGPTUser=async()=>globalThis.__ironcladTestUser;')
     .replace("'../../../../lib/admin'", "'./admin.mjs'")
-    .replace("'../../../../lib/servers'", "'./servers.mjs'");
+    .replace("'../../../../lib/servers'", "'./servers.mjs'")
+    .replace("'../../../../lib/admin-audit'", "'./admin-audit.mjs'");
   await writeFile(path.join(temp, 'route.mjs'), ts.transpileModule(routeSource, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText);
   const { PUT } = await import(pathToFileURL(path.join(temp, 'route.mjs')));
   const records = [
@@ -40,6 +43,7 @@ try {
   const saved = await PUT(request({ servers:records })); assert.equal(saved.status, 200);
   assert.equal(db.prepare('SELECT name FROM server_settings WHERE server_id=?').get('vanguard').name, 'Vanguard Prime');
   assert.equal(db.prepare('SELECT is_open FROM server_settings WHERE server_id=?').get('forge').is_open, 0);
+  assert.equal(db.prepare("SELECT COUNT(*) AS count FROM admin_audit_logs WHERE action='server.settings.update' AND actor_user_id='admin-a'").get().count,1);
   const { getServers } = await import(pathToFileURL(path.join(temp, 'servers.mjs')));
   const configured = await getServers();
   assert.equal(configured[0].name, 'Vanguard Prime'); assert.equal(configured[1].status, 'maintenance'); assert.equal(configured[1].isOpen, false);
@@ -48,7 +52,8 @@ try {
     .replace("from 'zod'", `from '${import.meta.resolve('zod')}'`)
     .replace("import { getChatGPTUser } from '../../../chatgpt-auth';", 'const getChatGPTUser=async()=>globalThis.__ironcladTestUser;')
     .replace("'../../../../lib/admin'", "'./admin.mjs'")
-    .replace("'../../../../lib/servers'", "'./servers.mjs'");
+    .replace("'../../../../lib/servers'", "'./servers.mjs'")
+    .replace("'../../../../lib/admin-audit'", "'./admin-audit.mjs'");
   await writeFile(path.join(temp, 'announcements-route.mjs'), ts.transpileModule(announcementSource, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText);
   const { POST: publish, DELETE: removeNotice } = await import(pathToFileURL(path.join(temp, 'announcements-route.mjs')));
   const noticeRequest = (method, body, origin='https://arena.example') => new Request('https://arena.example/api/admin/announcements', { method, headers:{ 'Content-Type':'application/json', Origin:origin }, body:JSON.stringify(body) });
@@ -65,6 +70,13 @@ try {
   assert.equal(db.prepare('SELECT server_id FROM server_announcements WHERE id=?').get(publishedId).server_id,'vanguard');
   assert.equal((await removeNotice(noticeRequest('DELETE',{id:publishedId}))).status,200);
   assert.equal(db.prepare('SELECT count(*) AS count FROM server_announcements WHERE id=?').get(publishedId).count,0);
+  assert.deepEqual(db.prepare("SELECT action FROM admin_audit_logs WHERE target_id=? ORDER BY occurred_at").all(publishedId).map(row=>row.action),['announcement.publish','announcement.delete']);
+  const {readAdminAudit,adminAuditStatement}=await import(pathToFileURL(path.join(temp,'admin-audit.mjs')));
+  const auditView=await readAdminAudit({query:'Season update'});assert.equal(auditView.entries.length,2);assert.equal(auditView.entries.every(entry=>entry.actorUserId==='admin-a'),true);
+  assert.equal((await readAdminAudit({query:'%'})).entries.length,0);await assert.rejects(()=>readAdminAudit({action:'permission.escalate'}),/action is invalid/);
+  const auditCount=db.prepare('SELECT COUNT(*) AS count FROM admin_audit_logs').get().count;
+  await globalThis.__ironcladTestEnv.DB.batch([globalThis.__ironcladTestEnv.DB.prepare('UPDATE server_settings SET name=name WHERE server_id=?').bind('missing-world'),adminAuditStatement(globalThis.__ironcladTestEnv.DB,{actorUserId:'admin-a',action:'item.test_grant',targetType:'character',targetId:'missing',summary:'Must not be written.',requirePreviousChange:true})]);
+  assert.equal(db.prepare('SELECT COUNT(*) AS count FROM admin_audit_logs').get().count,auditCount);
   assert.ok(db.prepare('SELECT online_since FROM server_settings WHERE server_id=?').get('vanguard').online_since);
   assert.equal(db.prepare('SELECT online_since FROM server_settings WHERE server_id=?').get('forge').online_since, null);
   const statusSource = (await readFile('lib/admin-status.ts', 'utf8')).replace("import { env } from 'cloudflare:workers';", 'const env=globalThis.__ironcladTestEnv;');
