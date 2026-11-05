@@ -80,6 +80,24 @@ try {
   const auditCount=db.prepare('SELECT COUNT(*) AS count FROM admin_audit_logs').get().count;
   await globalThis.__ironcladTestEnv.DB.batch([globalThis.__ironcladTestEnv.DB.prepare('UPDATE server_settings SET name=name WHERE server_id=?').bind('missing-world'),adminAuditStatement(globalThis.__ironcladTestEnv.DB,{actorUserId:'admin-a',action:'item.test_grant',targetType:'character',targetId:'missing',summary:'Must not be written.',requirePreviousChange:true})]);
   assert.equal(db.prepare('SELECT COUNT(*) AS count FROM admin_audit_logs').get().count,auditCount);
+  const notesRouteSource=(await readFile('app/api/admin/users/notes/route.ts','utf8'))
+    .replace("import { env } from 'cloudflare:workers';",'const env=globalThis.__ironcladTestEnv;')
+    .replace("from 'zod'",`from '${import.meta.resolve('zod')}'`)
+    .replace("import { getChatGPTUser } from '../../../../chatgpt-auth';",'const getChatGPTUser=async()=>globalThis.__ironcladTestUser;')
+    .replace("'../../../../../lib/admin'","'./admin.mjs'")
+    .replace("'../../../../../lib/admin-audit'","'./admin-audit.mjs'");
+  await writeFile(path.join(temp,'notes-route.mjs'),ts.transpileModule(notesRouteSource,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText);
+  const {POST:addNote,DELETE:deleteNote}=await import(pathToFileURL(path.join(temp,'notes-route.mjs')));
+  const noteRequest=(method,body,origin='https://arena.example')=>new Request('https://arena.example/api/admin/users/notes',{method,headers:{'Content-Type':'application/json',Origin:origin},body:JSON.stringify(body)});
+  db.prepare('INSERT INTO player_accounts(user_id,callsign,created_at) VALUES(?,?,?)').run('note-target','NOTED',new Date().toISOString());
+  globalThis.__ironcladTestUser=null;assert.equal((await addNote(noteRequest('POST',{targetUserId:'note-target',body:'Support context.'}))).status,401);
+  globalThis.__ironcladTestUser={userId:'pilot-a'};assert.equal((await addNote(noteRequest('POST',{targetUserId:'note-target',body:'Support context.'}))).status,403);
+  globalThis.__ironcladTestUser={userId:'admin-a'};assert.equal((await addNote(noteRequest('POST',{targetUserId:'note-target',body:'Support context.'},'https://evil.example'))).status,403);
+  assert.equal((await addNote(noteRequest('POST',{targetUserId:'missing',body:'Support context.'}))).status,404);
+  const noteResponse=await addNote(noteRequest('POST',{targetUserId:'note-target',body:'Support context.'}));assert.equal(noteResponse.status,201);
+  const noteId=(await noteResponse.json()).note.id;assert.equal(db.prepare('SELECT body FROM admin_account_notes WHERE id=?').get(noteId).body,'Support context.');
+  assert.equal((await deleteNote(noteRequest('DELETE',{id:noteId}))).status,200);assert.equal(db.prepare('SELECT count(*) AS count FROM admin_account_notes WHERE id=?').get(noteId).count,0);
+  assert.deepEqual(db.prepare("SELECT action FROM admin_audit_logs WHERE target_id='note-target' ORDER BY occurred_at,id").all().map(row=>row.action),['account.note.create','account.note.delete']);
   assert.ok(db.prepare('SELECT online_since FROM server_settings WHERE server_id=?').get('vanguard').online_since);
   assert.equal(db.prepare('SELECT online_since FROM server_settings WHERE server_id=?').get('forge').online_since, null);
   const statusSource = (await readFile('lib/admin-status.ts', 'utf8')).replace("import { env } from 'cloudflare:workers';", 'const env=globalThis.__ironcladTestEnv;');

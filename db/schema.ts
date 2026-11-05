@@ -184,3 +184,14 @@ export const adminAuditLogs = sqliteTable('admin_audit_logs', {
   index('admin_audit_actor_time_idx').on(table.actorUserId, table.occurredAt),
   index('admin_audit_action_time_idx').on(table.action, table.occurredAt),
 ]);
+
+export const adminAccountNotes = sqliteTable('admin_account_notes', {
+  id: text('id').primaryKey(),
+  targetUserId: text('target_user_id').notNull(),
+  authorUserId: text('author_user_id').notNull(),
+  body: text('body').notNull(),
+  createdAt: text('created_at').notNull(),
+}, table => [
+  index('admin_account_notes_target_time_idx').on(table.targetUserId, table.createdAt),
+  index('admin_account_notes_author_time_idx').on(table.authorUserId, table.createdAt),
+]);

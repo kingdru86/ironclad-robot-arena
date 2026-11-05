@@ -88,6 +88,7 @@ Progression cap update (November 4): maximum level is now 70 and maximum rebirth
 ## Phase 9 — Safety, Admin, Testing, Release
 - [ ] Authorization, session security, logs, backups and restoration testing
 - [ ] Admin tools, moderation, reliability and concurrency testing
+  - [x] Protected player directory, character lookup, private account notes, explicit permissions, and audited note creation/removal
 - [ ] Mobile/desktop performance, tutorials, accessibility and polish
 - [ ] Comprehensive automated regression tests and final beta validation
 

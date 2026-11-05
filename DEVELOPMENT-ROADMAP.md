@@ -270,4 +270,6 @@ inventory and salvage, keeping undefined recipe quantities and costs explicit.
 
 **COMPLETE (code):** the administration sidebar now labels unfinished modules as non-interactive planned work while retaining direct navigation to every implemented control area.
 
-**PLANNED:** permission-scoped moderation actions, account notes, suspension/bans, and their required administrative audit trail.
+**COMPLETE (code):** private account notes are permission-scoped, server validated, limited to 1,000 characters, and record create/delete actions in the administrative audit ledger.
+
+**PLANNED:** suspension/bans and their required policy, enforcement points, and administrative audit trail.

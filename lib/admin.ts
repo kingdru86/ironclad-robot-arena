@@ -1,6 +1,6 @@
 import { env } from 'cloudflare:workers';
 
-export const adminPermissions = ['access_admin','view_accounts','review_logs','manage_servers','manage_announcements','manage_items','grant_items','manage_hall','manage_settings','manage_staff'] as const;
+export const adminPermissions = ['access_admin','view_accounts','moderate_accounts','review_logs','manage_servers','manage_announcements','manage_items','grant_items','manage_hall','manage_settings','manage_staff'] as const;
 export type AdminPermission = typeof adminPermissions[number];
 export type AdminRole = 'owner';
 

@@ -4,10 +4,11 @@ export type AdminCharacterSummary = {
   publicCharacterId:string; name:string; worldId:string; worldName:string; worldMode:string;
   level:number; rebirth:number; battlePower:number;
 };
+export type AdminAccountNote = {id:string;authorUserId:string;authorCallsign:string|null;body:string;createdAt:string};
 
 export type AdminUserSummary = {
   userId:string; callsign:string; username:string|null; selectedWorld:string|null;
-  createdAt:string; lastSeen:string|null; saveCount:number; characters:AdminCharacterSummary[];
+  createdAt:string; lastSeen:string|null; saveCount:number; characters:AdminCharacterSummary[]; notes:AdminAccountNote[];
 };
 
 function escapedLike(value:string) {
@@ -43,8 +44,17 @@ export async function searchAdminUsers(rawQuery:string):Promise<{query:string;us
     list.push({publicCharacterId:String(row.public_character_id),name:String(row.character_name),worldId:String(row.world_id),worldName:String(row.world_name),worldMode:String(row.world_mode),level:Number(row.level),rebirth:Number(row.rebirth),battlePower:Number(row.battle_power)});
     characters.set(row.user_id,list);
   }
+  const noteRows=await env.DB.prepare(`SELECT n.id,n.target_user_id,n.author_user_id,p.callsign AS author_callsign,n.body,n.created_at
+    FROM admin_account_notes n LEFT JOIN player_accounts p ON p.user_id=n.author_user_id
+    WHERE n.target_user_id IN (${placeholders}) ORDER BY n.created_at DESC,n.id ASC`).bind(...base.map((row:any)=>row.user_id)).all<any>();
+  const notes=new Map<string,AdminAccountNote[]>();
+  for(const row of noteRows.results??[]) {
+    const list=notes.get(row.target_user_id)??[];
+    if(list.length<25)list.push({id:String(row.id),authorUserId:String(row.author_user_id),authorCallsign:row.author_callsign===null?null:String(row.author_callsign),body:String(row.body),createdAt:String(row.created_at)});
+    notes.set(row.target_user_id,list);
+  }
   return {query,limited:(rows.results??[]).length>50,users:base.map((row:any)=>({
     userId:String(row.user_id),callsign:String(row.callsign),username:row.username===null?null:String(row.username),selectedWorld:row.selected_world===null?null:String(row.selected_world),
-    createdAt:String(row.created_at),lastSeen:row.last_seen===null?null:String(row.last_seen),saveCount:Number(row.save_count)||0,characters:characters.get(row.user_id)??[],
+    createdAt:String(row.created_at),lastSeen:row.last_seen===null?null:String(row.last_seen),saveCount:Number(row.save_count)||0,characters:characters.get(row.user_id)??[],notes:notes.get(row.user_id)??[],
   }))};
 }
