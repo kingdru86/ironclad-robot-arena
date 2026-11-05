@@ -92,7 +92,7 @@
  }
  async function deploy(){const chosenPilot=typeof pilot==='number'?pilot:0;const result=await call({action:'start',pilot:chosenPilot,tier:$('tbTier').value,difficulty:$('tbDifficulty').value});if(result?.resumed)message('Resumed your previous encounter.');}
  async function act(command,choice){if(!current||current.status!=='active'||pending)return;await call({action:'turn',battleId:current.id,version:current.version,command,choice});}
- async function claim(){if(!current||pending)return;const result=await call({action:'claim',battleId:current.id,version:current.version});if(result?.reward){const item=result.reward.item;message('Claimed '+number(result.reward.xp)+' XP, '+number(result.reward.credits)+' Credits, and '+item.rarity+' '+item.name+' (iLvl '+item.itemLevel+').'+(item.hiddenTrait?' Hidden Trait found!':''));}}
+ async function claim(){if(!current||pending)return;const result=await call({action:'claim',battleId:current.id,version:current.version});if(result?.reward){if(typeof loadCloud==='function')await loadCloud();const item=result.reward.item;message('Claimed '+number(result.reward.xp)+' XP, '+number(result.reward.credits)+' Credits, and '+item.rarity+' '+item.name+' (iLvl '+item.itemLevel+').'+(item.hiddenTrait?' Hidden Trait found!':''));}}
  function open(){
   ['garage','explore','help'].forEach(id=>$(id)?.classList.add('hidden'));
   battle.classList.remove('hidden');battle.classList.add('turn-active');
