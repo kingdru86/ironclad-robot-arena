@@ -1,0 +1,65 @@
+/* Ironclad — classic command-based battle, matching the existing equipment template. */
+#turnBattle[hidden]{display:none!important}
+#battle.turn-active>.hud,#battle.turn-active>.arena-wrap,#battle.turn-active>.arena-controls,#battle.turn-active>.replay-controls,#battle.turn-active>#abilityHint,#battle.turn-active>#matchReport,#battle.turn-active>#npcTactics{display:none!important}
+#battle.turn-active>.heading{display:none}
+#battle.turn-active{--tb-edge:#b78a43;--tb-gold:#f0ca78;--tb-purple:#bd75ff;--tb-blue:#71c7ef;color:#e9e9ef;font-family:Georgia,'Times New Roman',serif}
+#turnBattle{width:min(1530px,100%);margin:14px auto 38px}
+.tb-title{border:2px ridge #b08347;background:linear-gradient(125deg,#1d2531,#080c13 45%,#1a2431);color:#e5e8f5;padding:15px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:clamp(16px,1.6vw,25px);font-weight:700;letter-spacing:1px;box-shadow:inset 0 0 14px #000,0 0 15px #9e752d55}
+.tb-turn{font-size:12px;color:#a9eb9c;white-space:nowrap;letter-spacing:.7px}
+.tb-layout{display:grid;grid-template-columns:minmax(205px,1fr) minmax(330px,2fr) minmax(205px,1fr);gap:13px;align-items:stretch;margin-top:14px}
+.tb-panel,.tb-center{background:repeating-linear-gradient(127deg,#151c27 0 2px,#0b1019 2px 32px);border:2px ridge #826847;box-shadow:inset 0 0 19px #03060d;border-radius:8px;padding:14px;min-width:0}
+.tb-panel-title,.tb-battle-head{border-bottom:1px solid #546076;padding:4px 2px 11px;font-weight:700;color:#c995ff;font-size:15px;letter-spacing:.5px}
+.tb-enemy .tb-panel-title{color:#ff8995}
+.tb-panel h2{font-size:clamp(17px,1.7vw,25px);line-height:1.3;margin:13px 0 3px;color:#fff}
+.tb-level{font-size:12px;color:#d1cdde;display:flex;justify-content:space-between}
+.tb-level span{color:#f6d285}
+.tb-robot-mark{height:120px;display:grid;place-items:center;position:relative;color:#9662de;font-size:105px;text-shadow:0 0 23px #8e41ff88}
+.tb-robot-mark span{position:absolute;color:#d0afff;font-size:42px}
+.tb-enemy .tb-robot-mark{color:#c85a64;text-shadow:0 0 23px #e84b4b70}
+.tb-enemy .tb-robot-mark span{color:#ffc1b7}
+.tb-meter-label{display:flex;justify-content:space-between;font:bold 12px/1.8 Georgia;margin-top:7px}
+.tb-meter-label b{color:#eae8f0}
+.tb-meter{border:1px solid #5587b0;background:#060d15;height:16px;overflow:hidden;border-radius:3px;box-shadow:inset 0 0 5px #050606}
+.tb-meter i{display:block;height:100%;transition:width .2s;background:linear-gradient(#50e88b,#0b9f4e)}
+.tb-energy i{background:linear-gradient(#68dcff,#147eea)}
+.tb-character-stats{margin-top:14px;border:1px solid #40526a;border-radius:4px;padding:7px}
+.tb-character-stats p{display:flex;justify-content:space-between;gap:8px;margin:0;padding:6px 0;border-bottom:1px solid #ffffff18;font-size:12px}
+.tb-character-stats p:last-child{border:0}
+.tb-character-stats b{color:#fff;font-weight:normal}
+.tb-weapon,.tb-effects{margin-top:12px;border:1px solid #4f6682;background:#0b101ab8;padding:12px;border-radius:5px}
+.tb-weapon small,.tb-effects small{display:block;color:#9fc8ed;font-size:11px;letter-spacing:.5px;margin-bottom:7px}
+.tb-weapon strong{display:block;color:#e8cd8a;font-size:15px}
+.tb-trait-name{color:#85e79f;font-size:12px;line-height:1.5;margin-top:8px}
+.tb-tag{display:inline-block;padding:4px 6px;border:1px solid #9b6cab;color:#e5cbff;background:#25142c;margin:3px 4px 3px 0;font-size:11px}
+.tb-muted,.tb-placeholder{color:#a4a9b7;font-size:12px}
+.tb-center{display:flex;flex-direction:column;padding:12px}
+.tb-battle-head{display:flex;justify-content:space-between;gap:8px;color:#b8f8aa}
+.tb-battle-head span{color:#e9bf79;font-size:12px}
+.tb-log{height:480px;min-height:250px;overflow-y:auto;background:#060a10e8;border:1px solid #455a75;padding:11px;margin-top:11px;font:13px/1.7 ui-monospace,Consolas,monospace;scrollbar-color:#68758d #0a0d13}
+.tb-log-entry{padding:2px 5px;border-bottom:1px solid #ffffff0a;overflow-wrap:anywhere}
+.tb-log-entry small{display:inline-block;width:39px;color:#8d9da8;font-size:11px}
+.tb-system{color:#a7f3b7}.tb-critical{color:#ffd47e}.tb-trait{color:#8de6a2}.tb-status{color:#f2ae73}.tb-dodge{color:#86d3f5}.tb-heal{color:#78df9c}.tb-attack{color:#e8dcec}.tb-item{color:#9cd4ff}.tb-skill{color:#d5b4ff}
+.tb-action-head{margin-top:10px;border-top:2px solid #c29448;padding:10px 4px 6px;text-align:center;font:bold 15px Georgia;color:#f4cb70}
+.tb-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.tb-actions button{min-width:0;min-height:70px;display:flex;flex-direction:column;gap:5px;align-items:center;justify-content:center;border:1px solid #7a8aab;border-radius:6px;background:linear-gradient(#293b50,#101925);color:#e4dcf5;font:26px Georgia;cursor:pointer}
+.tb-actions button span{font-size:14px}
+.tb-actions button:disabled,.tb-submenu button:disabled{opacity:.4;cursor:not-allowed}
+.tb-actions button:not(:disabled):hover,.tb-submenu button:not(:disabled):hover{border-color:#c78bf4;box-shadow:0 0 13px #8e5abe66}
+.tb-submenu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:8px}
+.tb-submenu:empty{display:none}
+.tb-submenu button{background:#1b2132;color:#e7e1f6;text-align:left;border:1px solid #775ca0;padding:12px;border-radius:5px;cursor:pointer}
+.tb-submenu small{display:block;font:11px Georgia;color:#b5b9c7;margin-top:3px}
+.tb-alert{color:#ffb7a5;font:12px/1.5 ui-monospace,monospace;padding:10px 3px;min-height:27px}
+#tbRewards{margin-top:auto;text-align:center}
+#tbRewards .primary{width:100%;padding:13px}
+.tb-reward-complete{color:#a0f0b1;font-size:13px}
+.tb-setup{border:1px solid #72593a;background:#101722;display:flex;flex-wrap:wrap;align-items:end;gap:9px;padding:13px;margin-top:13px;border-radius:6px}
+.tb-setup label{color:#d4b77f;font:11px ui-monospace,monospace;display:flex;flex-direction:column;gap:5px}
+.tb-setup select{background:#0a111b;color:#d9e7fa;border:1px solid #52657e;border-radius:4px;padding:10px;min-width:125px}
+.tb-setup button{min-height:40px;padding:8px 17px}
+@media(max-width:930px){.tb-layout{grid-template-columns:1fr 1fr}.tb-center{grid-column:1/-1;grid-row:2}.tb-panel{grid-row:1}.tb-robot-mark{height:80px;font-size:75px}.tb-robot-mark span{font-size:32px}.tb-log{height:340px}}
+@media(max-width:540px){.tb-layout{gap:7px}.tb-panel,.tb-center{padding:8px}.tb-panel h2{font-size:14px}.tb-panel-title{font-size:11px}.tb-robot-mark{height:53px;font-size:48px}.tb-robot-mark span{font-size:22px}.tb-level,.tb-meter-label{font-size:10px}.tb-character-stats p{font-size:10px}.tb-weapon,.tb-effects{padding:7px}.tb-weapon strong{font-size:11px}.tb-title{padding:10px;font-size:14px}.tb-turn{font-size:9px}.tb-actions button{min-height:63px;font-size:22px}.tb-actions button span{font-size:12px}.tb-log{height:300px;font-size:11px;padding:6px}.tb-setup{gap:8px}.tb-setup select{min-width:110px}.tb-setup button{flex:1}}
+
+.tb-robot-art{display:block;width:100%;height:135px;object-fit:contain;margin:4px auto 10px;filter:drop-shadow(0 0 12px #9b5bed99)}
+.tb-enemy .tb-robot-art{filter:drop-shadow(0 0 12px #dc585f77)}
+@media(max-width:540px){.tb-robot-art{height:88px;margin:1px auto 5px}}

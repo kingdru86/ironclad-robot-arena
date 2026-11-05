@@ -1,6 +1,8 @@
 import { env } from 'cloudflare:workers';
 import { getSelectedServerSave } from '../../../../lib/server-saves';
 import { buildSchema } from '../../../../lib/build-schema';
+import '../../../../public/game/items-engine.js';
+const Items=(globalThis as any).IroncladItems;
 import { createInSlot, firstFreeSlot, rosterFromPayload, type Vault } from '../../../../lib/character-mutations';
 import { ensurePublicCharacterIds, syncCurrentHallOfFame } from '../../../../lib/hall-of-fame';
 
@@ -19,7 +21,7 @@ export async function POST(request: Request) {
   if (!name || name.length > 18) return new Response('Use a robot name of 1–18 characters.', { status: 400 });
   const chassis=String(data.get('chassis')??'0'),archetype=String(data.get('archetype')??'strength');
   const color=String(data.get('color')??'#d8c7a0'),accent=String(data.get('accent')??'#ff6b2d');
-  if(!/^[0-2]$/.test(chassis)||!['strength','intelligence','willpower','dexterity'].includes(archetype)||!/^#[\da-f]{6}$/i.test(color)||!/^#[\da-f]{6}$/i.test(accent))return new Response('Choose a valid frame, archetype and paint colors.',{status:400});
+  if(!/^[0-2]$/.test(chassis)||!['strength','intelligence','willpower','dexterity','trojan','assassin','ninja','monk','pirate','dragon_warrior','windwalker','thunderstriker'].includes(archetype)||!/^#[\da-f]{6}$/i.test(color)||!/^#[\da-f]{6}$/i.test(accent))return new Response('Choose a valid frame, archetype and paint colors.',{status:400});
   const { serverId, save } = await getSelectedServerSave(userId);
   if (!serverId) return new Response('Select an available server first.', { status: 409 });
   if(data.has('serverId')&&data.get('serverId')!==serverId)return new Response('Your selected server changed. Return to server selection.',{status:409});
@@ -29,7 +31,7 @@ export async function POST(request: Request) {
   const slot = requestedSlot === null ? firstFreeSlot(roster) : /^[0-2]$/.test(String(requestedSlot)) ? Number(requestedSlot) : -1;
   if (slot < 0 || roster[slot]) return new Response('Choose an empty character slot.', { status: 409 });
   const slots = ['head','chassis','shoulders','arms','hands','legs','drive','reactor','module','weapon'];
-  const build = buildSchema.parse({
+  const newCharacter = {
     publicCharacterId: crypto.randomUUID(),
     createdAt: new Date().toISOString(),
     name, chassis: Number(chassis), head: 0, weapon: 0, drive: 0, color, accent,
@@ -38,7 +40,11 @@ export async function POST(request: Request) {
     progression: { level: 1, rebirth: 0, xp: 0, lifetimeXp: 0, cycle: 'initial', attributeBudget: 0 },
     forging: Object.fromEntries(slots.map(slot => [slot, Array.from({length:3}, () => ({quality:0,plus:0,sockets:0,gems:0}))])),
     inventoryV2: { version: 2, items: [], equipped: {}, prunedStatic: true },
-  });
+  };
+  // Give each new character three pre-equipped level-1 items, exactly once.
+  // No random-drop-only hidden trait can appear on starter equipment.
+  Items.starterKit(newCharacter,()=>crypto.randomUUID());
+  const build = buildSchema.parse(newCharacter);
   const held = await env.DB!.prepare('SELECT stash,materials FROM empty_roster_vaults WHERE user_id=? AND server_id=?').bind(userId,serverId).first<{stash:string;materials:string}>();
   const heldVault: Vault | undefined = held ? { stash: JSON.parse(held.stash), materials: JSON.parse(held.materials) } : undefined;
   const next = createInSlot(roster,slot,build,heldVault);

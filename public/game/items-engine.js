@@ -65,7 +65,7 @@
   const quote=craftQuote(build,bank,input.recipeId,input.slot,input.model,input.weaponKind);
   if(!quote.allowed)throw Error(quote.reason);
   if(typeof input.id!=='string'||!input.id||build.inventoryV2.items.some(i=>i.id===input.id))throw Error('Invalid new equipment ID.');
-  const item=makeItem({id:input.id,slot:input.slot,model:input.model,weaponKind:input.weaponKind,rarity:quote.recipe.rarity,origin:'crafted'},random);
+  const item=makeItem({id:input.id,slot:input.slot,model:input.model,weaponKind:input.weaponKind,rarity:quote.recipe.rarity,origin:'crafted',itemLevel:Math.min(progressionRules.levelCap,Math.max(1,Math.trunc(build.progression?.level||1)))},random);
   item.description='Forged at the Blacksmith with rarity-scaled stats.';
   bank.materials={...bank.materials,scrap:quote.remaining};build.inventoryV2.items.push(item);
   return{item,cost:quote.cost};
@@ -75,7 +75,7 @@
   const inv=build.inventoryV2;
   if(!item||!inv?.items.some(i=>i.id===item.id))return{allowed:false,reason:'Select an item from this character’s backpack.',scrap:0};
   const scrap=item.rarity+1;
-  if(Object.values(inv.equipped).includes(item.id))return{allowed:false,reason:'Unequip this item before salvaging it.',scrap};
+  if(Object.values(inv.equipped).includes(item.id)||inv.offhandWeaponId===item.id)return{allowed:false,reason:'Unequip this item before salvaging it.',scrap};
   if((inv.loadouts||[]).some(l=>Object.values(l.equipped).includes(item.id)))return{allowed:false,reason:'Remove this item from saved loadouts first.',scrap};
   if(item.sockets.some(Boolean))return{allowed:false,reason:'Remove socketed gems at Gemworks first.',scrap};
   return{allowed:true,reason:'Salvage permanently consumes this item and its upgrades.',scrap};
@@ -99,14 +99,15 @@
  function gemBP(gem){return gem.type==='legacy'?1:gem.rank===10?15:0;}
  function bpParts(item){return{rarity:rarities[item.rarity].bp,enhancement:item.enhancement,sockets:item.sockets.length*3,ga:gaCount(item)*2,gems:item.sockets.reduce((n,g)=>n+(g?gemBP(g):0),0),set:item.set?2:0};}
  function itemBP(item){return Math.min(rules.itemBPCap,Object.values(bpParts(item)).reduce((n,v)=>n+v,0));}
- function equipped(build){const inv=build.inventoryV2;if(!inv)return[];return Object.values(inv.equipped).map(id=>inv.items.find(x=>x.id===id)).filter(Boolean);}
+ function offhandWeapon(build){const inv=build?.inventoryV2;if(build?.archetype!=='trojan'||!inv?.offhandWeaponId)return null;const item=inv.items.find(x=>x.id===inv.offhandWeaponId);return item?.slot==='weapon'&&['sword','bat'].includes(item.weaponKind)&&inv.equipped.weapon!==item.id?item:null;}
+ function equipped(build){const inv=build.inventoryV2;if(!inv)return[];const base=Object.values(inv.equipped).map(id=>inv.items.find(x=>x.id===id)).filter(Boolean),off=offhandWeapon(build);if(off)base.push(off);return base;}
  function setCount(build){return equipped(build).filter(i=>i.set==='voidreign'&&setSlots.includes(i.slot)).length;}
  function power(build){const p={level:build.progression.level,rebirth:Math.min(progressionRules.rebirthCap,build.progression.rebirth||0)*progressionRules.bpPerRebirth,quality:0,plus:0,sockets:0,ga:0,gems:0,set:0};for(const item of equipped(build)){const n=bpParts(item);p.quality+=n.rarity;p.plus+=n.enhancement;p.sockets+=n.sockets;p.ga+=n.ga;p.gems+=n.gems;p.set+=n.set;}if(setCount(build)>=5)p.set+=10;return{...p,total:Object.values(p).reduce((a,b)=>a+b,0)};}
  const factor=item=>(1+item.endowment*.04)*1.1**item.transmutations;
  function baseValue(item){return round(item.baseValue*1.1**item.transmutations);}
  function affixValue(item,affix){return round(affix.value*factor(item));}
  function bonuses(build){const out={};const add=(k,v)=>out[k]=(out[k]||0)+v;for(const item of equipped(build)){if(item.baseType==='armor')add('armor',baseValue(item));for(const a of item.affixes){const def=affixes[a.type];add(def.key,affixValue(item,a)/(def.unit==='%'?100:1));}for(const g of item.sockets)if(g){const ranks=balance.gemStatRanks?.[g.type];if(ranks)for(const [k,values]of Object.entries(ranks))if(Array.isArray(values)&&values.length===10)add(k,values[g.rank-1]);}}const count=setCount(build);if(count>=2)add('hpPercent',.1);if(count>=3)add('damageReduction',.15);return out;}
- function itemForSlot(build,slot){const inv=build.inventoryV2;return inv?.items.find(i=>i.id===inv.equipped[slot])??null;}
+ function itemForSlot(build,slot){if(slot==='offhand')return offhandWeapon(build);const inv=build.inventoryV2;return inv?.items.find(i=>i.id===inv.equipped[slot])??null;}
  function weaponDamage(build){const w=itemForSlot(build,'weapon');return w&&w.baseType==='damage'?baseValue(w):null;}
  function voidAbility(build){const has=equipped(build).some(i=>i.ability==='void-dominion');return has?{chance:.1,duration:setCount(build)>=4?9:6,bonus:setCount(build)>=5?.45:.15,slow:setCount(build)>=5?.1:0}:null;}
  const rarityBaseline=[
@@ -127,23 +128,129 @@
  function weaponProfile(build){const item=itemForSlot(build,'weapon'),model=Number.isInteger(build.weapon)&&build.weapon>=0&&build.weapon<3?build.weapon:0;return weaponKinds[item?.weaponKind]||weaponKinds[['pulse','rail','scatter'][model]];}
  const legacyAnchors={strength:10,intelligence:10,willpower:10,dexterity:10,hp:1800,armor:90,damage:15,speed:8,crit:3,dodge:3,resist:8,regen:5,heal:8,attackSpeed:7,overpower:50};
  const baseAnchors={weapon:[130,320,90],head:[90,120,75],chassis:[260,180,360],shoulders:[80,60,70],arms:[70,60,80],hands:[60,45,50],legs:[100,75,90],drive:[70,55,80],reactor:[50,45,60],module:[35,40,30]};
- const baselineVersion=1;
+ const baselineVersion=2;
+ const itemLevelMax=140;
+ const itemLevelMultiplier=level=>Math.pow((Math.max(1,Math.min(itemLevelMax,level))+9)/(itemLevelMax+9),1.4);
+ // Provisional rarity: 0.1% of naturally dropped weapons; tune after simulations.
+ const hiddenTraitChance=.001;
+ // Provisional class-bound item chance; separate from hidden weapon traits.
+ const classItemChance=.02;
+ const classIds=['strength','dexterity','intelligence','willpower','trojan','assassin','ninja','monk','pirate','dragon_warrior','windwalker','thunderstriker'];
+ function canEquipClass(build,item){return !item?.requiredClass||item.requiredClass===build?.archetype;}
+ const hiddenWeaponTraits={
+  venomous_corruption:{id:'venomous_corruption',name:'Venomous Corruption',kind:'dot',chance:.20,damage:180,ticks:3,tickSeconds:1,damageType:'toxic'},
+  infernal_ignition:{id:'infernal_ignition',name:'Infernal Ignition',kind:'dot',chance:.18,damage:150,ticks:3,tickSeconds:1,damageType:'fire'},
+  serrated_wound:{id:'serrated_wound',name:'Serrated Wound',kind:'dot',chance:.17,damage:120,ticks:3,tickSeconds:1,damageType:'bleed'},
+  static_disruption:{id:'static_disruption',name:'Static Disruption',kind:'shock',chance:.12,drain:20,delay:1.5},
+  cryo_lock:{id:'cryo_lock',name:'Cryo Lock',kind:'slow',chance:.15,slow:.25,duration:3},
+  life_siphon:{id:'life_siphon',name:'Life Siphon',kind:'siphon',chance:.15,heal:75},
+  armor_shatter:{id:'armor_shatter',name:'Armor Shatter',kind:'armor-break',chance:.12,bonus:.15,duration:3},
+  energy_leech:{id:'energy_leech',name:'Energy Leech',kind:'drain',chance:.16,drain:30,restore:15}
+ };
+ function itemLevelOf(item){return Number.isInteger(item.itemLevel)?Math.max(1,Math.min(itemLevelMax,item.itemLevel)):1;}
  const anchor=type=>affixes[type]?.max??legacyAnchors[type];
  const clampRoll=n=>Math.max(0,Math.min(1,Number.isFinite(n)?n:.5));
  function affixRange(item,affix,effective=false){
   const d=affixes[affix.type];if(item.balanceVersion!==baselineVersion)return{min:d.min,max:d.max};
-  const [low,high]=rarityBaseline[item.rarity].roll,mult=(affix.ga?1.5:1)*(effective?factor(item):1);
-  return{min:round(anchor(affix.type)*low*mult),max:round(anchor(affix.type)*high*mult)};
+  const [,high]=rarityBaseline[item.rarity].roll,mult=(affix.ga?1.5:1)*itemLevelMultiplier(itemLevelOf(item))*(effective?factor(item):1);
+  const value=round(anchor(affix.type)*high*mult);return{min:value,max:value};
  }
- function baselineAffix(item,type,roll,ga=false,tempered=false){const a={type,ga,tempered,modifier:affixes[type].unit==='%'?'percent':'flat'},range=affixRange(item,a);return{...a,value:round(range.min+(range.max-range.min)*clampRoll(roll))};}
+ function baselineAffix(item,type,roll,ga=false,tempered=false){const a={type,ga,tempered,modifier:affixes[type].unit==='%'?'percent':'flat'},range=affixRange(item,a);return{...a,value:range.max};}
  function eligiblePool(slot){return Object.keys(affixes).filter(type=>!affixes[type].legacy&&(!affixes[type].slots||affixes[type].slots.includes(slot)));}
- function baselineBase(item,roll=.5){const [low,high]=rarityBaseline[item.rarity].base;return round(baseAnchors[item.slot][item.model]*(low+(high-low)*clampRoll(roll)));}
+ function baselineBase(item,roll=.5){const [,high]=rarityBaseline[item.rarity].base;return round(baseAnchors[item.slot][item.model]*high*itemLevelMultiplier(itemLevelOf(item)));}
  function makeItem(input,random=Math.random){
-  const {id,slot,model,rarity,origin}=input;if(!slots[slot]||!Number.isInteger(model)||model<0||model>2||!Number.isInteger(rarity)||rarity<0||rarity>4||!['found','crafted'].includes(origin))throw Error('Invalid item roll.');
-  const pool=eligiblePool(slot);for(let i=pool.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}
+  const {id,slot,model,rarity,origin}=input;if(input.itemLevel!==undefined&&(!Number.isInteger(input.itemLevel)||input.itemLevel<1||input.itemLevel>itemLevelMax))throw Error('Invalid Item Level.');if(!slots[slot]||!Number.isInteger(model)||model<0||model>2||!Number.isInteger(rarity)||rarity<0||rarity>4||!['found','crafted'].includes(origin))throw Error('Invalid item roll.');
+  // Stable affix selection for the same equipment family, model, rarity and item level.
+   const pool=eligiblePool(slot);
   const names={head:'Visor',chassis:'Frame Plate',shoulders:'Pauldrons',arms:'Actuators',hands:'Gauntlets',legs:'Greaves',drive:'Striders',reactor:'Reactor',module:'Control Seal',weapon:'Cannon'},prefix=['Iron','Emerald','Azure','Crimson','Astral'][rarity];
-  const item={id,slot,model,rarity,origin,rank:1,name:prefix+' '+names[slot],description:'Recovered arena equipment with rarity-scaled stats.',baseType:slot==='weapon'?'damage':'armor',baseValue:0,enhancement:0,endowment:0,transmutations:0,locked:false,durability:100,maxDurability:100,sellValue:null,set:null,ability:null,affixes:[],sockets:[],balanceVersion:baselineVersion};
-  if(slot==='weapon'){item.weaponKind=input.weaponKind||(random()<.5?['pulse','rail','scatter'][model]:['sword','bat','hammer'][Math.min(2,Math.floor(random()*3))]);if(!weaponKinds[item.weaponKind])throw Error('Unknown weapon type.');item.name=prefix+' '+weaponKinds[item.weaponKind].name;}item.baseValue=baselineBase(item,random());item.affixes=pool.slice(0,rarityBaseline[rarity].affixes).map(type=>baselineAffix(item,type,random()));return item;
+  const item={id,slot,model,rarity,origin,itemLevel:input.itemLevel??1,rank:1,name:prefix+' '+names[slot],description:'Recovered arena equipment with rarity-scaled stats.',baseType:slot==='weapon'?'damage':'armor',baseValue:0,enhancement:0,endowment:0,transmutations:0,locked:false,durability:100,maxDurability:100,sellValue:null,set:null,ability:null,affixes:[],sockets:[],balanceVersion:baselineVersion};
+  if(slot==='weapon'){item.weaponKind=input.weaponKind||(random()<.5?['pulse','rail','scatter'][model]:['sword','bat','hammer'][Math.min(2,Math.floor(random()*3))]);if(!weaponKinds[item.weaponKind])throw Error('Unknown weapon type.');item.name=prefix+' '+weaponKinds[item.weaponKind].name;}item.baseValue=baselineBase(item);item.affixes=pool.slice(0,rarityBaseline[rarity].affixes).map(type=>baselineAffix(item,type,.5));
+   if(origin==='found'&&random()<classItemChance)item.requiredClass=classIds[Math.floor(random()*classIds.length)];
+   if(slot==='weapon'&&origin==='found'&&random()<hiddenTraitChance){const keys=Object.keys(hiddenWeaponTraits);item.hiddenTrait=keys[Math.floor(random()*keys.length)];}
+   return item;
+ }
+ // Starter gear is created once, only by the authenticated character-creation
+ // endpoint. Fixed rolls cannot produce random-drop-only Hidden Traits or bonus
+ // class-restricted loot. The class weapon is explicitly locked to its class.
+ const starterWeapons={
+  strength:{kind:'hammer',model:2,label:'Warrior Impact Hammer'},
+  trojan:{kind:'sword',model:0,label:'Trojan One-Handed Sword'},
+  dexterity:{kind:'rail',model:1,label:'Archer Rail Bow'},
+  assassin:{kind:'bat',model:1,label:'Assassin Close-Combat Blade'},
+  ninja:{kind:'sword',model:0,label:'Ninja Precision Blade'},
+  monk:{kind:'bat',model:1,label:'Monk Impact Staff'},
+  pirate:{kind:'scatter',model:2,label:'Pirate Scatter Cannon'},
+  dragon_warrior:{kind:'sword',model:0,label:'Dragon Warrior Saber'},
+  windwalker:{kind:'sword',model:0,label:'Windwalker Light Blade'},
+  willpower:{kind:'pulse',model:0,label:'Water Taoist Restoration Emitter'},
+  intelligence:{kind:'pulse',model:0,label:'Fire Taoist Thermal Emitter'},
+  thunderstriker:{kind:'pulse',model:0,label:'Thunderstriker Arc Launcher'}
+ };
+ function starterKit(build,newId){
+  if(!build||!classIds.includes(build.archetype)||!build.inventoryV2)throw Error('Invalid starter character.');
+  const inv=build.inventoryV2;
+  if(inv.items.length||Object.keys(inv.equipped||{}).length)throw Error('Starter equipment can only be granted to a new character.');
+  if(typeof newId!=='function')throw Error('Starter item ID factory is required.');
+  const classWeapon=starterWeapons[build.archetype];
+  const templates=[
+   {slot:'chassis',model:build.chassis??0,name:'Starter Chest Armor'},
+   {slot:'legs',model:0,name:'Starter Leg Armor'},
+   {slot:'weapon',model:classWeapon.model,weaponKind:classWeapon.kind,name:classWeapon.label}
+  ];
+  const items=templates.map(template=>{
+   const item=makeItem({id:newId(),slot:template.slot,model:template.model,
+    weaponKind:template.weaponKind,rarity:0,origin:'found',itemLevel:1},()=>.5);
+   item.name=template.name;
+   item.description=template.slot==='weapon'
+    ?'Level 1 starter weapon assigned to the '+classProfiles[build.archetype].name+' class.'
+    :'Level 1 armor provided when this character was created.';
+   delete item.hiddenTrait;
+   delete item.requiredClass;
+   if(template.slot==='weapon')item.requiredClass=build.archetype;
+   return item;
+  });
+  if(new Set(items.map(x=>x.id)).size!==items.length)throw Error('Starter equipment IDs must be unique.');
+  inv.items.push(...items);
+  inv.equipped={chassis:items[0].id,legs:items[1].id,weapon:items[2].id};
+  inv.starterBackfillComplete=true;
+  syncModels(build);
+  return items;
+ }
+ // One-time repair for existing level-1 characters. It never replaces an item,
+ // overwrites equipment, or grants a second copy of a represented gear slot.
+ function backfillStarterKit(build,newId){
+  if(!build||build.progression?.level!==1||!classIds.includes(build.archetype))return{added:[],changed:false,reason:'not-eligible'};
+  const inv=build.inventoryV2;
+  if(!inv||inv.starterBackfillComplete)return{added:[],changed:false,reason:'already-processed'};
+  if(typeof newId!=='function')throw Error('Starter ID factory required.');
+  inv.equipped??={};
+  const classWeapon=starterWeapons[build.archetype];
+  const templates=[
+   {slot:'chassis',model:build.chassis??0,name:'Starter Chest Armor'},
+   {slot:'legs',model:0,name:'Starter Leg Armor'},
+   {slot:'weapon',model:classWeapon.model,weaponKind:classWeapon.kind,name:classWeapon.label}
+  ];
+  const missing=templates.filter(template=>!inv.items.some(i=>i.slot===template.slot));
+  if(inv.items.length+missing.length>30)return{added:[],changed:false,reason:'backpack-full'};
+  const added=missing.map(template=>{
+   const item=makeItem({id:newId(),slot:template.slot,model:template.model,
+    weaponKind:template.weaponKind,rarity:0,origin:'found',itemLevel:1},()=>.5);
+   item.name=template.name;
+   item.description=template.slot==='weapon'
+    ?'Level 1 starter weapon assigned to the '+classProfiles[build.archetype].name+' class.'
+    :'Level 1 armor granted to an existing level 1 character.';
+   delete item.hiddenTrait;
+   delete item.requiredClass;
+   if(template.slot==='weapon')item.requiredClass=build.archetype;
+   return item;
+  });
+  const existingIds=new Set(inv.items.map(i=>i.id));
+  if(added.some(i=>existingIds.has(i.id))||new Set(added.map(i=>i.id)).size!==added.length)throw Error('Duplicate starter item ID.');
+  inv.items.push(...added);
+  for(const item of added)if(!inv.equipped[item.slot])inv.equipped[item.slot]=item.id;
+  inv.starterBackfillComplete=true;
+  if(added.length)syncModels(build);
+  return{added,changed:true,reason:added.length?'backfilled':'already-equipped-or-owned'};
  }
  // Deterministic one-time rebalance: keep IDs, upgrades and roll positions; archive old stats.
  function rebalanceItem(item){
@@ -151,7 +258,7 @@
   if(!rarityBaseline[item.rarity]||!baseAnchors[item.slot])throw Error('Invalid saved equipment rarity or slot.');
   item.balanceOriginal={baseType:item.baseType,baseValue:item.baseValue,affixes:structuredClone(item.affixes)};
   const original=item.affixes,limit=rarityBaseline[item.rarity].affixes;
-  item.balanceVersion=baselineVersion;item.baseType=item.slot==='weapon'?'damage':'armor';item.baseValue=baselineBase(item);
+  item.itemLevel=itemLevelOf(item);item.balanceVersion=baselineVersion;item.baseType=item.slot==='weapon'?'damage':'armor';item.baseValue=baselineBase(item);
   const used=new Set(),natural=[];
   for(const a of original.filter(a=>!a.tempered)){
    if(natural.length>=limit||used.has(a.type))continue;
@@ -168,14 +275,16 @@
   if(tempered)natural.push(baselineAffix(item,tempered.type,.5,tempered.ga&&natural.filter(a=>a.ga).length<5,true));
   item.affixes=natural;return true;
  }
- function rebalanceBuilds(builds){let changed=false;for(const build of builds)for(const item of [...(build?.inventoryV2?.items||[]),...(build?.inventoryV2?.stash||[])])if(rebalanceItem(item))changed=true;return changed;}
+ function rebalanceBuilds(builds){let changed=false;for(const build of builds){for(const item of [...(build?.inventoryV2?.items||[]),...(build?.inventoryV2?.stash||[])]){if(!Number.isInteger(item.itemLevel)){item.itemLevel=Math.min(progressionRules.levelCap,Math.max(1,Math.trunc(build.progression?.level||1)));changed=true;}if(rebalanceItem(item))changed=true;}}return changed;}
 
  function reference(id='voidreign-reference'){return{id,slot:'chassis',model:2,rarity:4,origin:'found',rank:6,name:'Voidreign Frame Plate',description:'Forged in the void, resonating with the power of dominion. Those who wear it bend darkness to their will.',baseType:'armor',baseValue:1124,enhancement:9,endowment:9,transmutations:0,locked:false,durability:97,maxDurability:100,sellValue:26380,set:'voidreign',ability:'void-dominion',affixes:[{type:'life',value:1840,ga:true,tempered:false},{type:'reduction',value:13.6,ga:true,tempered:false},{type:'critical',value:46,ga:true,tempered:false},{type:'fire',value:78,ga:false,tempered:false},{type:'lightning',value:52,ga:false,tempered:false}],sockets:[{type:'core',rank:10},{type:'matrix',rank:10}]};}
  function migrate(build,index,definitions,options={}){if(build.inventoryV2)return;const items=[],loadout={};if(!options.fresh)for(const slot of Object.keys(slots)){const model=['chassis','head','weapon','drive'].includes(slot)?build[slot]:(build.gear[slot]??-1);if(model<0)continue;const old=build.forging[slot][model];const item=legacyItem({id:`legacy-${index}-${slot}-${model}`,slot,model,old,name:typeof definitions?.[slot]?.[model]==='string'?definitions[slot][model].slice(0,80):`${slots[slot]} MK.${model+1}`});items.push(item);loadout[slot]=item.id;}build.inventoryV2={version:2,items,equipped:loadout,prunedStatic:true};}
- function pruneStatic(build){const inv=build.inventoryV2;if(!inv)return 0;const retained=new Set([...Object.values(inv.equipped),...(inv.loadouts||[]).flatMap(entry=>Object.values(entry.equipped))]);const old=inv.items.length;inv.items=inv.items.filter(item=>{if(retained.has(item.id))return true;if(/^reference-[012]$/.test(item.id)){const baseline=reference(item.id);return JSON.stringify(item)!==JSON.stringify(baseline);}if(!/^legacy-[012]-(head|chassis|shoulders|arms|hands|legs|drive|reactor|module|weapon)-[0-2]$/.test(item.id))return true;return item.rarity!==item.model+2||item.enhancement>0||item.endowment>0||item.transmutations>0||item.locked||item.durability<100||item.sockets.length>0||item.sellValue!==null||item.affixes.some(a=>a.ga||a.tempered);});inv.prunedStatic=true;return old-inv.items.length;}
+ function pruneStatic(build){const inv=build.inventoryV2;if(!inv)return 0;const retained=new Set([...Object.values(inv.equipped),inv.offhandWeaponId,...(inv.loadouts||[]).flatMap(entry=>[...Object.values(entry.equipped),entry.offhandWeaponId])]);const old=inv.items.length;inv.items=inv.items.filter(item=>{if(retained.has(item.id))return true;if(/^reference-[012]$/.test(item.id)){const baseline=reference(item.id);return JSON.stringify(item)!==JSON.stringify(baseline);}if(!/^legacy-[012]-(head|chassis|shoulders|arms|hands|legs|drive|reactor|module|weapon)-[0-2]$/.test(item.id))return true;return item.rarity!==item.model+2||item.enhancement>0||item.endowment>0||item.transmutations>0||item.locked||item.durability<100||item.sockets.length>0||item.sellValue!==null||item.affixes.some(a=>a.ga||a.tempered);});inv.prunedStatic=true;return old-inv.items.length;}
  function syncModels(build){for(const slot of Object.keys(slots)){const item=itemForSlot(build,slot);if(['chassis','head','weapon','drive'].includes(slot)){if(item)build[slot]=item.model;}else build.gear[slot]=item?item.model:-1;}}
- function equipItem(build,id){const inv=build.inventoryV2,item=inv.items.find(i=>i.id===id);if(!item)throw Error('Item not found.');const other=equipped(build).filter(i=>i.slot!==item.slot);if(item.rarity===4&&item.origin==='crafted'&&other.filter(i=>i.rarity===4&&i.origin==='crafted').length>=2)throw Error('Only two Crafted Mythics can be equipped. Found Mythics use normal slot limits.');inv.equipped[item.slot]=id;syncModels(build);}
- function removeItem(build,id){const item=build.inventoryV2.items.find(i=>i.id===id);if(!item)throw Error('Item not found.');if(build.inventoryV2.equipped[item.slot]===id)delete build.inventoryV2.equipped[item.slot];syncModels(build);}
+ function equipItem(build,id){const inv=build.inventoryV2,item=inv.items.find(i=>i.id===id);if(!item)throw Error('Item not found.');if(!canEquipClass(build,item))throw Error('This item requires the '+(classProfiles[item.requiredClass]?.name||'specified')+' class.');if(inv.offhandWeaponId===id)throw Error('Unequip this weapon from your off hand first.');const other=equipped(build).filter(i=>i.id!==inv.equipped[item.slot]);if(item.rarity===4&&item.origin==='crafted'&&other.filter(i=>i.rarity===4&&i.origin==='crafted').length>=2)throw Error('Only two Crafted Mythics can be equipped. Found Mythics use normal slot limits.');inv.equipped[item.slot]=id;if(item.slot==='weapon'&&!['sword','bat'].includes(item.weaponKind))delete inv.offhandWeaponId;syncModels(build);}
+ function equipOffhand(build,id){if(build.archetype!=='trojan')throw Error('Only Trojans can dual wield.');const inv=build.inventoryV2,item=inv?.items.find(i=>i.id===id),main=itemForSlot(build,'weapon');if(!item||item.slot!=='weapon'||!['sword','bat'].includes(item.weaponKind))throw Error('Off hand requires a one-handed sword or impact bat.');if(!canEquipClass(build,item))throw Error('This offhand weapon requires the '+(classProfiles[item.requiredClass]?.name||'specified')+' class.');if(!main||!['sword','bat'].includes(main.weaponKind))throw Error('Equip a one-handed main weapon first.');if(main.id===id)throw Error('A weapon cannot be held in both hands.');if(item.rarity===4&&item.origin==='crafted'&&equipped(build).filter(i=>i.id!==inv.offhandWeaponId&&i.rarity===4&&i.origin==='crafted').length>=2)throw Error('Only two Crafted Mythics can be equipped.');inv.offhandWeaponId=id;return item;}
+ function unequipOffhand(build){delete build.inventoryV2.offhandWeaponId;}
+ function removeItem(build,id){const item=build.inventoryV2.items.find(i=>i.id===id);if(!item)throw Error('Item not found.');if(build.inventoryV2.offhandWeaponId===id)delete build.inventoryV2.offhandWeaponId;if(build.inventoryV2.equipped[item.slot]===id){delete build.inventoryV2.equipped[item.slot];if(item.slot==='weapon')delete build.inventoryV2.offhandWeaponId;}syncModels(build);}
  function wear(item,amount=balance.durabilityLoss){if(!Number.isInteger(amount)||amount<0)return false;item.durability=Math.max(0,item.durability-amount);return true;}
  const probability=n=>Number.isFinite(n)&&n>=0&&n<=1;
  function rollAffix(slot,type,random=Math.random,item=null){
@@ -219,6 +328,28 @@
  // Diablo IV 3.2.3 numeric XP template (levels 1–69); see BALANCE.md for provenance.
  // The sourced XP template covers IRONCLAD's full level 70 progression.
  const xpTemplate=[300,2250,5000,7500,10750,14796,20026,24010,28458,33396,40286,47934,56374,65644,75778,86814,97740,110686,124640,139640,158440,178658,200340,223536,248289,290620,332948,365648,400277,436886,475530,516260,559130,604192,651499,701104,753060,807419,864235,923559,985446,1049947,1117116,1187005,1259667,1335155,1413522,1494820,1579103,1666422,1756832,1850384,1947132,2047128,2150425,2257076,2367134,2480651,2597681,2718275,2842488,2970371,3101978,3237361,3376573,3519667,3666696,3817712,3972769];
+ // Archetype = robot class. Class training bonuses are separate from earned,
+ // freely allocated attribute points and are never consumed by respecs.
+ const classProfiles={
+  // Preserve historic IDs for players who selected one of the original four.
+  strength:{name:'Warrior',focus:'Strength + Willpower',primary:'strength',attributes:{strength:8,willpower:4},hpPercent:.04,armorPercent:.14,critBonus:0,damageBonus:0,description:'Armored frontline fighter with a defensive shield matrix.'},
+  dexterity:{name:'Archer',focus:'Dexterity + Strength',primary:'dexterity',attributes:{dexterity:8,strength:4},hpPercent:0,armorPercent:0,critBonus:.02,damageBonus:.04,description:'Ranged damage, accuracy, and powerful ranged volleys.'},
+  intelligence:{name:'Fire Taoist',focus:'Intelligence + Willpower',primary:'intelligence',attributes:{intelligence:8,willpower:4},hpPercent:0,armorPercent:0,critBonus:0,damageBonus:.06,description:'Reactor-powered thermal and energy attacks.'},
+  willpower:{name:'Water Taoist',focus:'Willpower + Intelligence',primary:'intelligence',attributes:{willpower:8,intelligence:4},hpPercent:.05,armorPercent:.02,critBonus:0,damageBonus:0,healBonus:.18,description:'Repair, cleansing, protective buffs and squad recovery.'},
+  trojan:{name:'Trojan',focus:'Strength + Dexterity',primary:'strength',attributes:{strength:8,dexterity:4},hpPercent:-.05,armorPercent:-.08,critBonus:.015,damageBonus:.08,dualWield:true,description:'Aggressive melee dual-wielder using two one-handed weapons.'},
+  assassin:{name:'Assassin',focus:'Dexterity + Strength',primary:'dexterity',attributes:{dexterity:9,strength:3},hpPercent:-.07,armorPercent:-.08,critBonus:.055,damageBonus:.07,description:'Close-quarters stealth burst and execution strikes.'},
+  ninja:{name:'Ninja',focus:'Dexterity + Intelligence',primary:'dexterity',attributes:{dexterity:9,intelligence:3},hpPercent:-.08,armorPercent:-.06,critBonus:.035,damageBonus:.05,description:'Agile evasive attacks and toxic-control techniques.'},
+  monk:{name:'Monk',focus:'Willpower + Dexterity',primary:'willpower',attributes:{willpower:7,dexterity:5},hpPercent:.06,armorPercent:.05,critBonus:.01,damageBonus:.02,healBonus:.12,description:'Martial combinations, balance, and restorative support.'},
+  pirate:{name:'Pirate',focus:'Strength + Dexterity',primary:'strength',attributes:{strength:7,dexterity:5},hpPercent:0,armorPercent:-.04,critBonus:.02,damageBonus:.08,description:'Explosive guns and heavy burst attacks.'},
+  dragon_warrior:{name:'Dragon Warrior',focus:'Strength + Willpower',primary:'strength',attributes:{strength:7,willpower:5},hpPercent:.05,armorPercent:.04,critBonus:.01,damageBonus:.05,description:'Close-range chained strikes and battlefield control.'},
+  windwalker:{name:'Windwalker',focus:'Dexterity + Willpower',primary:'dexterity',attributes:{dexterity:8,willpower:4},hpPercent:0,armorPercent:0,critBonus:.03,damageBonus:.03,description:'Fast adaptive fighting with offensive and defensive stances.'},
+  thunderstriker:{name:'Thunderstriker',focus:'Intelligence + Dexterity',primary:'intelligence',attributes:{intelligence:8,dexterity:4},hpPercent:-.02,armorPercent:0,critBonus:.025,damageBonus:.065,description:'Electrical bursts and disruption of enemy systems.'}
+ };
+ function classTraining(build){const profile=classProfiles[build?.archetype]||classProfiles.strength,level=Math.max(1,Math.min(progressionRules.levelCap,Math.trunc(build?.progression?.level||1)));
+  // Bonus growth is independent of the manually allocated character stat pool.
+  const stages=1+Math.floor((level-1)/10);
+  return{profile,stages,attributes:Object.fromEntries(Object.entries(profile.attributes).map(([key,value])=>[key,value*stages]))};
+ }
  const progressionRules={levelCap:70,rebirthCap:3,rebirthLevel:15,bpPerRebirth:5,rebirthStatBonus:.01,lateLevelGrowth:1.06};
  function xpRequired(level){if(!Number.isInteger(level)||level<1||level>=progressionRules.levelCap)return 0;return xpTemplate[level-1]??Math.round(xpTemplate.at(-1)*progressionRules.lateLevelGrowth**(level-69));}
  function progressionState(build){const p=build.progression||{};return{level:Math.min(progressionRules.levelCap,Math.max(1,Math.trunc(p.level||1))),rebirth:Math.min(progressionRules.rebirthCap,Math.max(0,Math.trunc(p.rebirth||0))),xp:Math.max(0,Math.trunc(p.xp||0)),lifetimeXp:Math.max(0,Math.trunc(p.lifetimeXp||0)),cycle:p.cycle||'legacy',...(Number.isInteger(p.attributeBudget)&&p.attributeBudget>=0?{attributeBudget:p.attributeBudget}:{})};}
@@ -246,21 +377,22 @@
   const index=value=>Number.isInteger(value)&&value>=0&&value<3?value:0;
   const chassis=index(build.chassis),head=index(build.head),weapon=index(build.weapon),drive=index(build.drive),g=bonuses(build);
   const keys=['strength','intelligence','willpower','dexterity'];
-  const attributes=Object.fromEntries(keys.map(key=>[key,(Number.isFinite(build.attributes?.[key])?build.attributes[key]:combatBase.attributes[key])+(g[key]||0)]));
-  const archetype=keys.includes(build.archetype)?build.archetype:'strength',primary=attributes[archetype];
+  const training=classTraining(build);
+   const attributes=Object.fromEntries(keys.map(key=>[key,(Number.isFinite(build.attributes?.[key])?build.attributes[key]:combatBase.attributes[key])+(g[key]||0)+(training.attributes[key]||0)]));
+  const archetype=training.profile.primary||'strength',primary=attributes[archetype];
   const passive=['assault-calibration','reactive-armor','evasion-matrix'].includes(build.combat?.passive)?build.combat.passive:'assault-calibration';
-  const armorBase=combatBase.core.armor+attributes.strength*combatBase.core.armorPerStrength+(g.armor||0),armor=armorBase*(passive==='reactive-armor'?1.12:1),passiveReduction=passive==='reactive-armor'?.05:0;
+  const armorBase=combatBase.core.armor+attributes.strength*combatBase.core.armorPerStrength+(g.armor||0),armor=armorBase*(passive==='reactive-armor'?1.12:1)*(1+training.profile.armorPercent),passiveReduction=passive==='reactive-armor'?.05:0;
   const result={
-   hp:Math.round(((combatBase.chassis.life[chassis]+combatBase.head.life[head]+combatBase.drive.life[drive])*10+(g.hp||0))*(1+(g.hpPercent||0))),
+   hp:Math.round(((combatBase.chassis.life[chassis]+combatBase.head.life[head]+combatBase.drive.life[drive])*10+(g.hp||0))*(1+(g.hpPercent||0))*(1+training.profile.hpPercent)),
    speed:(combatBase.chassis.speed[chassis]*combatBase.drive.speed[drive]+(g.speed||0))*(passive==='evasion-matrix'?1.06:1),
    damage:Math.round(((weaponDamage(build)??(combatBase.weapon.damage[weapon]*10))+(g.damage||0))*(1+primary*.01)*(1+(g.damagePercent||0))*(passive==='assault-calibration'?1.08:1)),
    rate:combatBase.weapon.rate[weapon]*(head===2?.9:1)/(1+(g.attackSpeed||0)),bullet:combatBase.weapon.projectile[weapon]*(head===1?1.12:1),armor,
-   critDamage:combatBase.core.criticalDamage+(g.critDamage||0),crit:Math.min(.75,combatBase.core.criticalChance+attributes.dexterity*combatBase.core.criticalPerDexterity+(g.crit||0)),dodge:Math.min(.5,attributes.dexterity*combatBase.core.dodgePerDexterity+(g.dodge||0)+(passive==='evasion-matrix'?.06:0)),
-   regen:combatBase.core.energyRegen+attributes.willpower*combatBase.core.energyRegenPerWillpower+(g.regen||0),heal:1+attributes.willpower*combatBase.core.healingPerWillpower+(g.heal||0),overpower:1+attributes.willpower*combatBase.core.overpowerPerWillpower+(g.overpower||0),energyCost:combatBase.weapon.energyCost[weapon],attributes,
+   critDamage:combatBase.core.criticalDamage+(g.critDamage||0),crit:Math.min(.75,combatBase.core.criticalChance+attributes.dexterity*combatBase.core.criticalPerDexterity+(g.crit||0)+training.profile.critBonus),dodge:Math.min(.5,attributes.dexterity*combatBase.core.dodgePerDexterity+(g.dodge||0)+(passive==='evasion-matrix'?.06:0)),
+   regen:combatBase.core.energyRegen+attributes.willpower*combatBase.core.energyRegenPerWillpower+(g.regen||0),heal:1+attributes.willpower*combatBase.core.healingPerWillpower+(g.heal||0)+(training.profile.healBonus||0),overpower:1+attributes.willpower*combatBase.core.overpowerPerWillpower+(g.overpower||0),energyCost:combatBase.weapon.energyCost[weapon],attributes,
   };
   const profile=weaponProfile(build);if(profile.category==='melee'){result.rate=profile.rate/(1+(g.attackSpeed||0));result.energyCost=profile.cost;result.bullet=0;result.meleeReach=profile.reach;}
   const p=progressionState(build),levelScale=1+(p.level-1)*.004,rebirthScale=1+p.rebirth*.01;
-  result.hp=Math.round(result.hp*levelScale*rebirthScale);result.damage=Math.round(result.damage*levelScale*rebirthScale);
+  result.hp=Math.round(result.hp*levelScale*rebirthScale);result.damage=Math.round(result.damage*levelScale*rebirthScale*(1+(training.profile.damageBonus||0)));
   result.maxEnergy=Math.round(combatBase.core.energy+(g.maxEnergy||0));result.cooldownReduction=Math.min(.5,g.cooldownReduction||0);result.resourceCostReduction=Math.min(.5,g.resourceCostReduction||0);result.resourceGeneration=g.resourceGeneration||0;
   result.energyCost=Math.max(1,result.energyCost*(1-result.resourceCostReduction));result.regen*=1+result.resourceGeneration;result.blockChance=Math.min(.5,g.blockChance||0);result.blockReduction=.35;
   result.lifeOnHit=g.lifeOnHit||0;result.lifeOnKill=g.lifeOnKill||0;result.thorns=g.thorns||0;result.luckyHitBonus=Math.min(1,g.luckyHit||0);result.luckyRepairChance=Math.min(1,.1*(1+result.luckyHitBonus));result.overpowerChance=.03;result.vulnerableMultiplier=1.2+(g.vulnerable||0);
@@ -270,5 +402,5 @@
   result.mitigation=result.damageReductions.physical;result.resist=result.damageReductions.lightning;result.fireResistance=result.resistances.fire;result.toughness=Math.min(...Object.values(result.toughnessByType));return result;
  }
  function baseCombatStats(build){return combatStats({...build,inventoryV2:{version:2,items:[],equipped:{}}});}
- root.IroncladItems={backpackCapacity:30,recipes,craftQuote,craftEquipment,salvageQuote,salvage,materialCap,slots,rarities,weaponKinds,weaponProfile,rarityBaseline,baselineVersion,affixRange,baselineAffix,rebalanceItem,rebalanceBuilds,affixes,combatAffixes,gems,modifierTypes,rules,balance,progression,combatBase,baseCombatStats,combatStats,setSlots,gaCount,gemBP,bpParts,itemBP,equipped,setCount,power,factor,baseValue,affixValue,bonuses,itemForSlot,weaponDamage,voidAbility,makeItem,reference,migrate,pruneStatic,syncModels,equipItem,removeItem,wear,rollAffix,workshopReady,modify};
+ root.IroncladItems={backfillStarterKit,starterKit,starterWeapons,classItemChance,classIds,canEquipClass,classProfiles,classTraining,offhandWeapon,equipOffhand,unequipOffhand,itemLevelMax,itemLevelMultiplier,itemLevelOf,hiddenTraitChance,hiddenWeaponTraits,backpackCapacity:30,recipes,craftQuote,craftEquipment,salvageQuote,salvage,materialCap,slots,rarities,weaponKinds,weaponProfile,rarityBaseline,baselineVersion,affixRange,baselineAffix,rebalanceItem,rebalanceBuilds,affixes,combatAffixes,gems,modifierTypes,rules,balance,progression,combatBase,baseCombatStats,combatStats,setSlots,gaCount,gemBP,bpParts,itemBP,equipped,setCount,power,factor,baseValue,affixValue,bonuses,itemForSlot,weaponDamage,voidAbility,makeItem,reference,migrate,pruneStatic,syncModels,equipItem,removeItem,wear,rollAffix,workshopReady,modify};
 })(typeof window!=='undefined'?window:globalThis);

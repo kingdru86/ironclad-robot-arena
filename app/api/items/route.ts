@@ -24,7 +24,7 @@ export async function POST(request:Request){
   if(!row)return json({error:'Load your robots before managing gear.'},404);
   if(row.revision!==body.revision)return json({error:'Your save changed on another device. Reload the cloud version.'},409);
   const builds=JSON.parse(row.payload),b=builds[body.pilot];if(!Array.isArray(builds)||builds.length<1||builds.length>3||!b)return json({error:'Load your character save first.'},409);ensurePublicCharacterIds(builds);let outcome:string|null=null,claimedMatchId:string|null=null,itemName:string|null=null,saleAmount:number|null=null,rewards:any=null,materialsEarned:any=null,materialsSpent:any=null;
-  if(body.action==='init'){builds.forEach((build:any,index:number)=>{if(build)I.migrate(build,index,body.names,{fresh:body.fresh===true||index===2});});}
+  if(body.action==='init'){builds.forEach((build:any,index:number)=>{if(build){I.migrate(build,index,body.names,{fresh:body.fresh===true||index===2});I.backfillStarterKit(build,()=>crypto.randomUUID());}});}
   else if(body.action==='consume'){
    if(!['repair','energy'].includes(body.consumable))return json({error:'Select a repair kit or energy cell.'},400);
    const supplies={repairKits:b.combat?.consumables?.repairKits??3,energyCells:b.combat?.consumables?.energyCells??3};
@@ -49,7 +49,7 @@ export async function POST(request:Request){
     if(body.action==='bankDeposit'){
      const item=inv.items.find((entry:any)=>entry.id===body.itemId);if(!item)return json({error:'Item not in your backpack.'},404);
      itemName=item.name;
-     if(Object.values(inv.equipped).includes(item.id))return json({error:'Unequip the item before banking it.'},400);
+     if(Object.values(inv.equipped).includes(item.id)||inv.offhandWeaponId===item.id)return json({error:'Unequip the item before banking it.'},400);
      if((inv.loadouts||[]).some((entry:any)=>Object.values(entry.equipped).includes(item.id)))return json({error:'Remove the item from saved loadouts before banking it.'},400);
      if(bank.stash.length>=60)return json({error:'Bank is full (60 items).'},400);
      if(bank.stash.some((entry:any)=>entry.id===item.id))return json({error:'Item already in the bank.'},409);
@@ -68,7 +68,7 @@ export async function POST(request:Request){
     inv.loadouts??=[];
     const index=inv.loadouts.findIndex((entry:any)=>entry.name.toLowerCase()===name.toLowerCase());
     if(index<0&&inv.loadouts.length>=5)return json({error:'Maximum of five saved loadouts.'},400);
-    const entry={name,equipped:{...inv.equipped}};
+    const entry={name,equipped:{...inv.equipped},...(inv.offhandWeaponId?{offhandWeaponId:inv.offhandWeaponId}:{})};
     if(index>=0)inv.loadouts[index]=entry;else inv.loadouts.push(entry);
     outcome='loadout-saved';
    }else if(body.action==='equipLoadout'||body.action==='deleteLoadout'){
@@ -77,9 +77,10 @@ export async function POST(request:Request){
     if(body.action==='deleteLoadout'){inv.loadouts.splice(index,1);outcome='loadout-deleted';}
     else{
      const chosen=inv.loadouts[index].equipped;
-     for(const [slot,id] of Object.entries(chosen))if(!inv.items.some((item:any)=>item.id===id&&item.slot===slot))return json({error:'A loadout item is missing.'},400);
-     if(Object.values(chosen).map(id=>inv.items.find((item:any)=>item.id===id)).filter((item:any)=>item?.rarity===4&&item.origin==='crafted').length>2)return json({error:'Only two Crafted Mythics may be equipped.'},400);
-     inv.equipped={...chosen};I.syncModels(b);outcome='loadout-equipped';
+     for(const [slot,id] of Object.entries(chosen))if(!inv.items.some((item:any)=>item.id===id&&item.slot===slot&&I.canEquipClass(b,item)))return json({error:'This loadout contains missing or class-restricted equipment.'},400);
+     if(inv.loadouts[index].offhandWeaponId&&!inv.items.some((item:any)=>item.id===inv.loadouts[index].offhandWeaponId&&I.canEquipClass(b,item)))return json({error:'This loadout offhand is restricted to a different class.'},400);
+     if([...Object.values(chosen),...(inv.loadouts[index].offhandWeaponId?[inv.loadouts[index].offhandWeaponId]:[])].map(id=>inv.items.find((item:any)=>item.id===id)).filter((item:any)=>item?.rarity===4&&item.origin==='crafted').length>2)return json({error:'Only two Crafted Mythics may be equipped.'},400);
+     inv.equipped={...chosen};delete inv.offhandWeaponId;if(b.archetype==='trojan'&&inv.loadouts[index].offhandWeaponId){I.equipOffhand(b,inv.loadouts[index].offhandWeaponId);}I.syncModels(b);outcome='loadout-equipped';
     }
    }else if(body.action==='claim'){
     if(typeof body.matchId!=='string'||!/^[\da-f-]{36}$/i.test(body.matchId))return json({error:'Select a completed match.'},400);
@@ -98,15 +99,19 @@ export async function POST(request:Request){
     }
     if(inv.items.length>=I.backpackCapacity)return json({error:`Inventory is full (${I.backpackCapacity} items). Bank or discard unused gear first.`},400);
     const slot=Object.keys(I.slots)[Math.floor(random()*10)],rarity=I.progression.rollRarity(rewards?.tier||'regular',random),model=Math.floor(random()*3);
-    const item=I.makeItem({id:crypto.randomUUID(),slot,model,rarity,origin:'found'},random);inv.items.push(item);body.itemId=item.id;itemName=item.name;claimedMatchId=body.matchId;outcome='loot-claimed';
+    const earnedLevel=Math.min(I.progression.rules.levelCap,Math.max(1,Math.trunc(summary.progressionSnapshot?.level||b.progression?.level||1)));
+    const itemLevel=earnedLevel===I.progression.rules.levelCap?earnedLevel:Math.max(1,Math.min(I.progression.rules.levelCap,earnedLevel+Math.floor(random()*15)-7));
+    const item=I.makeItem({id:crypto.randomUUID(),slot,model,rarity,origin:'found',itemLevel},random);inv.items.push(item);body.itemId=item.id;itemName=item.name;claimedMatchId=body.matchId;outcome='loot-claimed';
    }else if(body.action==='found'||body.action==='craft'){
     return json({error:'Equipment is earned from completed matches.'},422);
    }else{
     const item=inv.items.find((i:any)=>i.id===body.itemId);if(!item)return json({error:'Item not found.'},404);itemName=item.name;
     if(body.action==='equip')I.equipItem(b,item.id);
+    else if(body.action==='equipOffhand'){I.equipOffhand(b,item.id);outcome='offhand-equipped';}
+    else if(body.action==='unequipOffhand'){if(inv.offhandWeaponId!==item.id)return json({error:'This weapon is not equipped in the off hand.'},400);I.unequipOffhand(b);outcome='offhand-unequipped';}
     else if(body.action==='unequip')I.removeItem(b,item.id);
     else if(body.action==='salvage'){if(body.confirmed!==true)return json({error:'Review and confirm salvage first.'},400);materialsEarned=I.salvage(b,builds.find(Boolean).inventoryV2,item.id);outcome='salvaged';}
-    else if(body.action==='sell'||body.action==='discard'){if(body.confirmed!==true)return json({error:`Review and confirm ${body.action} first.`},400);if(Object.values(inv.equipped).includes(item.id))return json({error:'Unequip or replace this item before removing it.'},400);if((inv.loadouts||[]).some((entry:any)=>Object.values(entry.equipped).includes(item.id)))return json({error:'Remove this item from saved loadouts before removing it.'},400);if(body.action==='sell'&&item.sellValue===null)return json({error:'Sell value is awaiting balance values.'},422);inv.items=inv.items.filter((i:any)=>i.id!==item.id);if(body.action==='sell'){inv.silver=(inv.silver||0)+item.sellValue;saleAmount=item.sellValue;}outcome=body.action==='sell'?'sold':'discarded';}
+    else if(body.action==='sell'||body.action==='discard'){if(body.confirmed!==true)return json({error:`Review and confirm ${body.action} first.`},400);if(Object.values(inv.equipped).includes(item.id)||inv.offhandWeaponId===item.id)return json({error:'Unequip or replace this item before removing it.'},400);if((inv.loadouts||[]).some((entry:any)=>Object.values(entry.equipped).includes(item.id)))return json({error:'Remove this item from saved loadouts before removing it.'},400);if(body.action==='sell'&&item.sellValue===null)return json({error:'Sell value is awaiting balance values.'},422);inv.items=inv.items.filter((i:any)=>i.id!==item.id);if(body.action==='sell'){inv.silver=(inv.silver||0)+item.sellValue;saleAmount=item.sellValue;}outcome=body.action==='sell'?'sold':'discarded';}
     else outcome=I.modify(item,body.action,{socket:body.socket,type:body.gemType,rank:body.gemRank,affixIndex:body.affixIndex},random);
    }
   }
@@ -125,7 +130,7 @@ export async function POST(request:Request){
   }
   if(!changed)return json({error:'Your save changed or this reward was already claimed. Reload the cloud version.'},409);
   await syncCurrentHallOfFame(env.DB,userId,serverId,builds,updatedAt);
-  const activityTitle:Record<string,string>={craft:'Crafted equipment',salvage:'Salvaged equipment',bankDeposit:'Deposited equipment',bankWithdraw:'Withdrew equipment',claim:'Claimed match loot',sell:'Sold equipment',discard:'Discarded equipment',equip:'Equipped item',unequip:'Unequipped item',enhance:'Enhanced equipment',endow:'Endowed equipment',socket:'Added socket',gem:'Changed socketed gem',repair:'Repaired equipment',enchant:'Enchanted equipment',temper:'Tempered equipment',transmute:'Transmuted equipment',saveLoadout:'Saved loadout',equipLoadout:'Equipped loadout',deleteLoadout:'Deleted loadout'};
+  const activityTitle:Record<string,string>={craft:'Crafted equipment',salvage:'Salvaged equipment',bankDeposit:'Deposited equipment',bankWithdraw:'Withdrew equipment',claim:'Claimed match loot',sell:'Sold equipment',discard:'Discarded equipment',equip:'Equipped item',equipOffhand:'Equipped offhand weapon',unequipOffhand:'Unequipped offhand weapon',unequip:'Unequipped item',enhance:'Enhanced equipment',endow:'Endowed equipment',socket:'Added socket',gem:'Changed socketed gem',repair:'Repaired equipment',enchant:'Enchanted equipment',temper:'Tempered equipment',transmute:'Transmuted equipment',saveLoadout:'Saved loadout',equipLoadout:'Equipped loadout',deleteLoadout:'Deleted loadout'};
   const title=outcome==='reborn'?'Robot reborn':outcome==='temper-failed'?'Tempering attempt failed':outcome==='transmute-failed'?'Transmutation attempt failed':outcome==='transmute-locked'?'Transmutation locked equipment':activityTitle[body.action];
   if(title)await recordActivity(userId,body.action==='sell'?'income':'equipment',title,`${itemName||body.name||'Equipment'} · ${b.name}${outcome?` · ${outcome}`:''}`,saleAmount,serverId,body.pilot);
   return json({...(body.selectedOnly===true?characterPayload(builds,body.pilot):{builds}),revision:row.revision+1,updatedAt,itemId:body.itemId??null,outcome,rewards,materialsEarned,materialsSpent});
