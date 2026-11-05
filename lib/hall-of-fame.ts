@@ -170,6 +170,16 @@ function publicRobotDetails(build:any) {
     }};
   });
   const passive=build?.combat?.passive,skill=build?.combat?.skill;
+  let powerBreakdown:{level:number|null;rebirth:number|null;rarity:number|null;enhancement:number|null;sockets:number|null;greaterAffixes:number|null;gems:number|null;sets:number|null;total:number|null}|null=null;
+  try {
+    const power=Items.power(build);
+    powerBreakdown={
+      level:finite(power.level),rebirth:finite(power.rebirth),rarity:finite(power.quality),enhancement:finite(power.plus),
+      sockets:finite(power.sockets),greaterAffixes:finite(power.ga),gems:finite(power.gems),sets:finite(power.set),total:finite(power.total),
+    };
+  } catch {
+    // Invalid legacy power data must not prevent the safe loadout from showing.
+  }
   let stats:PublicCombatStats|null=null;
   try {
     const derived=Items.combatStats(build);
@@ -182,7 +192,7 @@ function publicRobotDetails(build:any) {
   } catch {
     // Invalid legacy derived data does not prevent the safe loadout from showing.
   }
-  return {attributes,equipment,stats,
+  return {attributes,equipment,stats,powerBreakdown,
     combat:{passive:publicPassiveNames[passive]??'Not configured',skill:publicSkillNames[skill]??'Not configured'},
   };
 }
@@ -190,6 +200,13 @@ function publicRobotDetails(build:any) {
 export async function readPublicRobotProfile(db:any,publicCharacterId:string) {
   if(!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(publicCharacterId))return null;
   const row=await db.prepare(`SELECT h.public_character_id,h.character_name,h.archetype,h.frame,h.level,h.rebirth,h.battle_power,h.calculated_at,
+    1+(SELECT COUNT(*) FROM hall_of_fame_entries ranked
+      WHERE ranked.world_id=h.world_id AND ranked.category='battle_power' AND ranked.eligible=1 AND (
+        ranked.battle_power>h.battle_power OR
+        (ranked.battle_power=h.battle_power AND ranked.level>h.level) OR
+        (ranked.battle_power=h.battle_power AND ranked.level=h.level AND ranked.rebirth>h.rebirth) OR
+        (ranked.battle_power=h.battle_power AND ranked.level=h.level AND ranked.rebirth=h.rebirth AND ranked.public_character_id<h.public_character_id)
+      )) AS world_rank,
     h.world_id,h.world_mode,h.round_number,h.user_id,s.name AS world_name,s.is_active
     FROM hall_of_fame_entries h JOIN server_settings s ON s.server_id=h.world_id
     WHERE h.public_character_id=? AND h.category='battle_power' AND h.eligible=1 LIMIT 1`).bind(publicCharacterId).first();
@@ -210,7 +227,7 @@ export async function readPublicRobotProfile(db:any,publicCharacterId:string) {
     }
   }
   return {publicCharacterId:row.public_character_id,name:row.character_name,archetype:row.archetype,frame:row.frame,
-    level:Number(row.level),rebirth:Number(row.rebirth),battlePower:Number(row.battle_power),calculatedAt:row.calculated_at,
+    level:Number(row.level),rebirth:Number(row.rebirth),battlePower:Number(row.battle_power),worldRank:Number(row.world_rank),calculatedAt:row.calculated_at,
     details,
     world:{id:row.world_id,name:row.world_name,type:row.world_mode,round:row.world_mode==='eternal'?null:Number(row.round_number),archived:!Boolean(row.is_active)}};
 }

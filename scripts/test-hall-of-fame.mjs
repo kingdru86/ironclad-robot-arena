@@ -111,6 +111,9 @@ try{
     .run('profile-account','vanguard',JSON.stringify([profiled]),1,iso);
   await syncHallOfFame(D1,'profile-account',worlds.seasonal,[profiled],iso);
   const publicProfile=await readPublicRobotProfile(D1,profiled.publicCharacterId);
+  const expectedRank=db.prepare(`SELECT 1+COUNT(*) AS rank FROM hall_of_fame_entries ranked WHERE ranked.world_id=? AND ranked.category='battle_power' AND ranked.eligible=1 AND (ranked.battle_power>? OR (ranked.battle_power=? AND ranked.level>?) OR (ranked.battle_power=? AND ranked.level=? AND ranked.rebirth>?) OR (ranked.battle_power=? AND ranked.level=? AND ranked.rebirth=? AND ranked.public_character_id<?))`)
+    .get(worlds.seasonal.id,publicProfile.battlePower,publicProfile.battlePower,publicProfile.level,publicProfile.battlePower,publicProfile.level,publicProfile.rebirth,publicProfile.battlePower,publicProfile.level,publicProfile.rebirth,profiled.publicCharacterId).rank;
+  assert.equal(publicProfile.worldRank,expectedRank);
   assert.equal(publicProfile.details.attributes.strength,30);
   assert.equal(publicProfile.details.combat.skill,'Shock Burst');
   assert.equal(publicProfile.details.combat.passive,'Reactive Armor');
@@ -122,6 +125,8 @@ try{
   assert.equal(publicItem.affixes[0].value,globalThis.IroncladItems.affixValue(testGear,testGear.affixes[0]));
   assert.equal(publicItem.gems[0].name,'Offense Pearl Core');
   const canonicalStats=globalThis.IroncladItems.combatStats(profiled);
+  const canonicalPower=globalThis.IroncladItems.power(profiled);
+  assert.deepEqual(publicProfile.details.powerBreakdown,{level:canonicalPower.level,rebirth:canonicalPower.rebirth,rarity:canonicalPower.quality,enhancement:canonicalPower.plus,sockets:canonicalPower.sockets,greaterAffixes:canonicalPower.ga,gems:canonicalPower.gems,sets:canonicalPower.set,total:canonicalPower.total});
   assert.equal(publicProfile.details.stats.core.maximumLife,canonicalStats.hp);
   assert.equal(publicProfile.details.stats.core.toughness,canonicalStats.toughness);
   assert.equal(publicProfile.details.stats.offense.attackDamage,canonicalStats.damage);

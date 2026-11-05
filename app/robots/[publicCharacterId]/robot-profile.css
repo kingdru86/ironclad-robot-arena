@@ -28,3 +28,8 @@
 .robot-profile-stats>div:last-child,.robot-profile-abilities>div:last-child{border:0}
 .robot-profile-stats strong,.robot-profile-abilities strong{color:#f2eee7;text-align:right;overflow-wrap:anywhere}
 @media(max-width:760px){.robot-profile-details{padding:16px}.robot-profile-equipment,.robot-profile-combat-grid,.robot-profile-detail-columns{grid-template-columns:1fr}}
+@media(min-width:761px){.robot-profile-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.robot-profile-power-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.robot-profile-power-grid article{padding:16px;border:1px solid #3a4b58;background:linear-gradient(145deg,#18232d,#111921)}
+.robot-profile-power-grid span,.robot-profile-power-grid strong{display:block}.robot-profile-power-grid span{min-height:25px;color:#9eabb5;font:700 9px/1.4 ui-monospace,Consolas,monospace;letter-spacing:.7px}.robot-profile-power-grid strong{margin-top:7px;color:#ff9a66;font:900 24px Impact,'Arial Narrow',sans-serif}
+@media(max-width:760px){.robot-profile-power-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
