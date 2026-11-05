@@ -59,3 +59,7 @@
 .tb-setup button{min-height:40px;padding:8px 17px}
 @media(max-width:930px){.tb-layout{grid-template-columns:1fr 1fr}.tb-center{grid-column:1/-1;grid-row:2}.tb-panel{grid-row:1}.tb-robot-mark{height:80px;font-size:75px}.tb-robot-mark span{font-size:32px}.tb-log{height:340px}}
 @media(max-width:540px){.tb-layout{gap:7px}.tb-panel,.tb-center{padding:8px}.tb-panel h2{font-size:14px}.tb-panel-title{font-size:11px}.tb-robot-mark{height:53px;font-size:48px}.tb-robot-mark span{font-size:22px}.tb-level,.tb-meter-label{font-size:10px}.tb-character-stats p{font-size:10px}.tb-weapon,.tb-effects{padding:7px}.tb-weapon strong{font-size:11px}.tb-title{padding:10px;font-size:14px}.tb-turn{font-size:9px}.tb-actions button{min-height:63px;font-size:22px}.tb-actions button span{font-size:12px}.tb-log{height:300px;font-size:11px;padding:6px}.tb-setup{gap:8px}.tb-setup select{min-width:110px}.tb-setup button{flex:1}}
+
+.tb-robot-art{display:block;width:100%;height:135px;object-fit:contain;margin:4px auto 10px;filter:drop-shadow(0 0 12px #9b5bed99)}
+.tb-enemy .tb-robot-art{filter:drop-shadow(0 0 12px #dc585f77)}
+@media(max-width:540px){.tb-robot-art{height:88px;margin:1px auto 5px}}
