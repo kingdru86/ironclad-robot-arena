@@ -240,10 +240,19 @@
  // Archetype = robot class. Class training bonuses are separate from earned,
  // freely allocated attribute points and are never consumed by respecs.
  const classProfiles={
-  strength:{name:'Assault',focus:'Strength + Dexterity',attributes:{strength:8,dexterity:4},hpPercent:0,armorPercent:0,critBonus:0,description:'Frontline physical damage; strong impacts with a precision secondary.'},
-  dexterity:{name:'Ranger',focus:'Dexterity + Strength',attributes:{dexterity:8,strength:4},hpPercent:0,armorPercent:0,critBonus:.015,description:'Accurate ranged combat, critical hits and evasion.'},
-  intelligence:{name:'Technomancer',focus:'Intelligence + Willpower',attributes:{intelligence:8,willpower:4},hpPercent:0,armorPercent:0,critBonus:0,description:'Advanced reactor skills, energy and elemental control.'},
-  willpower:{name:'Tank',focus:'Armor + Maximum Life',attributes:{willpower:8,strength:4},hpPercent:.12,armorPercent:.15,critBonus:0,description:'Heavy protection and sustained survivability.'}
+  // Preserve historic IDs for players who selected one of the original four.
+  strength:{name:'Warrior',focus:'Strength + Willpower',primary:'strength',attributes:{strength:8,willpower:4},hpPercent:.04,armorPercent:.14,critBonus:0,damageBonus:0,description:'Armored frontline fighter with a defensive shield matrix.'},
+  dexterity:{name:'Archer',focus:'Dexterity + Strength',primary:'dexterity',attributes:{dexterity:8,strength:4},hpPercent:0,armorPercent:0,critBonus:.02,damageBonus:.04,description:'Ranged damage, accuracy, and powerful ranged volleys.'},
+  intelligence:{name:'Fire Taoist',focus:'Intelligence + Willpower',primary:'intelligence',attributes:{intelligence:8,willpower:4},hpPercent:0,armorPercent:0,critBonus:0,damageBonus:.06,description:'Reactor-powered thermal and energy attacks.'},
+  willpower:{name:'Water Taoist',focus:'Willpower + Intelligence',primary:'intelligence',attributes:{willpower:8,intelligence:4},hpPercent:.05,armorPercent:.02,critBonus:0,damageBonus:0,healBonus:.18,description:'Repair, cleansing, protective buffs and squad recovery.'},
+  trojan:{name:'Trojan',focus:'Strength + Dexterity',primary:'strength',attributes:{strength:8,dexterity:4},hpPercent:-.05,armorPercent:-.08,critBonus:.015,damageBonus:.08,dualWield:true,description:'Aggressive melee dual-wielder using two one-handed weapons.'},
+  assassin:{name:'Assassin',focus:'Dexterity + Strength',primary:'dexterity',attributes:{dexterity:9,strength:3},hpPercent:-.07,armorPercent:-.08,critBonus:.055,damageBonus:.07,description:'Close-quarters stealth burst and execution strikes.'},
+  ninja:{name:'Ninja',focus:'Dexterity + Intelligence',primary:'dexterity',attributes:{dexterity:9,intelligence:3},hpPercent:-.08,armorPercent:-.06,critBonus:.035,damageBonus:.05,description:'Agile evasive attacks and toxic-control techniques.'},
+  monk:{name:'Monk',focus:'Willpower + Dexterity',primary:'willpower',attributes:{willpower:7,dexterity:5},hpPercent:.06,armorPercent:.05,critBonus:.01,damageBonus:.02,healBonus:.12,description:'Martial combinations, balance, and restorative support.'},
+  pirate:{name:'Pirate',focus:'Strength + Dexterity',primary:'strength',attributes:{strength:7,dexterity:5},hpPercent:0,armorPercent:-.04,critBonus:.02,damageBonus:.08,description:'Explosive guns and heavy burst attacks.'},
+  dragon_warrior:{name:'Dragon Warrior',focus:'Strength + Willpower',primary:'strength',attributes:{strength:7,willpower:5},hpPercent:.05,armorPercent:.04,critBonus:.01,damageBonus:.05,description:'Close-range chained strikes and battlefield control.'},
+  windwalker:{name:'Windwalker',focus:'Dexterity + Willpower',primary:'dexterity',attributes:{dexterity:8,willpower:4},hpPercent:0,armorPercent:0,critBonus:.03,damageBonus:.03,description:'Fast adaptive fighting with offensive and defensive stances.'},
+  thunderstriker:{name:'Thunderstriker',focus:'Intelligence + Dexterity',primary:'intelligence',attributes:{intelligence:8,dexterity:4},hpPercent:-.02,armorPercent:0,critBonus:.025,damageBonus:.065,description:'Electrical bursts and disruption of enemy systems.'}
  };
  function classTraining(build){const profile=classProfiles[build?.archetype]||classProfiles.strength,level=Math.max(1,Math.min(progressionRules.levelCap,Math.trunc(build?.progression?.level||1)));
   // Bonus growth is independent of the manually allocated character stat pool.
@@ -279,7 +288,7 @@
   const keys=['strength','intelligence','willpower','dexterity'];
   const training=classTraining(build);
    const attributes=Object.fromEntries(keys.map(key=>[key,(Number.isFinite(build.attributes?.[key])?build.attributes[key]:combatBase.attributes[key])+(g[key]||0)+(training.attributes[key]||0)]));
-  const archetype=keys.includes(build.archetype)?build.archetype:'strength',primary=attributes[archetype];
+  const archetype=training.profile.primary||'strength',primary=attributes[archetype];
   const passive=['assault-calibration','reactive-armor','evasion-matrix'].includes(build.combat?.passive)?build.combat.passive:'assault-calibration';
   const armorBase=combatBase.core.armor+attributes.strength*combatBase.core.armorPerStrength+(g.armor||0),armor=armorBase*(passive==='reactive-armor'?1.12:1)*(1+training.profile.armorPercent),passiveReduction=passive==='reactive-armor'?.05:0;
   const result={
@@ -288,11 +297,11 @@
    damage:Math.round(((weaponDamage(build)??(combatBase.weapon.damage[weapon]*10))+(g.damage||0))*(1+primary*.01)*(1+(g.damagePercent||0))*(passive==='assault-calibration'?1.08:1)),
    rate:combatBase.weapon.rate[weapon]*(head===2?.9:1)/(1+(g.attackSpeed||0)),bullet:combatBase.weapon.projectile[weapon]*(head===1?1.12:1),armor,
    critDamage:combatBase.core.criticalDamage+(g.critDamage||0),crit:Math.min(.75,combatBase.core.criticalChance+attributes.dexterity*combatBase.core.criticalPerDexterity+(g.crit||0)+training.profile.critBonus),dodge:Math.min(.5,attributes.dexterity*combatBase.core.dodgePerDexterity+(g.dodge||0)+(passive==='evasion-matrix'?.06:0)),
-   regen:combatBase.core.energyRegen+attributes.willpower*combatBase.core.energyRegenPerWillpower+(g.regen||0),heal:1+attributes.willpower*combatBase.core.healingPerWillpower+(g.heal||0),overpower:1+attributes.willpower*combatBase.core.overpowerPerWillpower+(g.overpower||0),energyCost:combatBase.weapon.energyCost[weapon],attributes,
+   regen:combatBase.core.energyRegen+attributes.willpower*combatBase.core.energyRegenPerWillpower+(g.regen||0),heal:1+attributes.willpower*combatBase.core.healingPerWillpower+(g.heal||0)+(training.profile.healBonus||0),overpower:1+attributes.willpower*combatBase.core.overpowerPerWillpower+(g.overpower||0),energyCost:combatBase.weapon.energyCost[weapon],attributes,
   };
   const profile=weaponProfile(build);if(profile.category==='melee'){result.rate=profile.rate/(1+(g.attackSpeed||0));result.energyCost=profile.cost;result.bullet=0;result.meleeReach=profile.reach;}
   const p=progressionState(build),levelScale=1+(p.level-1)*.004,rebirthScale=1+p.rebirth*.01;
-  result.hp=Math.round(result.hp*levelScale*rebirthScale);result.damage=Math.round(result.damage*levelScale*rebirthScale);
+  result.hp=Math.round(result.hp*levelScale*rebirthScale);result.damage=Math.round(result.damage*levelScale*rebirthScale*(1+(training.profile.damageBonus||0)));
   result.maxEnergy=Math.round(combatBase.core.energy+(g.maxEnergy||0));result.cooldownReduction=Math.min(.5,g.cooldownReduction||0);result.resourceCostReduction=Math.min(.5,g.resourceCostReduction||0);result.resourceGeneration=g.resourceGeneration||0;
   result.energyCost=Math.max(1,result.energyCost*(1-result.resourceCostReduction));result.regen*=1+result.resourceGeneration;result.blockChance=Math.min(.5,g.blockChance||0);result.blockReduction=.35;
   result.lifeOnHit=g.lifeOnHit||0;result.lifeOnKill=g.lifeOnKill||0;result.thorns=g.thorns||0;result.luckyHitBonus=Math.min(1,g.luckyHit||0);result.luckyRepairChance=Math.min(1,.1*(1+result.luckyHitBonus));result.overpowerChance=.03;result.vulnerableMultiplier=1.2+(g.vulnerable||0);
