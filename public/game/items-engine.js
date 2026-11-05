@@ -132,7 +132,16 @@
  const itemLevelMultiplier=level=>Math.pow((Math.max(1,Math.min(itemLevelMax,level))+9)/(itemLevelMax+9),1.4);
  // Provisional rarity: 0.1% of naturally dropped weapons; tune after simulations.
  const hiddenTraitChance=.001;
- const hiddenWeaponTraits={venomous_corruption:{name:'Venomous Corruption',chance:.20,damage:180,turns:3,damageType:'toxic'}};
+ const hiddenWeaponTraits={
+  venomous_corruption:{id:'venomous_corruption',name:'Venomous Corruption',kind:'dot',chance:.20,damage:180,ticks:3,tickSeconds:1,damageType:'toxic'},
+  infernal_ignition:{id:'infernal_ignition',name:'Infernal Ignition',kind:'dot',chance:.18,damage:150,ticks:3,tickSeconds:1,damageType:'fire'},
+  serrated_wound:{id:'serrated_wound',name:'Serrated Wound',kind:'dot',chance:.17,damage:120,ticks:3,tickSeconds:1,damageType:'bleed'},
+  static_disruption:{id:'static_disruption',name:'Static Disruption',kind:'shock',chance:.12,drain:20,delay:1.5},
+  cryo_lock:{id:'cryo_lock',name:'Cryo Lock',kind:'slow',chance:.15,slow:.25,duration:3},
+  life_siphon:{id:'life_siphon',name:'Life Siphon',kind:'siphon',chance:.15,heal:75},
+  armor_shatter:{id:'armor_shatter',name:'Armor Shatter',kind:'armor-break',chance:.12,bonus:.15,duration:3},
+  energy_leech:{id:'energy_leech',name:'Energy Leech',kind:'drain',chance:.16,drain:30,restore:15}
+ };
  function itemLevelOf(item){return Number.isInteger(item.itemLevel)?Math.max(1,Math.min(itemLevelMax,item.itemLevel)):1;}
  const anchor=type=>affixes[type]?.max??legacyAnchors[type];
  const clampRoll=n=>Math.max(0,Math.min(1,Number.isFinite(n)?n:.5));
