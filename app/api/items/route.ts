@@ -77,7 +77,8 @@ export async function POST(request:Request){
     if(body.action==='deleteLoadout'){inv.loadouts.splice(index,1);outcome='loadout-deleted';}
     else{
      const chosen=inv.loadouts[index].equipped;
-     for(const [slot,id] of Object.entries(chosen))if(!inv.items.some((item:any)=>item.id===id&&item.slot===slot))return json({error:'A loadout item is missing.'},400);
+     for(const [slot,id] of Object.entries(chosen))if(!inv.items.some((item:any)=>item.id===id&&item.slot===slot&&I.canEquipClass(b,item)))return json({error:'This loadout contains missing or class-restricted equipment.'},400);
+     if(inv.loadouts[index].offhandWeaponId&&!inv.items.some((item:any)=>item.id===inv.loadouts[index].offhandWeaponId&&I.canEquipClass(b,item)))return json({error:'This loadout offhand is restricted to a different class.'},400);
      if([...Object.values(chosen),...(inv.loadouts[index].offhandWeaponId?[inv.loadouts[index].offhandWeaponId]:[])].map(id=>inv.items.find((item:any)=>item.id===id)).filter((item:any)=>item?.rarity===4&&item.origin==='crafted').length>2)return json({error:'Only two Crafted Mythics may be equipped.'},400);
      inv.equipped={...chosen};delete inv.offhandWeaponId;if(b.archetype==='trojan'&&inv.loadouts[index].offhandWeaponId){I.equipOffhand(b,inv.loadouts[index].offhandWeaponId);}I.syncModels(b);outcome='loadout-equipped';
     }
