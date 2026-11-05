@@ -67,6 +67,7 @@ Progression cap update (November 4): maximum level is now 70 and maximum rebirth
 - [ ] Finalize attributes, resistances, statuses, damage calculation and skill interactions
 - [x] Level 70, XP, rebirth cap 3 and approved rebirth rewards
 - [ ] Finish enemy AI, missions, elites, bosses, drops and anti-duplication checks
+  - [x] Persist independent per-character PvE records, win/loss/draw totals, cumulative damage, fastest victory, and kills across all six enemy tiers
 
 ## Phase 6 — PvP
 - [ ] Authoritative competitive combat, damage, match results and rewards

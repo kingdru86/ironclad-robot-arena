@@ -84,6 +84,8 @@ Layout validation (October 25, 2026): retained the existing robot art and orange
 
 **PARTIAL (code):** PvE matches now require a single-use server-issued encounter authorization tied to the selected world, character slot, encounter mode, difficulty, and enemy tier. Result submission validates authorization expiry, replay timing, character identity, and duplicate completion before saving match history. Browser combat simulation remains suitable for beta PvE but is not authoritative enough for ranked PvP; ranked outcomes still require server-owned simulation.
 
+**COMPLETE (code):** authorized PvE results update a world- and character-specific combat record transactionally. The Arena displays encounters, wins/losses/draws, cumulative damage, fastest victory, and mastery kills for Regular, Elite, Enhanced, Boss, Uber, and World enemies. Training sessions do not alter the record.
+
 ## Phase 5 — PvP Arena
 
 - [ ] 1v1 duels

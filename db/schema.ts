@@ -117,6 +117,27 @@ export const combatEncounters = sqliteTable('combat_encounters', {
   index('combat_encounters_player_time_idx').on(table.userId, table.serverId, table.startedAt),
   index('combat_encounters_expiry_idx').on(table.expiresAt),
 ]);
+export const characterCombatRecords = sqliteTable('character_combat_records', {
+  userId: text('user_id').notNull(),
+  serverId: text('server_id').notNull(),
+  pilot: integer('pilot').notNull(),
+  encounters: integer('encounters').notNull().default(0),
+  wins: integer('wins').notNull().default(0),
+  losses: integer('losses').notNull().default(0),
+  draws: integer('draws').notNull().default(0),
+  regularKills: integer('regular_kills').notNull().default(0),
+  eliteKills: integer('elite_kills').notNull().default(0),
+  enhancedKills: integer('enhanced_kills').notNull().default(0),
+  bossKills: integer('boss_kills').notNull().default(0),
+  uberKills: integer('uber_kills').notNull().default(0),
+  worldKills: integer('world_kills').notNull().default(0),
+  totalDamage: real('total_damage').notNull().default(0),
+  fastestVictory: real('fastest_victory'),
+  updatedAt: text('updated_at').notNull(),
+}, table => [
+  primaryKey({columns:[table.userId,table.serverId,table.pilot]}),
+  index('character_combat_records_world_wins_idx').on(table.serverId,table.wins),
+]);
 export const rewardClaims = sqliteTable('reward_claims', {
   matchId: text('match_id').primaryKey(),
   userId: text('user_id').notNull(),
