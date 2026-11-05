@@ -14,14 +14,14 @@ The user approved Diablo IV as a template adapted to this robot arena. The curre
 - New characters start at level 1; existing character levels remain intact.
 - Level cap 70. Cost at levels 1–69 follows the pinned numeric template. Level 70 has no next-level cost. Overflow advances multiple levels; excess current-cycle XP at cap is discarded, lifetime earned XP remains recorded.
 - Rebirth requires level 70 and fewer than 3 rebirths. Reset to level 15, current XP 0, new cycle ID. Lifetime XP, allocated attributes, skills, appearance, gear, gem sockets, upgrades, loadouts, credits and shared bank are retained.
-- Each rebirth adds 1% life and damage additively within the rebirth layer and 5 permanent BP. At 100: +100% life/damage and +500 BP. Level power resets and must be rebuilt.
+- Each rebirth adds 1% life and damage additively within the rebirth layer and 5 permanent BP. At the 3-rebirth cap: +3% life/damage and +15 BP. Level power resets and must be rebuilt.
 - Level life/damage multiplier: `1 + (level - 1) × 0.004`. Rebirth multiplier: `1 + rebirth × 0.01`. Multiply these with existing gear/attribute/passive calculations, then round once.
 
 ## Encounter rewards
 
 Only wins in NPC encounters, hunts, gauntlets and reactor control award rewards. Training, friendly PvP and Battle Royale currently grant no XP/credits. Legacy match records without a character progression snapshot may award an item, but cannot mint progression rewards.
 
-XP fraction is `0.20 - 0.12 × (level - 1) / 139` of the captured level's next-level cost, multiplied by enemy tier and difficulty. Credits: `(30 + level × 8) × tier × difficulty`. Rookie/veteran/elite difficulty multipliers: 1/1.1/1.25. No XP at level cap. Gauntlets use boss rewards. Values round to integers.
+XP fraction is `0.20 - 0.12 × (level - 1) / 69` of the captured level's next-level cost, multiplied by enemy tier and difficulty. Credits: `(30 + level × 8) × tier × difficulty`. Rookie/veteran/elite difficulty multipliers: 1/1.1/1.25. No XP at level cap. Gauntlets use boss rewards. Values round to integers.
 
 | Enemy tier | XP multiplier | Credit multiplier | Common / Uncommon / Rare / Legendary / Mythic % |
 |---|---:|---:|---|
@@ -34,7 +34,19 @@ XP fraction is `0.20 - 0.12 × (level - 1) / 139` of the captured level's next-l
 
 One equipment item per successful claim. Character, level, rebirth count and cycle snapshot are taken from the database when the match is recorded. Claims require the same account, server, character and rebirth cycle. A D1 transaction updates receipt, inventory/credits/XP and match claim timestamp together. Unique receipt plus optimistic save revision prevents double claims. Full inventory rejects the whole claim; free a slot and retry. Regular save requests preserve server-owned progression.
 
-**Current limit:** combat runs in the browser and results are client reported. Server-calculated rewards and atomic claims do not constitute authoritative win validation or full anti-cheat. Ranked/economy hardening remains required before a competitive public release.
+**Current limit:** PvE combat results require a single-use, world/character/mode-bound server authorization and matching replay timing, but moment-to-moment combat still runs in the browser. Ranked PvP requires server-owned simulation before competitive release.
+
+## Starting combat platform
+
+These are the existing live starting values, now centralized in `IroncladItems.combatBase`. This refactor does not reroll equipment or change saved-character balance.
+
+- Starting attributes: 10 Strength, 10 Intelligence, 10 Willpower and 10 Dexterity.
+- Core baseline: 100 energy, 20 energy regeneration per second before Willpower, 100 armor before Strength, 5% critical chance, 150% critical damage and 3% Overpower chance.
+- Strength adds 4 armor per point. Intelligence adds 4 resistance rating per point. Willpower adds 0.2 energy regeneration, 1% healing and 2% Overpower bonus per point. Dexterity adds 0.2% critical chance and 0.15% dodge per point.
+- Vanguard / Wraith / Bastion chassis contribute 1,200 / 850 / 1,750 life and 185 / 230 / 145 movement speed before head and drive modifiers.
+- Sentinel head adds 100 life; Cyclops adds 12% projectile speed; Crown reduces attack interval by 10%.
+- Biped / Thrusters / Tracks add 100 / 0 / 300 life and apply 1.0x / 1.2x / 0.85x chassis movement.
+- Pulse Cannon / Rail Driver / Scattergun start at 130 / 320 / 90 damage per projectile, 0.22s / 0.65s / 0.66s attack intervals and 8 / 22 / 24 energy per attack. Scattergun fires five projectiles.
 
 ## Combat defense
 

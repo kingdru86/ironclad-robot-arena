@@ -69,6 +69,7 @@ Layout validation (October 25, 2026): retained the existing robot art and orange
 ## Phase 4 — Robot Stats & Combat
 
 - [ ] HP, MP and attack damage calculations
+  - [x] Centralize and document the live starting attributes, component life/movement, weapon damage/cadence/projectile speed, armor, energy, critical, dodge, healing, Overpower and resistance contributions without changing saved balance
 - [ ] Armor and defense
 - [ ] Elemental and damage resistances
 - [ ] Attack speed
