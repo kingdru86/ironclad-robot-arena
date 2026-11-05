@@ -161,3 +161,11 @@ export const hallOfFameEntries = sqliteTable('hall_of_fame_entries', {
   index('hall_of_fame_rank_idx').on(table.worldId, table.category, table.eligible, table.battlePower, table.level, table.rebirth, table.publicCharacterId),
   index('hall_of_fame_name_idx').on(table.worldId, table.characterName),
 ]);
+
+export const hallOfFameArchives = sqliteTable('hall_of_fame_archives', {
+  worldId: text('world_id').primaryKey(),
+  worldMode: text('world_mode').notNull(),
+  roundNumber: integer('round_number').notNull(),
+  finalizedAt: text('finalized_at').notNull(),
+  entryCount: integer('entry_count').notNull(),
+});

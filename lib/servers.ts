@@ -68,7 +68,11 @@ async function ensureServerRegistry(now: number) {
     let start = old.cycle_ends_at, end = addCalendarMonths(start, months);
     while (end <= now) { start = end; end = addCalendarMonths(start, months); }
     const id = `${old.mode}-${new Date(start).toISOString().slice(0,10).replaceAll('-', '')}`;
+    const roundNumber=Math.max(1,Number((await env.DB.prepare('SELECT COUNT(*) AS count FROM server_settings WHERE mode=? AND cycle_started_at<=(SELECT cycle_started_at FROM server_settings WHERE server_id=?)').bind(old.mode,old.server_id).first<{count:number}>())?.count)||1);
     await env.DB.batch([
+      env.DB.prepare(`INSERT INTO hall_of_fame_archives(world_id,world_mode,round_number,finalized_at,entry_count)
+        SELECT ?,?,?,?,COUNT(*) FROM hall_of_fame_entries WHERE world_id=? AND category='battle_power' AND eligible=1
+        ON CONFLICT(world_id) DO NOTHING`).bind(old.server_id,old.mode,roundNumber,updatedAt,old.server_id),
       env.DB.prepare("UPDATE server_settings SET is_active=0,updated_at=?,updated_by='system' WHERE server_id=? AND is_active=1 AND cycle_ends_at<=?").bind(updatedAt,old.server_id,now),
       env.DB.prepare(`INSERT INTO server_settings(server_id,number,name,motto,description,status,is_open,is_active,online_since,updated_at,updated_by,mode,rate_multiplier,duration_months,cycle_started_at,cycle_ends_at)
         SELECT ?,number,name,motto,description,'online',1,1,?,?,'system',mode,?, ?,?,? FROM server_settings WHERE server_id=? AND is_active=0 AND cycle_ends_at<=? ON CONFLICT(server_id) DO NOTHING`).bind(id,updatedAt,updatedAt,old.mode === 'blitz' ? 4.5 : 1,months,start,end,old.server_id,now),

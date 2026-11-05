@@ -51,7 +51,8 @@ export async function POST(request:Request) {
     const rows=(await db.prepare(`SELECT r.user_id,r.server_id,r.payload,r.revision,s.mode,
       (SELECT COUNT(*) FROM server_settings h WHERE h.mode=s.mode AND h.cycle_started_at<=s.cycle_started_at) AS round_number
       FROM server_robot_saves r JOIN server_settings s ON s.server_id=r.server_id
-      WHERE s.mode IN ('seasonal','blitz','eternal') AND (r.user_id>? OR (r.user_id=? AND r.server_id>?))
+      WHERE s.mode IN ('seasonal','blitz','eternal') AND NOT EXISTS(SELECT 1 FROM hall_of_fame_archives a WHERE a.world_id=r.server_id)
+      AND (r.user_id>? OR (r.user_id=? AND r.server_id>?))
       ORDER BY r.user_id,r.server_id LIMIT ?`).bind(cursorUser,cursorUser,cursorWorld,limit).all<any>()).results??[];
     let projected=0,skipped=0;
     for(const row of rows){

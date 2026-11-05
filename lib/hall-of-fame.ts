@@ -78,18 +78,18 @@ export type PublicHallOfFameEntry = {
 };
 
 export type HallOfFameArchive = {
-  id:string; name:string; type:'seasonal'|'blitz'; round:number; startedAt:number|null; endedAt:number|null;
+  id:string; name:string; type:'seasonal'|'blitz'; round:number; startedAt:number|null; endedAt:number|null;finalizedAt:string;entryCount:number;
 };
 
 export async function readHallOfFameArchives(db:any):Promise<HallOfFameArchive[]> {
-  const rows=await db.prepare(`SELECT s.server_id,s.name,s.mode,s.cycle_started_at,s.cycle_ends_at,
-    (SELECT COUNT(*) FROM server_settings h WHERE h.mode=s.mode AND h.cycle_started_at<=s.cycle_started_at) AS round_number
-    FROM server_settings s
+  const rows=await db.prepare(`SELECT s.server_id,s.name,s.mode,s.cycle_started_at,s.cycle_ends_at,a.round_number,a.finalized_at,a.entry_count
+    FROM server_settings s JOIN hall_of_fame_archives a ON a.world_id=s.server_id
     WHERE s.is_active=0 AND s.mode IN ('seasonal','blitz')
     ORDER BY s.cycle_started_at DESC,s.server_id ASC LIMIT 50`).all();
   return (rows.results??[]).filter((row:any)=>validWorldMode(row.mode)&&row.mode!=='eternal').map((row:any)=>({
     id:String(row.server_id),name:String(row.name),type:row.mode,round:Math.max(1,Number(row.round_number)||1),
     startedAt:row.cycle_started_at===null?null:Number(row.cycle_started_at),endedAt:row.cycle_ends_at===null?null:Number(row.cycle_ends_at),
+    finalizedAt:String(row.finalized_at),entryCount:Math.max(0,Number(row.entry_count)||0),
   }));
 }
 
