@@ -65,7 +65,7 @@
   const quote=craftQuote(build,bank,input.recipeId,input.slot,input.model,input.weaponKind);
   if(!quote.allowed)throw Error(quote.reason);
   if(typeof input.id!=='string'||!input.id||build.inventoryV2.items.some(i=>i.id===input.id))throw Error('Invalid new equipment ID.');
-  const item=makeItem({id:input.id,slot:input.slot,model:input.model,weaponKind:input.weaponKind,rarity:quote.recipe.rarity,origin:'crafted'},random);
+  const item=makeItem({id:input.id,slot:input.slot,model:input.model,weaponKind:input.weaponKind,rarity:quote.recipe.rarity,origin:'crafted',itemLevel:Math.min(progressionRules.levelCap,Math.max(1,Math.trunc(build.progression?.level||1)))},random);
   item.description='Forged at the Blacksmith with rarity-scaled stats.';
   bank.materials={...bank.materials,scrap:quote.remaining};build.inventoryV2.items.push(item);
   return{item,cost:quote.cost};
@@ -127,23 +127,31 @@
  function weaponProfile(build){const item=itemForSlot(build,'weapon'),model=Number.isInteger(build.weapon)&&build.weapon>=0&&build.weapon<3?build.weapon:0;return weaponKinds[item?.weaponKind]||weaponKinds[['pulse','rail','scatter'][model]];}
  const legacyAnchors={strength:10,intelligence:10,willpower:10,dexterity:10,hp:1800,armor:90,damage:15,speed:8,crit:3,dodge:3,resist:8,regen:5,heal:8,attackSpeed:7,overpower:50};
  const baseAnchors={weapon:[130,320,90],head:[90,120,75],chassis:[260,180,360],shoulders:[80,60,70],arms:[70,60,80],hands:[60,45,50],legs:[100,75,90],drive:[70,55,80],reactor:[50,45,60],module:[35,40,30]};
- const baselineVersion=1;
+ const baselineVersion=2;
+ const itemLevelMax=140;
+ const itemLevelMultiplier=level=>Math.pow((Math.max(1,Math.min(itemLevelMax,level))+9)/(itemLevelMax+9),1.4);
+ // Provisional rarity: 0.1% of naturally dropped weapons; tune after simulations.
+ const hiddenTraitChance=.001;
+ const hiddenWeaponTraits={venomous_corruption:{name:'Venomous Corruption',chance:.20,damage:180,turns:3,damageType:'toxic'}};
+ function itemLevelOf(item){return Number.isInteger(item.itemLevel)?Math.max(1,Math.min(itemLevelMax,item.itemLevel)):1;}
  const anchor=type=>affixes[type]?.max??legacyAnchors[type];
  const clampRoll=n=>Math.max(0,Math.min(1,Number.isFinite(n)?n:.5));
  function affixRange(item,affix,effective=false){
   const d=affixes[affix.type];if(item.balanceVersion!==baselineVersion)return{min:d.min,max:d.max};
-  const [low,high]=rarityBaseline[item.rarity].roll,mult=(affix.ga?1.5:1)*(effective?factor(item):1);
-  return{min:round(anchor(affix.type)*low*mult),max:round(anchor(affix.type)*high*mult)};
+  const [,high]=rarityBaseline[item.rarity].roll,mult=(affix.ga?1.5:1)*itemLevelMultiplier(itemLevelOf(item))*(effective?factor(item):1);
+  const value=round(anchor(affix.type)*high*mult);return{min:value,max:value};
  }
- function baselineAffix(item,type,roll,ga=false,tempered=false){const a={type,ga,tempered,modifier:affixes[type].unit==='%'?'percent':'flat'},range=affixRange(item,a);return{...a,value:round(range.min+(range.max-range.min)*clampRoll(roll))};}
+ function baselineAffix(item,type,roll,ga=false,tempered=false){const a={type,ga,tempered,modifier:affixes[type].unit==='%'?'percent':'flat'},range=affixRange(item,a);return{...a,value:range.max};}
  function eligiblePool(slot){return Object.keys(affixes).filter(type=>!affixes[type].legacy&&(!affixes[type].slots||affixes[type].slots.includes(slot)));}
- function baselineBase(item,roll=.5){const [low,high]=rarityBaseline[item.rarity].base;return round(baseAnchors[item.slot][item.model]*(low+(high-low)*clampRoll(roll)));}
+ function baselineBase(item,roll=.5){const [,high]=rarityBaseline[item.rarity].base;return round(baseAnchors[item.slot][item.model]*high*itemLevelMultiplier(itemLevelOf(item)));}
  function makeItem(input,random=Math.random){
-  const {id,slot,model,rarity,origin}=input;if(!slots[slot]||!Number.isInteger(model)||model<0||model>2||!Number.isInteger(rarity)||rarity<0||rarity>4||!['found','crafted'].includes(origin))throw Error('Invalid item roll.');
+  const {id,slot,model,rarity,origin}=input;if(input.itemLevel!==undefined&&(!Number.isInteger(input.itemLevel)||input.itemLevel<1||input.itemLevel>itemLevelMax))throw Error('Invalid Item Level.');if(!slots[slot]||!Number.isInteger(model)||model<0||model>2||!Number.isInteger(rarity)||rarity<0||rarity>4||!['found','crafted'].includes(origin))throw Error('Invalid item roll.');
   const pool=eligiblePool(slot);for(let i=pool.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}
   const names={head:'Visor',chassis:'Frame Plate',shoulders:'Pauldrons',arms:'Actuators',hands:'Gauntlets',legs:'Greaves',drive:'Striders',reactor:'Reactor',module:'Control Seal',weapon:'Cannon'},prefix=['Iron','Emerald','Azure','Crimson','Astral'][rarity];
-  const item={id,slot,model,rarity,origin,rank:1,name:prefix+' '+names[slot],description:'Recovered arena equipment with rarity-scaled stats.',baseType:slot==='weapon'?'damage':'armor',baseValue:0,enhancement:0,endowment:0,transmutations:0,locked:false,durability:100,maxDurability:100,sellValue:null,set:null,ability:null,affixes:[],sockets:[],balanceVersion:baselineVersion};
-  if(slot==='weapon'){item.weaponKind=input.weaponKind||(random()<.5?['pulse','rail','scatter'][model]:['sword','bat','hammer'][Math.min(2,Math.floor(random()*3))]);if(!weaponKinds[item.weaponKind])throw Error('Unknown weapon type.');item.name=prefix+' '+weaponKinds[item.weaponKind].name;}item.baseValue=baselineBase(item,random());item.affixes=pool.slice(0,rarityBaseline[rarity].affixes).map(type=>baselineAffix(item,type,random()));return item;
+  const item={id,slot,model,rarity,origin,itemLevel:input.itemLevel??1,rank:1,name:prefix+' '+names[slot],description:'Recovered arena equipment with rarity-scaled stats.',baseType:slot==='weapon'?'damage':'armor',baseValue:0,enhancement:0,endowment:0,transmutations:0,locked:false,durability:100,maxDurability:100,sellValue:null,set:null,ability:null,affixes:[],sockets:[],balanceVersion:baselineVersion};
+  if(slot==='weapon'){item.weaponKind=input.weaponKind||(random()<.5?['pulse','rail','scatter'][model]:['sword','bat','hammer'][Math.min(2,Math.floor(random()*3))]);if(!weaponKinds[item.weaponKind])throw Error('Unknown weapon type.');item.name=prefix+' '+weaponKinds[item.weaponKind].name;}item.baseValue=baselineBase(item);item.affixes=pool.slice(0,rarityBaseline[rarity].affixes).map(type=>baselineAffix(item,type,.5));
+   if(slot==='weapon'&&origin==='found'&&random()<hiddenTraitChance){const keys=Object.keys(hiddenWeaponTraits);item.hiddenTrait=keys[Math.floor(random()*keys.length)];}
+   return item;
  }
  // Deterministic one-time rebalance: keep IDs, upgrades and roll positions; archive old stats.
  function rebalanceItem(item){
@@ -151,7 +159,7 @@
   if(!rarityBaseline[item.rarity]||!baseAnchors[item.slot])throw Error('Invalid saved equipment rarity or slot.');
   item.balanceOriginal={baseType:item.baseType,baseValue:item.baseValue,affixes:structuredClone(item.affixes)};
   const original=item.affixes,limit=rarityBaseline[item.rarity].affixes;
-  item.balanceVersion=baselineVersion;item.baseType=item.slot==='weapon'?'damage':'armor';item.baseValue=baselineBase(item);
+  item.itemLevel=itemLevelOf(item);item.balanceVersion=baselineVersion;item.baseType=item.slot==='weapon'?'damage':'armor';item.baseValue=baselineBase(item);
   const used=new Set(),natural=[];
   for(const a of original.filter(a=>!a.tempered)){
    if(natural.length>=limit||used.has(a.type))continue;
@@ -270,5 +278,5 @@
   result.mitigation=result.damageReductions.physical;result.resist=result.damageReductions.lightning;result.fireResistance=result.resistances.fire;result.toughness=Math.min(...Object.values(result.toughnessByType));return result;
  }
  function baseCombatStats(build){return combatStats({...build,inventoryV2:{version:2,items:[],equipped:{}}});}
- root.IroncladItems={backpackCapacity:30,recipes,craftQuote,craftEquipment,salvageQuote,salvage,materialCap,slots,rarities,weaponKinds,weaponProfile,rarityBaseline,baselineVersion,affixRange,baselineAffix,rebalanceItem,rebalanceBuilds,affixes,combatAffixes,gems,modifierTypes,rules,balance,progression,combatBase,baseCombatStats,combatStats,setSlots,gaCount,gemBP,bpParts,itemBP,equipped,setCount,power,factor,baseValue,affixValue,bonuses,itemForSlot,weaponDamage,voidAbility,makeItem,reference,migrate,pruneStatic,syncModels,equipItem,removeItem,wear,rollAffix,workshopReady,modify};
+ root.IroncladItems={itemLevelMax,itemLevelMultiplier,itemLevelOf,hiddenTraitChance,hiddenWeaponTraits,backpackCapacity:30,recipes,craftQuote,craftEquipment,salvageQuote,salvage,materialCap,slots,rarities,weaponKinds,weaponProfile,rarityBaseline,baselineVersion,affixRange,baselineAffix,rebalanceItem,rebalanceBuilds,affixes,combatAffixes,gems,modifierTypes,rules,balance,progression,combatBase,baseCombatStats,combatStats,setSlots,gaCount,gemBP,bpParts,itemBP,equipped,setCount,power,factor,baseValue,affixValue,bonuses,itemForSlot,weaponDamage,voidAbility,makeItem,reference,migrate,pruneStatic,syncModels,equipItem,removeItem,wear,rollAffix,workshopReady,modify};
 })(typeof window!=='undefined'?window:globalThis);
