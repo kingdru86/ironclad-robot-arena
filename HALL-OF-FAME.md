@@ -8,7 +8,7 @@ Status: **PARTIAL — functional beta implementation and production migration de
 - `GET /api/hall-of-fame` is a public read-only JSON API. Supported parameters are `world`, `category=battle_power`, `page` (1–20), `pageSize` (25 or 50), and an optional `search` of at most 18 characters.
 - Results are capped at the Top 500 for the selected active world and ordered by Battle Power descending, level descending, rebirth descending, then opaque public character ID ascending.
 - Responses contain only the public robot identity, name, archetype, frame, level, rebirth, Battle Power, rank, and public world metadata. They are CDN-cacheable for a short period and never vary on authentication.
-- Ranked robot names open `/robots/[publicCharacterId]`. The guest profile reads the public ranking projection, then privately resolves its matched character save to show an explicit allowlist of currently equipped components, item affixes/gems/upgrades, allocated attributes and selected active/passive combat abilities. Account identity, unequipped inventory, banks, currency balances, saved alternate loadouts, and raw save payloads are never returned to the page.
+- Ranked robot names open `/robots/[publicCharacterId]`. The guest profile reads the public ranking projection, then privately resolves its matched character save to show an explicit allowlist of currently equipped components, item affixes/gems/upgrades, canonical derived combat statistics, allocated attributes and selected active/passive combat abilities. Account identity, unequipped inventory, banks, currency balances, saved alternate loadouts, and raw save payloads are never returned to the page.
 
 ## Projection architecture
 
@@ -58,5 +58,5 @@ The protected `/admin/hall-of-fame` operations page runs this protocol automatic
 - **COMPLETE:** stable round separation and preservation-ready projection rows.
 - **COMPLETE:** a read-only completed-round browser for preserved Seasonal and Blitz world IDs and their existing ranking projections.
 - **COMPLETE:** round rollover atomically seals the final ranking entry count, and later backfills skip sealed worlds. No historical winners are fabricated.
-- **DEPLOYED:** public robot profiles with equipped items, equipment BP/affixes/gems, four allocated attributes, and selected active/passive abilities. Guest routing is explicitly allowed and covered by the session-gate regression suite. Historic profiles require an accessible matching saved character; otherwise ranking metadata remains visible.
+- **DEPLOYED:** public robot profiles with equipped items, equipment BP/affixes/gems, four allocated attributes, selected active/passive abilities, and a responsive combat-stat sheet. Current equipment builds use the same centralized derived-stat calculation in the Garage and public profile. Guest routing is explicitly allowed and covered by the session-gate regression suite. Historic profiles require an accessible matching saved character; otherwise ranking metadata remains visible.
 - **PLANNED:** additional ranking categories.

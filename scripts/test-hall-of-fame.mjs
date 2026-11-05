@@ -115,6 +115,12 @@ try{
   assert.equal(publicProfile.details.combat.skill,'Shock Burst');
   assert.equal(publicProfile.details.combat.passive,'Reactive Armor');
   assert.equal(publicProfile.details.equipment.find(entry=>entry.slot===testGear.slot).item.name,testGear.name);
+  const canonicalStats=globalThis.IroncladItems.combatStats(profiled);
+  assert.equal(publicProfile.details.stats.core.maximumLife,canonicalStats.hp);
+  assert.equal(publicProfile.details.stats.core.toughness,canonicalStats.toughness);
+  assert.equal(publicProfile.details.stats.offense.attackDamage,canonicalStats.damage);
+  assert.equal(publicProfile.details.stats.defense.physicalReduction,canonicalStats.mitigation);
+  assert.equal(publicProfile.details.stats.recovery.energyRegeneration,canonicalStats.regen);
   const safe=JSON.stringify(publicProfile);
   assert.equal(safe.includes('PRIVATE BACKPACK ITEM'),false);
   assert.equal(safe.includes('profile-account'),false);

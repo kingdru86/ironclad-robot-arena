@@ -15,9 +15,14 @@
 .robot-profile-item-values strong{color:#ff9a66}
 .robot-profile-special{display:block;color:#bca8ff;margin-top:5px}
 .robot-profile-affixes{padding-left:19px;margin:10px 0;color:#cad2db;font:600 11px/1.65 ui-monospace,Consolas,monospace}
+.robot-profile-combat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.robot-profile-combat-grid article{padding:18px;border:1px solid #3a4b58;background:#17212b}
+.robot-profile-combat-grid h3{margin:0 0 8px;color:#ff9a66;font:800 11px ui-monospace,Consolas,monospace;letter-spacing:1.1px}
+.robot-profile-combat-grid article>div{display:flex;justify-content:space-between;gap:16px;border-bottom:1px solid #2c3844;padding:9px 0}
+.robot-profile-combat-grid article>div:last-child{border:0}.robot-profile-combat-grid span{color:#9eabb5;font:700 10px ui-monospace,Consolas,monospace;letter-spacing:.45px}.robot-profile-combat-grid strong{color:#f2eee7;text-align:right}
 .robot-profile-detail-columns{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .robot-profile-stats,.robot-profile-abilities{padding:18px;border:1px solid #3a4b58;background:#17212b}
 .robot-profile-stats>div,.robot-profile-abilities>div{display:flex;justify-content:space-between;gap:16px;border-bottom:1px solid #2c3844;padding:10px 0}
 .robot-profile-stats>div:last-child,.robot-profile-abilities>div:last-child{border:0}
 .robot-profile-stats strong,.robot-profile-abilities strong{color:#f2eee7;text-align:right;overflow-wrap:anywhere}
-@media(max-width:760px){.robot-profile-details{padding:16px}.robot-profile-equipment,.robot-profile-detail-columns{grid-template-columns:1fr}}
+@media(max-width:760px){.robot-profile-details{padding:16px}.robot-profile-equipment,.robot-profile-combat-grid,.robot-profile-detail-columns{grid-template-columns:1fr}}

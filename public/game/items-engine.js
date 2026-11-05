@@ -124,7 +124,7 @@
  bat:{name:'Impact bat',category:'melee',type:'physical',reach:85,rate:.75,cost:7},
  hammer:{name:'Siege hammer',category:'melee',type:'physical',reach:90,rate:1.05,cost:12}
  };
- function weaponProfile(build){const item=itemForSlot(build,'weapon');return weaponKinds[item?.weaponKind]||weaponKinds[['pulse','rail','scatter'][build.weapon]];}
+ function weaponProfile(build){const item=itemForSlot(build,'weapon'),model=Number.isInteger(build.weapon)&&build.weapon>=0&&build.weapon<3?build.weapon:0;return weaponKinds[item?.weaponKind]||weaponKinds[['pulse','rail','scatter'][model]];}
  const legacyAnchors={strength:10,intelligence:10,willpower:10,dexterity:10,hp:1800,armor:90,damage:15,speed:8,crit:3,dodge:3,resist:8,regen:5,heal:8,attackSpeed:7,overpower:50};
  const baseAnchors={weapon:[130,320,90],head:[90,120,75],chassis:[260,180,360],shoulders:[80,60,70],arms:[70,60,80],hands:[60,45,50],legs:[100,75,90],drive:[70,55,80],reactor:[50,45,60],module:[35,40,30]};
  const baselineVersion=1;
@@ -235,5 +235,37 @@
  }
  function rollRarity(tier,random=Math.random){const weights=rewardTiers[tier]?.rarity;if(!weights)throw Error('Unknown reward tier.');let roll=random()*100;for(let i=0;i<weights.length;i++){roll-=weights[i];if(roll<0)return i;}return 4;}
  const progression={rules:progressionRules,xpRequired,state:progressionState,addExperience,rebirth,matchRewards,rollRarity,rewardTiers};
- root.IroncladItems={backpackCapacity:30,recipes,craftQuote,craftEquipment,salvageQuote,salvage,materialCap,slots,rarities,weaponKinds,weaponProfile,rarityBaseline,baselineVersion,affixRange,baselineAffix,rebalanceItem,rebalanceBuilds,affixes,combatAffixes,gems,modifierTypes,rules,balance,progression,setSlots,gaCount,gemBP,bpParts,itemBP,equipped,setCount,power,factor,baseValue,affixValue,bonuses,itemForSlot,weaponDamage,voidAbility,makeItem,reference,migrate,pruneStatic,syncModels,equipItem,removeItem,wear,rollAffix,workshopReady,modify};
+ const combatModels={
+  chassis:{life:[120,85,175],speed:[185,230,145]},head:{life:[10,0,0]},
+  weapon:{damage:[13,32,9],rate:[.22,.65,.66],projectile:[490,730,420]},drive:{speed:[1,1.2,.85],life:[10,0,30]},
+ };
+ function combatStats(build){
+  if(!build?.inventoryV2)return null;
+  const index=value=>Number.isInteger(value)&&value>=0&&value<3?value:0;
+  const chassis=index(build.chassis),head=index(build.head),weapon=index(build.weapon),drive=index(build.drive),g=bonuses(build);
+  const keys=['strength','intelligence','willpower','dexterity'];
+  const attributes=Object.fromEntries(keys.map(key=>[key,(Number.isFinite(build.attributes?.[key])?build.attributes[key]:10)+(g[key]||0)]));
+  const archetype=keys.includes(build.archetype)?build.archetype:'strength',primary=attributes[archetype];
+  const passive=['assault-calibration','reactive-armor','evasion-matrix'].includes(build.combat?.passive)?build.combat.passive:'assault-calibration';
+  const armorBase=100+attributes.strength*4+(g.armor||0),armor=armorBase*(passive==='reactive-armor'?1.12:1),passiveReduction=passive==='reactive-armor'?.05:0;
+  const result={
+   hp:Math.round(((combatModels.chassis.life[chassis]+combatModels.head.life[head]+combatModels.drive.life[drive])*10+(g.hp||0))*(1+(g.hpPercent||0))),
+   speed:(combatModels.chassis.speed[chassis]*combatModels.drive.speed[drive]+(g.speed||0))*(passive==='evasion-matrix'?1.06:1),
+   damage:Math.round(((weaponDamage(build)??(combatModels.weapon.damage[weapon]*10))+(g.damage||0))*(1+primary*.01)*(1+(g.damagePercent||0))*(passive==='assault-calibration'?1.08:1)),
+   rate:combatModels.weapon.rate[weapon]*(head===2?.9:1)/(1+(g.attackSpeed||0)),bullet:combatModels.weapon.projectile[weapon]*(head===1?1.12:1),armor,
+   critDamage:1.5+(g.critDamage||0),crit:Math.min(.75,.05+attributes.dexterity*.002+(g.crit||0)),dodge:Math.min(.5,attributes.dexterity*.0015+(g.dodge||0)+(passive==='evasion-matrix'?.06:0)),
+   regen:20+attributes.willpower*.2+(g.regen||0),heal:1+attributes.willpower*.01+(g.heal||0),overpower:1+attributes.willpower*.02+(g.overpower||0),energyCost:[8,22,24][weapon],attributes,
+  };
+  const profile=weaponProfile(build);if(profile.category==='melee'){result.rate=profile.rate/(1+(g.attackSpeed||0));result.energyCost=profile.cost;result.bullet=0;result.meleeReach=profile.reach;}
+  const p=progressionState(build),levelScale=1+(p.level-1)*.004,rebirthScale=1+p.rebirth*.01;
+  result.hp=Math.round(result.hp*levelScale*rebirthScale);result.damage=Math.round(result.damage*levelScale*rebirthScale);
+  result.maxEnergy=Math.round(100+(g.maxEnergy||0));result.cooldownReduction=Math.min(.5,g.cooldownReduction||0);result.resourceCostReduction=Math.min(.5,g.resourceCostReduction||0);result.resourceGeneration=g.resourceGeneration||0;
+  result.energyCost=Math.max(1,result.energyCost*(1-result.resourceCostReduction));result.regen*=1+result.resourceGeneration;result.blockChance=Math.min(.5,g.blockChance||0);result.blockReduction=.35;
+  result.lifeOnHit=g.lifeOnHit||0;result.lifeOnKill=g.lifeOnKill||0;result.thorns=g.thorns||0;result.luckyHitBonus=Math.min(1,g.luckyHit||0);result.luckyRepairChance=Math.min(1,.1*(1+result.luckyHitBonus));result.overpowerChance=.03;result.vulnerableMultiplier=1.2+(g.vulnerable||0);
+  result.armorReduction=Math.min(.85,result.armor/(result.armor+600+p.level*10));result.resistanceRatings={};result.resistances={};result.damageReductions={};result.toughnessByType={};
+  const reduction=Math.min(.75,(g.damageReduction||0)+passiveReduction);
+  for(const type of ['physical','fire','cold','lightning','poison','shadow']){const rating=(g[type+'Resistance']||0)+attributes.intelligence*4+(g.resist||0)*1000,resist=Math.min(.7,rating/(rating+500+p.level*5));result.resistanceRatings[type]=rating;result.resistances[type]=resist;result.damageReductions[type]=1-(1-result.armorReduction)*(1-resist)*(1-reduction);result.toughnessByType[type]=Math.round(result.hp/(1-result.damageReductions[type]));}
+  result.mitigation=result.damageReductions.physical;result.resist=result.damageReductions.lightning;result.fireResistance=result.resistances.fire;result.toughness=Math.min(...Object.values(result.toughnessByType));return result;
+ }
+ root.IroncladItems={backpackCapacity:30,recipes,craftQuote,craftEquipment,salvageQuote,salvage,materialCap,slots,rarities,weaponKinds,weaponProfile,rarityBaseline,baselineVersion,affixRange,baselineAffix,rebalanceItem,rebalanceBuilds,affixes,combatAffixes,gems,modifierTypes,rules,balance,progression,combatStats,setSlots,gaCount,gemBP,bpParts,itemBP,equipped,setCount,power,factor,baseValue,affixValue,bonuses,itemForSlot,weaponDamage,voidAbility,makeItem,reference,migrate,pruneStatic,syncModels,equipItem,removeItem,wear,rollAffix,workshopReady,modify};
 })(typeof window!=='undefined'?window:globalThis);

@@ -130,6 +130,12 @@ const publicSkillNames: Record<string,string> = {
 function finite(value:unknown,maximum=1000000):number|null {
   return typeof value==='number' && Number.isFinite(value) && value>=0 && value<=maximum ? value : null;
 }
+type PublicCombatStats = {
+  core:{maximumLife:number|null;toughness:number|null;armor:number|null;movementSpeed:number|null;maximumEnergy:number|null};
+  offense:{attackDamage:number|null;attackInterval:number|null;criticalChance:number|null;criticalDamage:number|null;overpowerBonus:number|null;attackType:'LIGHTNING'|'PHYSICAL'};
+  defense:{physicalReduction:number|null;dodgeChance:number|null;blockChance:number|null;resistances:Record<string,number|null>};
+  recovery:{energyRegeneration:number|null;cooldownReduction:number|null;energyCostReduction:number|null;healingBonus:number|null;lifeOnHit:number|null;lifeOnKill:number|null};
+};
 function publicRobotDetails(build:any) {
   const allowedStats=['strength','intelligence','willpower','dexterity'] as const;
   const attributes=Object.fromEntries(allowedStats.map(k=>[k,finite(build?.attributes?.[k],500)]));
@@ -163,7 +169,19 @@ function publicRobotDetails(build:any) {
     }};
   });
   const passive=build?.combat?.passive,skill=build?.combat?.skill;
-  return {attributes,equipment,
+  let stats:PublicCombatStats|null=null;
+  try {
+    const derived=Items.combatStats(build);
+    if(derived)stats={
+      core:{maximumLife:finite(derived.hp),toughness:finite(derived.toughness),armor:finite(derived.armor),movementSpeed:finite(derived.speed),maximumEnergy:finite(derived.maxEnergy)},
+      offense:{attackDamage:finite(derived.damage),attackInterval:finite(derived.rate,10),criticalChance:finite(derived.crit,1),criticalDamage:finite(derived.critDamage,10),overpowerBonus:finite(derived.overpower-1,10),attackType:Items.weaponProfile(build).type==='lightning'?'LIGHTNING':'PHYSICAL'},
+      defense:{physicalReduction:finite(derived.mitigation,1),dodgeChance:finite(derived.dodge,1),blockChance:finite(derived.blockChance,1),resistances:Object.fromEntries(['physical','fire','cold','lightning','poison','shadow'].map(type=>[type,finite(derived.resistances?.[type],1)]))},
+      recovery:{energyRegeneration:finite(derived.regen),cooldownReduction:finite(derived.cooldownReduction,1),energyCostReduction:finite(derived.resourceCostReduction,1),healingBonus:finite(derived.heal-1,10),lifeOnHit:finite(derived.lifeOnHit),lifeOnKill:finite(derived.lifeOnKill)},
+    };
+  } catch {
+    // Invalid legacy derived data does not prevent the safe loadout from showing.
+  }
+  return {attributes,equipment,stats,
     combat:{passive:publicPassiveNames[passive]??'Not configured',skill:publicSkillNames[skill]??'Not configured'},
   };
 }

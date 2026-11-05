@@ -5,6 +5,12 @@ import './robot-profile.css';
 
 export const dynamic='force-dynamic';
 
+const number=(value:number|null|undefined,digits=0)=>value===null||value===undefined?'—':Number(value.toFixed(digits)).toLocaleString();
+const percent=(value:number|null|undefined)=>value===null||value===undefined?'—':`${(value*100).toFixed(1)}%`;
+function StatGroup({title,rows}:{title:string;rows:[string,string|number][]}) {
+  return <article><h3>{title}</h3>{rows.map(([label,value])=><div key={label}><span>{label}</span><strong>{value}</strong></div>)}</article>;
+}
+
 export default async function PublicRobotProfile({params}:{params:Promise<{publicCharacterId:string}>}) {
   const {publicCharacterId}=await params;
   let robot:Awaited<ReturnType<typeof readPublicRobotProfile>>=null;
@@ -23,10 +29,17 @@ export default async function PublicRobotProfile({params}:{params:Promise<{publi
           {item.gems.some(Boolean)&&<p className="robot-profile-gems">SOCKETS: {item.gems.map((gem:{type:string;rank:number|null}|null)=>gem?`${gem.type.toUpperCase()} R${gem.rank}`:'EMPTY').join(' / ')}</p>}
         </>:<p>NO COMPONENT EQUIPPED</p>}
       </article>)}</div>
-      <div className="robot-profile-panel-heading"><span>02 / ROBOT CONFIGURATION</span><h2>ATTRIBUTES & SKILLS</h2></div>
+      {robot.details.stats&&<><div className="robot-profile-panel-heading"><span>02 / SERVER-DERIVED PERFORMANCE</span><h2>COMBAT STAT SHEET</h2><p>Calculated from this robot&apos;s current level, rebirth, attributes, combat program, and equipped components using the same active combat engine as the Garage.</p></div>
+      <div className="robot-profile-combat-grid">
+        <StatGroup title="CORE" rows={[["Maximum Life",number(robot.details.stats.core.maximumLife)],["Toughness",number(robot.details.stats.core.toughness)],["Armor",number(robot.details.stats.core.armor)],["Movement Speed",number(robot.details.stats.core.movementSpeed,1)],["Maximum Energy",number(robot.details.stats.core.maximumEnergy)]]}/>
+        <StatGroup title="OFFENSE" rows={[["Attack Damage",number(robot.details.stats.offense.attackDamage)],["Attack Type",robot.details.stats.offense.attackType],["Attack Interval",`${number(robot.details.stats.offense.attackInterval,3)}s`],["Critical Chance",percent(robot.details.stats.offense.criticalChance)],["Critical Damage",percent(robot.details.stats.offense.criticalDamage)],["Overpower Bonus",percent(robot.details.stats.offense.overpowerBonus)]]}/>
+        <StatGroup title="DEFENSE" rows={[["Physical Reduction",percent(robot.details.stats.defense.physicalReduction)],["Dodge Chance",percent(robot.details.stats.defense.dodgeChance)],["Block Chance",percent(robot.details.stats.defense.blockChance)],...Object.entries(robot.details.stats.defense.resistances).map(([type,value])=>[`${type[0].toUpperCase()}${type.slice(1)} Resistance`,percent(value)] as [string,string])]}/>
+        <StatGroup title="RECOVERY & UTILITY" rows={[["Energy Regeneration",`${number(robot.details.stats.recovery.energyRegeneration,1)}/s`],["Cooldown Reduction",percent(robot.details.stats.recovery.cooldownReduction)],["Energy Cost Reduction",percent(robot.details.stats.recovery.energyCostReduction)],["Healing Bonus",percent(robot.details.stats.recovery.healingBonus)],["Life on Hit",number(robot.details.stats.recovery.lifeOnHit,1)],["Life on Kill",number(robot.details.stats.recovery.lifeOnKill,1)]]}/>
+      </div></>}
+      <div className="robot-profile-panel-heading"><span>03 / ROBOT CONFIGURATION</span><h2>ATTRIBUTES & SKILLS</h2></div>
       <div className="robot-profile-detail-columns"><div className="robot-profile-stats">{Object.entries(robot.details.attributes).map(([name,value])=><div key={name}><span>{name.toUpperCase()}</span><strong>{value??'—'}</strong></div>)}</div>
         <div className="robot-profile-abilities"><div><span>PASSIVE PROGRAM</span><strong>{robot.details.combat.passive}</strong></div><div><span>ACTIVE SKILL</span><strong>{robot.details.combat.skill}</strong></div></div></div>
-      <p className="robot-profile-disclaimer">Attributes shown are allocated base attributes, not final derived combat totals. Public skills reflect the selected combat configuration.</p>
+      <p className="robot-profile-disclaimer">Allocated attributes are shown separately from final combat totals. Public skills reflect the selected combat configuration.</p>
     </section>}
     {!robot.details&&<section className="robot-profile-world"><span>LOADOUT UNAVAILABLE</span><p>The historical or current character save could not be matched to this ranking record. Official ranking information remains available.</p></section>}
     <section className="robot-profile-world"><span>{robot.world.archived?'COMPLETED ROUND':'CURRENT WORLD'}</span><h2>{robot.world.name}</h2><p>This public profile displays equipped items and selected combat configuration when a matching save is available. Account information, unequipped inventory, bank contents, currencies and complete save data remain private.</p><a href={`/hall-of-fame?world=${robot.world.id}`}>VIEW WORLD RANKINGS →</a></section>
