@@ -1,6 +1,6 @@
 import { env } from 'cloudflare:workers';
 import { getChatGPTUser } from '../../../../chatgpt-auth';
-import { isAdministrator } from '../../../../../lib/admin';
+import { hasAdminPermission } from '../../../../../lib/admin';
 import { buildSchema } from '../../../../../lib/build-schema';
 import { ensurePublicCharacterIds, syncHallOfFame } from '../../../../../lib/hall-of-fame';
 
@@ -11,7 +11,7 @@ const json = (body:unknown,status=200) => Response.json(body,{status,headers});
 async function authorize(request: Request) {
   const user=await getChatGPTUser();
   if(!user)return { response:json({error:'Sign in required.'},401) };
-  if(!isAdministrator(user.userId))return { response:json({error:'Administrator access required.'},403) };
+  if(!hasAdminPermission(user.userId,'manage_hall'))return { response:json({error:'Hall-management permission required.'},403) };
   if(request.headers.get('Origin')&&request.headers.get('Origin')!==new URL(request.url).origin)return { response:json({error:'Origin mismatch.'},403) };
   if(!env.DB)return { response:json({error:'Ranking storage is unavailable.'},503) };
   return { user, db:env.DB };

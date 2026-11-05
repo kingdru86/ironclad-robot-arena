@@ -1,7 +1,7 @@
 import { env } from 'cloudflare:workers';
 import { z } from 'zod';
 import { getChatGPTUser } from '../../../chatgpt-auth';
-import { isAdministrator } from '../../../../lib/admin';
+import { hasAdminPermission } from '../../../../lib/admin';
 import { getServers } from '../../../../lib/servers';
 import { adminAuditStatement } from '../../../../lib/admin-audit';
 
@@ -18,7 +18,7 @@ const deletion = z.object({ id: z.string().min(1).max(100) }).strict();
 async function authorized(request: Request) {
   const user = await getChatGPTUser();
   if (!user) return { error: json({ error: 'Sign in to administer IRONCLAD.' }, 401) };
-  if (!isAdministrator(user.userId)) return { error: json({ error: 'Administrator access required.' }, 403) };
+  if (!hasAdminPermission(user.userId,'manage_announcements')) return { error: json({ error: 'Announcement-management permission required.' }, 403) };
   if (request.headers.get('Origin') !== new URL(request.url).origin) return { error: json({ error: 'Origin mismatch.' }, 403) };
   if (!request.headers.get('Content-Type')?.toLowerCase().startsWith('application/json')) return { error: json({ error: 'JSON required.' }, 415) };
   if (!env.DB) return { error: json({ error: 'Announcement storage is unavailable.' }, 503) };

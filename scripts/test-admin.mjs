@@ -16,6 +16,9 @@ try {
   await writeFile(path.join(temp, 'servers.mjs'), ts.transpileModule(serversSource, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText);
   const adminSource = (await readFile('lib/admin.ts', 'utf8')).replace("import { env } from 'cloudflare:workers';", 'const env=globalThis.__ironcladTestEnv;');
   await writeFile(path.join(temp, 'admin.mjs'), ts.transpileModule(adminSource, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText);
+  const permissions=await import(pathToFileURL(path.join(temp,'admin.mjs')));
+  assert.equal(permissions.getAdminRole('admin-a'),'owner');assert.equal(permissions.getAdminRole('pilot-a'),null);
+  for(const permission of permissions.adminPermissions){assert.equal(permissions.hasAdminPermission('admin-a',permission),true);assert.equal(permissions.hasAdminPermission('pilot-a',permission),false);}
   const auditSource=(await readFile('lib/admin-audit.ts','utf8')).replace("import { env } from 'cloudflare:workers';",'const env=globalThis.__ironcladTestEnv;');
   await writeFile(path.join(temp,'admin-audit.mjs'),ts.transpileModule(auditSource,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText);
   const routeSource = (await readFile('app/api/admin/servers/route.ts', 'utf8'))

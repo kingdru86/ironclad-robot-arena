@@ -24,7 +24,7 @@ try{
   const adminRoute=(await readFile('app/api/admin/hall-of-fame/backfill/route.ts','utf8'))
     .replace("import { env } from 'cloudflare:workers';",'const env=globalThis.__ironcladTestEnv;')
     .replace("import { getChatGPTUser } from '../../../../chatgpt-auth';",'const getChatGPTUser=async()=>globalThis.__ironcladTestUser;')
-    .replace("import { isAdministrator } from '../../../../../lib/admin';",`const isAdministrator=(userId)=>userId==='admin-a';`)
+    .replace("import { hasAdminPermission } from '../../../../../lib/admin';",`const hasAdminPermission=(userId)=>userId==='admin-a';`)
     .replace("import { buildSchema } from '../../../../../lib/build-schema';",'const buildSchema={safeParse:()=>({success:true})};')
     .replace("import { ensurePublicCharacterIds, syncHallOfFame } from '../../../../../lib/hall-of-fame';","import { ensurePublicCharacterIds, syncHallOfFame } from './hall.mjs';");
   await writeFile(path.join(temp,'admin-route.mjs'),compile(adminRoute));

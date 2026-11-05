@@ -1,6 +1,6 @@
 import { env } from 'cloudflare:workers';
 import { getChatGPTUser } from '../../../../chatgpt-auth';
-import { isAdministrator } from '../../../../../lib/admin';
+import { hasAdminPermission } from '../../../../../lib/admin';
 import { getPlayerAccount } from '../../../../../lib/player-account';
 import { getPlayContext } from '../../../../../lib/play-context';
 import { recordActivity } from '../../../../../lib/newspaper';
@@ -15,7 +15,7 @@ const json = (body: unknown, status = 200) => Response.json(body, { status, head
 export async function POST(request: Request) {
   const user = await getChatGPTUser();
   if (!user) return json({ error: 'Sign in first.' }, 401);
-  if (!isAdministrator(user.userId)) return json({ error: 'Administrator access required.' }, 403);
+  if (!hasAdminPermission(user.userId,'grant_items')) return json({ error: 'Item-grant permission required.' }, 403);
   if (request.headers.get('Origin') !== new URL(request.url).origin) return json({ error: 'Origin mismatch.' }, 403);
   if (!request.headers.get('Content-Type')?.toLowerCase().startsWith('application/json')) return json({ error: 'JSON required.' }, 415);
   if (!env.DB) return json({ error: 'Item storage is unavailable.' }, 503);

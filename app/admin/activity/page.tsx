@@ -1,5 +1,5 @@
 import { requireChatGPTUser } from '../../chatgpt-auth';
-import { isAdministrator } from '../../../lib/admin';
+import { hasAdminPermission } from '../../../lib/admin';
 import { readAdminActivity,activityCategories } from '../../../lib/admin-activity';
 import { readAdminAudit,adminAuditActions } from '../../../lib/admin-audit';
 import { getServers } from '../../../lib/servers';
@@ -8,7 +8,7 @@ import './activity.css';
 
 export const dynamic='force-dynamic';
 export default async function ActivityAdministration({searchParams}:{searchParams:Promise<{q?:string;category?:string;world?:string;auditQuery?:string;auditAction?:string}>}) {
-  const user=await requireChatGPTUser('/admin/activity'),allowed=isAdministrator(user.userId),params=await searchParams;
+  const user=await requireChatGPTUser('/admin/activity'),allowed=hasAdminPermission(user.userId,'review_logs'),params=await searchParams;
   let data:Awaited<ReturnType<typeof readAdminActivity>>={query:'',category:'',worldId:'',entries:[]},audit:Awaited<ReturnType<typeof readAdminAudit>>={query:'',action:'',entries:[]},worlds:Awaited<ReturnType<typeof getServers>>=[],error='';
   if(allowed)try{[data,audit,worlds]=await Promise.all([readAdminActivity({query:params.q,category:params.category,worldId:params.world}),readAdminAudit({query:params.auditQuery,action:params.auditAction}),getServers()]);}catch(cause){error=cause instanceof Error?cause.message:'Activity log is unavailable.';}
   const filtered=Boolean(data.query||data.category||data.worldId);

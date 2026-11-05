@@ -1,5 +1,5 @@
 import { requireChatGPTUser } from '../../chatgpt-auth';
-import { isAdministrator } from '../../../lib/admin';
+import { hasAdminPermission } from '../../../lib/admin';
 import { getAllServerAnnouncements } from '../../../lib/newspaper';
 import { getServers } from '../../../lib/servers';
 import AdminSectionPage from '../admin-section-page';
@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic';
 
 export default async function AnnouncementAdministration() {
   const user = await requireChatGPTUser('/admin/announcements');
-  const allowed = isAdministrator(user.userId);
+  const allowed = hasAdminPermission(user.userId,'manage_announcements');
   const [announcements, servers] = allowed
     ? await Promise.all([getAllServerAnnouncements(), getServers()])
     : [[], []];

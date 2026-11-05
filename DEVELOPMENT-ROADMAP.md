@@ -266,4 +266,6 @@ inventory and salvage, keeping undefined recipe quantities and costs explicit.
 
 **COMPLETE (deployed):** centralized administrative audit ledger and protected 100-event viewer. Server-setting updates, announcement publication/removal, and controlled test-item grants write bounded records containing operator, action, target, world, summary, and timestamp. Failed revision-checked item grants cannot create false audit entries. Migration `0023_dizzy_mister_fear.sql` and its live table were verified on Site version 103.
 
+**COMPLETE (code):** explicit permission identifiers now guard every current administration page and API mutation on the server. Existing `ADMIN_USER_IDS` operators retain Owner access. Proposed lower staff roles receive no inferred permissions and cannot be assigned until their grants and assignment authority are approved.
+
 **PLANNED:** permission-scoped moderation actions, account notes, suspension/bans, and their required administrative audit trail.

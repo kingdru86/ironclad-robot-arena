@@ -1,5 +1,5 @@
 import { requireChatGPTUser } from '../../chatgpt-auth';
-import { isAdministrator } from '../../../lib/admin';
+import { hasAdminPermission } from '../../../lib/admin';
 import { searchAdminUsers } from '../../../lib/admin-users';
 import AdminSectionPage from '../admin-section-page';
 import './users.css';
@@ -8,7 +8,7 @@ export const dynamic='force-dynamic';
 
 export default async function UsersAdministration({searchParams}:{searchParams:Promise<{q?:string}>}) {
   const user=await requireChatGPTUser('/admin/users');
-  const allowed=isAdministrator(user.userId);
+  const allowed=hasAdminPermission(user.userId,'view_accounts');
   const requested=String((await searchParams).q??'').slice(0,64);
   let directory:Awaited<ReturnType<typeof searchAdminUsers>>={query:requested,users:[],limited:false},error='';
   if(allowed)try{directory=await searchAdminUsers(requested);}catch(cause){error=cause instanceof Error?cause.message:'User directory is unavailable.';}

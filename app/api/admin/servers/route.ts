@@ -1,7 +1,7 @@
 import { env } from 'cloudflare:workers';
 import { z } from 'zod';
 import { getChatGPTUser } from '../../../chatgpt-auth';
-import { isAdministrator } from '../../../../lib/admin';
+import { hasAdminPermission } from '../../../../lib/admin';
 import { getServers, validServerId } from '../../../../lib/servers';
 import { adminAuditStatement } from '../../../../lib/admin-audit';
 
@@ -22,7 +22,7 @@ const payload = z.object({ servers: z.array(entry).length(3) }).strict();
 export async function PUT(request: Request) {
   const user = await getChatGPTUser();
   if (!user) return json({ error: 'Sign in to administer IRONCLAD.' }, 401);
-  if (!isAdministrator(user.userId)) return json({ error: 'Administrator access required.' }, 403);
+  if (!hasAdminPermission(user.userId,'manage_servers')) return json({ error: 'Server-management permission required.' }, 403);
   if (request.headers.get('Origin') !== new URL(request.url).origin) return json({ error: 'Origin mismatch.' }, 403);
   if (!request.headers.get('Content-Type')?.toLowerCase().startsWith('application/json')) return json({ error: 'JSON required.' }, 415);
   if (!env.DB) return json({ error: 'Administration storage is unavailable.' }, 503);

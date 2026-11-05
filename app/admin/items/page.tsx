@@ -1,5 +1,5 @@
 import { requireChatGPTUser } from '../../chatgpt-auth';
-import { isAdministrator } from '../../../lib/admin';
+import { hasAdminPermission } from '../../../lib/admin';
 import { getPlayerAccount } from '../../../lib/player-account';
 import { getPlayContext } from '../../../lib/play-context';
 import { getServer } from '../../../lib/servers';
@@ -11,7 +11,7 @@ export const dynamic = 'force-dynamic';
 
 export default async function ItemsAdministration() {
   const user = await requireChatGPTUser('/admin/items');
-  const allowed = isAdministrator(user.userId);
+  const allowed = hasAdminPermission(user.userId,'manage_items');
   const account = allowed ? await getPlayerAccount(user.userId) : null;
   const [server, context] = account?.serverId ? await Promise.all([
     getServer(account.serverId), getPlayContext(user.userId, account.serverId),
