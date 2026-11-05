@@ -233,3 +233,17 @@ export const adminAccountNotes = sqliteTable('admin_account_notes', {
   index('admin_account_notes_target_time_idx').on(table.targetUserId, table.createdAt),
   index('admin_account_notes_author_time_idx').on(table.authorUserId, table.createdAt),
 ]);
+
+// Persistent, server-scoped, single-writer turn-based combat sessions.
+export const turnBattles = sqliteTable('turn_battles', {
+ id:text('id').primaryKey(),
+ userId:text('user_id').notNull(),
+ serverId:text('server_id').notNull(),
+ pilot:integer('pilot').notNull(),
+ state:text('state').notNull(),
+ version:integer('version').notNull().default(1),
+ status:text('status').notNull().default('active'),
+ claimedAt:text('claimed_at'),
+ createdAt:text('created_at').notNull(),
+ updatedAt:text('updated_at').notNull(),
+},table=>[index('turn_battles_user_server_idx').on(table.userId,table.serverId,table.updatedAt)]);
