@@ -15,6 +15,8 @@ try{
   await writeFile(path.join(temp,'servers.mjs'),compile(servers));
   const hall=(await readFile('lib/hall-of-fame.ts','utf8')).replace("import '../public/game/items-engine.js';",'').replaceAll("'./servers'","'./servers.mjs'");
   await writeFile(path.join(temp,'hall.mjs'),compile(hall));
+  const adminUsers=(await readFile('lib/admin-users.ts','utf8')).replace("import { env } from 'cloudflare:workers';",'const env=globalThis.__ironcladTestEnv;');
+  await writeFile(path.join(temp,'admin-users.mjs'),compile(adminUsers));
   const route=(await readFile('app/api/hall-of-fame/route.ts','utf8')).replace("import { env } from 'cloudflare:workers';",'const env=globalThis.__ironcladTestEnv;').replace("'../../../lib/hall-of-fame'","'./hall.mjs'").replace("'../../../lib/servers'","'./servers.mjs'");
   await writeFile(path.join(temp,'route.mjs'),compile(route));
   const adminRoute=(await readFile('app/api/admin/hall-of-fame/backfill/route.ts','utf8'))
@@ -37,6 +39,7 @@ try{
   insertWorld.run('horizon','03','Eternal','Forever','Eternal','online',1,1,iso,iso,'test','eternal',1,null,null,null);
   insertWorld.run('seasonal-old','01','Emberforge','Season','Completed Seasonal round','offline',0,0,null,iso,'test','seasonal',1,8,now-2000000,now-1000000);
   const {ensurePublicCharacterIds,syncHallOfFame,readHallOfFame,readPublicRobotProfile}=await import(pathToFileURL(path.join(temp,'hall.mjs')));
+  const {searchAdminUsers}=await import(pathToFileURL(path.join(temp,'admin-users.mjs')));
   const {GET}=await import(pathToFileURL(path.join(temp,'route.mjs')));
   const {GET:getProjectionStatus,POST:runBackfill}=await import(pathToFileURL(path.join(temp,'admin-route.mjs')));
   const worlds={seasonal:{id:'vanguard',mode:'seasonal',roundNumber:1},blitz:{id:'forge',mode:'blitz',roundNumber:1},eternal:{id:'horizon',mode:'eternal',roundNumber:1}};
@@ -47,6 +50,13 @@ try{
   await syncHallOfFame(D1,'account-b',worlds.blitz,[makeBuild('BLITZ-ONE','00000000-0000-4000-8000-000000000030',55,1)],iso);
   await syncHallOfFame(D1,'account-b',worlds.eternal,[makeBuild('FOREVER','00000000-0000-4000-8000-000000000040',60,2)],iso);
   await syncHallOfFame(D1,'archive-account',{id:'seasonal-old',mode:'seasonal',roundNumber:1},[makeBuild('PAST-LEGEND','00000000-0000-4000-8000-000000000041',70,3)],iso);
+  db.prepare('INSERT INTO player_accounts(user_id,callsign,server_id,created_at) VALUES (?,?,?,?)').run('account-a','IRONWOLF','vanguard',iso);
+  db.prepare('INSERT INTO player_credentials(user_id,username,email,password_salt,password_hash,password_iterations,created_at) VALUES (?,?,?,?,?,?,?)').run('account-a','ironwolf86','private@example.test','private-salt','private-hash',100000,iso);
+  db.prepare('INSERT INTO player_presence(user_id,server_id,last_seen) VALUES (?,?,?)').run('account-a','vanguard',iso);
+  let directory=await searchAdminUsers('atlas-prime');assert.equal(directory.users.length,1);assert.equal(directory.users[0].callsign,'IRONWOLF');assert.equal(directory.users[0].characters.length,2);
+  assert.equal((await searchAdminUsers('ironwolf86')).users[0].userId,'account-a');assert.equal((await searchAdminUsers('account-a')).users[0].username,'ironwolf86');assert.equal((await searchAdminUsers('%')).users.length,0);
+  const directoryJson=JSON.stringify(directory);assert.equal(directoryJson.includes('private@example.test'),false);assert.equal(directoryJson.includes('private-salt'),false);assert.equal(directoryJson.includes('private-hash'),false);
+  await assert.rejects(()=>searchAdminUsers('bad\u0000query'),/invalid characters/);
   db.prepare('INSERT INTO hall_of_fame_archives(world_id,world_mode,round_number,finalized_at,entry_count) VALUES (?,?,?,?,?)').run('seasonal-old','seasonal',1,iso,1);
   let response=await GET(new Request('https://arena.example/api/hall-of-fame'));
   assert.equal(response.status,200,'guest access requires no identity header');

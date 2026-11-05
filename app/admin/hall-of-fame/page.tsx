@@ -14,7 +14,7 @@ export default function HallOfFameAdministration() {
     cards={[
       { number:'08.1', title:'Active Rankings', description:'Public Seasonal, Blitz, and Eternal Battle Power leaderboards.', status:'LIVE' },
       { number:'08.2', title:'Projection Reconciliation', description:'Safely index existing and legacy character saves in bounded batches.', status:'READY' },
-      { number:'08.3', title:'Historical Archives', description:'Finalize round snapshots and browse completed Seasonal and Blitz rankings.', status:'PLANNED' },
+      { number:'08.3', title:'Historical Archives', description:'Finalize round snapshots and browse completed Seasonal and Blitz rankings.', status:'LIVE' },
     ]}
   ><HallOfFameBackfill /></AdminSectionPage>;
 }

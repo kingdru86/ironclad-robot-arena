@@ -257,3 +257,9 @@ inventory and salvage, keeping undefined recipe quantities and costs explicit.
 **COMPLETE (code):** the existing guest homepage now explains robot progression, equipment collection, Battle Power, PvE, current world formats, live Hall of Fame rankings, and round-based competition. Planned PvP, guilds, alliances, rivalries, guild warfare, historical archives, and future rankings are visibly labeled as planned.
 
 **PARTIAL (verification):** automated checks and production build cover the code; hosted desktop/mobile visual verification remains required after publication.
+
+# Centralized administration
+
+**COMPLETE (code):** protected read-only player directory with bounded account/callsign/username/character search, selected-world and save coverage, presence timestamps, and projected-character links. Authentication secrets, emails, IP data, sessions, and raw saves are excluded.
+
+**PLANNED:** permission-scoped moderation actions, account notes, suspension/bans, and their required administrative audit trail.
