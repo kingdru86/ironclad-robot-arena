@@ -47,6 +47,7 @@ try{
   await syncHallOfFame(D1,'account-b',worlds.blitz,[makeBuild('BLITZ-ONE','00000000-0000-4000-8000-000000000030',55,1)],iso);
   await syncHallOfFame(D1,'account-b',worlds.eternal,[makeBuild('FOREVER','00000000-0000-4000-8000-000000000040',60,2)],iso);
   await syncHallOfFame(D1,'archive-account',{id:'seasonal-old',mode:'seasonal',roundNumber:1},[makeBuild('PAST-LEGEND','00000000-0000-4000-8000-000000000041',70,3)],iso);
+  db.prepare('INSERT INTO hall_of_fame_archives(world_id,world_mode,round_number,finalized_at,entry_count) VALUES (?,?,?,?,?)').run('seasonal-old','seasonal',1,iso,1);
   let response=await GET(new Request('https://arena.example/api/hall-of-fame'));
   assert.equal(response.status,200,'guest access requires no identity header');
   let body=await response.json();

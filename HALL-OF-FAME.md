@@ -57,6 +57,6 @@ The protected `/admin/hall-of-fame` operations page runs this protocol automatic
 - **COMPLETE:** current active Seasonal, Blitz, and Eternal world rankings.
 - **COMPLETE:** stable round separation and preservation-ready projection rows.
 - **COMPLETE:** a read-only completed-round browser for preserved Seasonal and Blitz world IDs and their existing ranking projections.
-- **PLANNED:** an explicit round-finalization snapshot workflow and immutable archive seal. No historical winners are fabricated.
+- **COMPLETE:** round rollover atomically seals the final ranking entry count, and later backfills skip sealed worlds. No historical winners are fabricated.
 - **SOURCE UPDATED / DEPLOYMENT & QA PENDING:** public robot profiles with equipped items, equipment BP/affixes/gems, four allocated attributes, and selected active/passive abilities. Historic profiles require an accessible matching saved character; otherwise ranking metadata remains visible.
 - **PLANNED:** additional ranking categories.

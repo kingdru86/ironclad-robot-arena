@@ -246,9 +246,11 @@ inventory and salvage, keeping undefined recipe quantities and costs explicit.
 
 **COMPLETE (code):** bounded read-only browsing of completed Seasonal and Blitz world rankings by preserved world and round identity.
 
-**COMPLETE (code):** guest public robot profiles linked from ranking names and restricted to approved projection/world fields.
+**COMPLETE (code):** guest public robot profiles linked from ranking names; the server resolves the matched character privately and returns only equipped components, allocated attributes, and selected combat abilities.
 
-**PLANNED:** immutable final snapshots and archive seals, plus additional registered categories.
+**COMPLETE (code):** round rollover atomically seals the final ranking entry count; backfill skips sealed worlds so completed records remain immutable.
+
+**PLANNED:** additional registered ranking categories.
 
 # Public competitive vision
 

@@ -96,6 +96,8 @@ try {
   assert.equal(rolled[2].id, 'horizon');
   assert.deepEqual(rolled.map(server => server.roundNumber), [2,2,1]);
   assert.equal(db.prepare('SELECT is_active FROM server_settings WHERE server_id=?').get('forge').is_active, 0);
+  assert.equal(db.prepare('SELECT round_number FROM hall_of_fame_archives WHERE world_id=?').get('forge').round_number, 1);
+  assert.equal(db.prepare('SELECT entry_count FROM hall_of_fame_archives WHERE world_id=?').get('forge').entry_count, 0);
   assert.equal(db.prepare('SELECT count(*) AS count FROM player_accounts WHERE server_id=?').get('forge').count, 1);
   assert.deepEqual((await getServers()).map(server => server.id), rolled.map(server => server.id));
   console.log('PASS: administrator authorization, exactly-three validation, fixed modes, preserved server data, live presence, uptime state, and entry availability.');

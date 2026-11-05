@@ -80,7 +80,7 @@ Progression cap update (November 4): maximum level is now 70 and maximum rebirth
 
 ## Phase 8 — Worlds and Competition
 - [x] Exactly three active worlds: Seasonal (eight months, 1× XP/credits), Blitz (five months, 4.5× XP/credits), Eternal (no reset) — updated registry and rollover tests pass; registry-driven public landing-page descriptions implemented; deployment and hosted visual checks pending
-- [ ] Seasonal and Blitz rounds with archived individual/guild rankings and resets — active and completed-round individual Battle Power browsing now works; final round snapshots, guild rankings, and non-destructive reset operations remain pending
+- [ ] Seasonal and Blitz rounds with archived individual/guild rankings and resets — active rankings, immutable completed-round seals, and archive browsing work; guild rankings and non-destructive roster reset operations remain pending
 - [ ] Persistent Eternal server, characters, economy and guild rankings — permanent characters and current individual Battle Power rankings work; complete economy and guild rankings remain pending
 - [ ] Server vs Server and top-25 Global Championship qualification
 - [ ] Isolate Eternal data from seasonal reset operations
@@ -155,12 +155,13 @@ Planning update (November 4, 2026). This is a long-term design backlog appended 
 - [x] Repeatable administrator backfill endpoint with bounded batches and revision checks.
 - [x] Protected Hall of Fame operations page with projection coverage, per-world status, pause-safe batched reconciliation, and a direct public-ranking link.
 - [x] Public and logged-in Hall of Fame navigation.
-- [x] Safe guest-accessible public robot profiles linked from ranked character names; profiles expose projection fields only.
+- [x] Safe guest-accessible public robot profiles linked from ranked character names; the server resolves only the matched save and returns an explicit allowlist of equipped items, allocated attributes, and selected combat abilities.
 - [x] Automated Hall of Fame security/ranking regression coverage.
 - [x] Deploy migration `0021_skinny_speed_demon.sql` — live public API verified on Site version 89.
 - [ ] Run the authenticated production backfill to completion; active players self-index when their saves next load.
 - [x] Add read-only completed-round archive browsing for preserved Seasonal and Blitz world IDs.
-- [ ] Add explicit round-finalization snapshots before rollover and immutable archive seals.
+- [x] Seal the final ranking projection and entry count atomically when a Seasonal or Blitz round rolls over; sealed worlds are excluded from later backfills.
+- [ ] Deploy migration `0022_thankful_clint_barton.sql` for immutable completed-round seals.
 
 ## Public Game Information — 2026-11-04
 
