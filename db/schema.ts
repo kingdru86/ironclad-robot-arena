@@ -100,6 +100,23 @@ export const serverResults = sqliteTable('server_results', {
   winnerIndex: integer('winner_index').notNull(),
   createdAt: text('created_at').notNull(),
 }, table => [index('server_results_server_player_idx').on(table.serverId, table.userId)]);
+export const combatEncounters = sqliteTable('combat_encounters', {
+  id: text('id').primaryKey(),
+  userId: text('user_id').notNull(),
+  serverId: text('server_id').notNull(),
+  pilot: integer('pilot').notNull(),
+  mode: text('mode').notNull(),
+  difficulty: text('difficulty').notNull(),
+  enemyTier: text('enemy_tier'),
+  characterName: text('character_name').notNull(),
+  saveRevision: integer('save_revision').notNull(),
+  startedAt: integer('started_at').notNull(),
+  expiresAt: integer('expires_at').notNull(),
+  completedAt: text('completed_at'),
+}, table => [
+  index('combat_encounters_player_time_idx').on(table.userId, table.serverId, table.startedAt),
+  index('combat_encounters_expiry_idx').on(table.expiresAt),
+]);
 export const rewardClaims = sqliteTable('reward_claims', {
   matchId: text('match_id').primaryKey(),
   userId: text('user_id').notNull(),

@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFile} from 'node:fs/promises';
-const els=new Map(),element=()=>({style:{},dataset:{},classList:{toggle(){},add(){},remove(){}},querySelector(){return{value:''}},querySelectorAll(){return[]}});
+const els=new Map(),element=()=>({style:{},dataset:{},classList:{toggle(){},add(){},remove(){}},setAttribute(){},addEventListener(){},append(){},matches(){return false},contains(){return false},querySelector(){return{value:'',textContent:'',innerHTML:''}},querySelectorAll(){return[]}});
 let seed=3829;const math=Object.create(Math);math.random=()=>{seed=(seed*16807)%2147483647;return(seed-1)/2147483646;};
-const context={document:{getElementById(id){if(!els.has(id))els.set(id,element());return els.get(id)},querySelectorAll(){return[]}},localStorage:{getItem(){return null}},window:{addEventListener(){}},requestAnimationFrame(){},structuredClone,Math:math,console,setTimeout,clearTimeout,Date,AbortSignal};
+const context={document:{body:{append(){}},createElement(){return element()},addEventListener(){},getElementById(id){if(!els.has(id))els.set(id,element());return els.get(id)},querySelectorAll(){return[]}},localStorage:{getItem(){return null}},window:{addEventListener(){},innerWidth:1280,innerHeight:800},requestAnimationFrame(){},structuredClone,Math:math,console,setTimeout,clearTimeout,Date,AbortSignal};
 for(const id of ['arena','preview']){const el=element();el.getContext=()=>({});els.set(id,el);}
 vm.createContext(context);vm.runInContext(await readFile('public/game/combat-balance.js','utf8'),context);vm.runInContext(await readFile('public/game/items-engine.js','utf8'),context);vm.runInContext(await readFile('public/game/equipment-ui.js','utf8'),context);vm.runInContext(await readFile('public/game/npc-ai.js','utf8'),context);vm.runInContext(await readFile('public/game/enemy-tiers.js','utf8'),context);
 let source=await readFile('public/game/game.js','utf8');source=source.replace("renderGarage();$('garage').inert=true;loadCloud();requestAnimationFrame(frame);",'');vm.runInContext(source,context);

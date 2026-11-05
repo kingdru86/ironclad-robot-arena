@@ -72,6 +72,8 @@ Progression cap update (November 4): maximum level is now 70 and maximum rebirth
 - [ ] Authoritative competitive combat, damage, match results and rewards
 - [ ] Matchmaking, ranked/unranked, stats, tournaments, disconnect rules and rankings
 - [ ] Validate all combat outcomes server-side
+  - [x] Issue single-use, world/character/mode-bound server encounter authorizations and reject expired, replay-mismatched, cross-world, or replayed result submissions
+  - [ ] Move moment-to-moment hit simulation and final winner determination to an authoritative server process before ranked PvP
 
 ## Phase 7 — Economy, Banking, Guilds
 - [ ] Secure crafting, transactions, shared bank, marketplace and trade
