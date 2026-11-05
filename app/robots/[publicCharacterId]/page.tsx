@@ -20,13 +20,15 @@ export default async function PublicRobotProfile({params}:{params:Promise<{publi
     <section className="robot-profile-grid" aria-label="Public robot statistics"><article><span>LEVEL</span><strong>{robot.level}</strong></article><article><span>REBIRTH</span><strong>{robot.rebirth} / 3</strong></article><article><span>WORLD</span><strong>{robot.world.type.toUpperCase()}</strong><small>{robot.world.type==='eternal'?'PERMANENT':`ROUND ${robot.world.round}`}</small></article><article><span>LAST VERIFIED</span><strong>{new Date(robot.calculatedAt).toLocaleDateString()}</strong><small>SERVER-CALCULATED</small></article></section>
     {robot.details&&<section className="robot-profile-details" aria-label="Equipped loadout and combat configuration">
       <div className="robot-profile-panel-heading"><span>01 / ACTIVE LOADOUT</span><h2>EQUIPPED COMPONENTS</h2><p>Only equipment currently worn by this robot is public. Backpack, bank, currencies and saved alternate loadouts are private.</p></div>
-      <div className="robot-profile-equipment">{robot.details.equipment.map(({slot,item})=><article key={slot} className={item?'equipped':'empty'}>
+      <div className="robot-profile-equipment">{robot.details.equipment.map(({slot,item})=><article key={slot} className={item?`equipped rarity-${item.rarity.toLowerCase()}`:'empty'}>
         <div className="robot-profile-equipment-top"><span>{slot.toUpperCase()}</span>{item&&<b>{item.rarity}</b>}</div>
         {item?<><h3>{item.name}</h3><p>{item.origin} · RANK {item.rank??'—'} · +{item.enhancement??0} ENHANCED</p>
           <div className="robot-profile-item-values"><strong>{item.battlePower} BP</strong><small>ENDOWMENT +{item.endowment??0} · TRANSMUTATION {item.transmutations??0}/5</small></div>
+          {item.base&&<p className="robot-profile-base-stat">{item.base.value??'—'} {item.base.type}</p>}
           {item.set&&<small className="robot-profile-special">{item.set} SET</small>}{item.ability&&<small className="robot-profile-special">{item.ability}</small>}
-          {item.affixes.length>0&&<ul className="robot-profile-affixes">{item.affixes.map((affix:{greater:boolean;tempered:boolean;type:string;value:number|null;modifier:string|null},index:number)=><li key={index}>{affix.greater?'★ ':''}{affix.tempered?'TEMPERED · ':''}{affix.type.replace(/([A-Z])/g,' $1').toUpperCase()} {affix.value??'—'}{affix.modifier==='percent'?'%':''}</li>)}</ul>}
-          {item.gems.some(Boolean)&&<p className="robot-profile-gems">SOCKETS: {item.gems.map((gem:{type:string;rank:number|null}|null)=>gem?`${gem.type.toUpperCase()} R${gem.rank}`:'EMPTY').join(' / ')}</p>}
+          {item.affixes.length>0&&<ul className="robot-profile-affixes">{item.affixes.map((affix:{greater:boolean;tempered:boolean;name:string;value:number|null;unit:string},index:number)=><li key={index}>{affix.greater?'★ ':''}{affix.tempered?'TEMPERED · ':''}{affix.name.toUpperCase()} +{affix.value??'—'}{affix.unit}</li>)}</ul>}
+          {item.gems.some(Boolean)&&<p className="robot-profile-gems">SOCKETS: {item.gems.map((gem:{name:string;rank:number|null}|null)=>gem?`${gem.name.toUpperCase()} R${gem.rank}`:'EMPTY').join(' / ')}</p>}
+          <p className="robot-profile-durability">DURABILITY {item.durability??'—'} / 100</p>
         </>:<p>NO COMPONENT EQUIPPED</p>}
       </article>)}</div>
       {robot.details.stats&&<><div className="robot-profile-panel-heading"><span>02 / SERVER-DERIVED PERFORMANCE</span><h2>COMBAT STAT SHEET</h2><p>Calculated from this robot&apos;s current level, rebirth, attributes, combat program, and equipped components using the same active combat engine as the Garage.</p></div>

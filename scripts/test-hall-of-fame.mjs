@@ -114,7 +114,13 @@ try{
   assert.equal(publicProfile.details.attributes.strength,30);
   assert.equal(publicProfile.details.combat.skill,'Shock Burst');
   assert.equal(publicProfile.details.combat.passive,'Reactive Armor');
-  assert.equal(publicProfile.details.equipment.find(entry=>entry.slot===testGear.slot).item.name,testGear.name);
+  const publicItem=publicProfile.details.equipment.find(entry=>entry.slot===testGear.slot).item;
+  assert.equal(publicItem.name,testGear.name);
+  assert.equal(publicItem.base.type,'ARMOR');
+  assert.equal(publicItem.base.value,globalThis.IroncladItems.baseValue(testGear));
+  assert.equal(publicItem.affixes[0].name,'Maximum Life');
+  assert.equal(publicItem.affixes[0].value,globalThis.IroncladItems.affixValue(testGear,testGear.affixes[0]));
+  assert.equal(publicItem.gems[0].name,'Offense Pearl Core');
   const canonicalStats=globalThis.IroncladItems.combatStats(profiled);
   assert.equal(publicProfile.details.stats.core.maximumLife,canonicalStats.hp);
   assert.equal(publicProfile.details.stats.core.toughness,canonicalStats.toughness);

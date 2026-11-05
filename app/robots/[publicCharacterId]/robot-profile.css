@@ -6,6 +6,7 @@
 .robot-profile-panel-heading h2{margin:9px 0;font:900 29px Impact,sans-serif;letter-spacing:1px}.robot-profile-panel-heading p,.robot-profile-disclaimer{color:#93a0aa;font-size:12px;line-height:1.6}
 .robot-profile-equipment{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .robot-profile-equipment article{min-width:0;padding:17px;border:1px solid #3a4b58;background:#17212b}
+.robot-profile-equipment article.rarity-uncommon{border-left:3px solid #a3eb91}.robot-profile-equipment article.rarity-rare{border-left:3px solid #66b6ff}.robot-profile-equipment article.rarity-legendary{border-left:3px solid #ff5358}.robot-profile-equipment article.rarity-mythic{border-left:3px solid #da7cff}
 .robot-profile-equipment article.empty{background:#111921;border-style:dashed}
 .robot-profile-equipment-top{display:flex;justify-content:space-between;gap:10px}
 .robot-profile-equipment-top b{color:#d6c5f5}
@@ -13,6 +14,7 @@
 .robot-profile-equipment p,.robot-profile-item-values small,.robot-profile-gems{font:700 10px/1.6 ui-monospace,Consolas,monospace;color:#9eabb5}
 .robot-profile-item-values{margin:10px 0;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .robot-profile-item-values strong{color:#ff9a66}
+.robot-profile-base-stat{padding:8px 10px;border:1px solid #344552;background:#111921;color:#f2eee7!important}.robot-profile-durability{margin:10px 0 0!important;padding-top:8px;border-top:1px solid #2c3844}
 .robot-profile-special{display:block;color:#bca8ff;margin-top:5px}
 .robot-profile-affixes{padding-left:19px;margin:10px 0;color:#cad2db;font:600 11px/1.65 ui-monospace,Consolas,monospace}
 .robot-profile-combat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}

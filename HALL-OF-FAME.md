@@ -9,6 +9,7 @@ Status: **PARTIAL — functional beta implementation and production migration de
 - Results are capped at the Top 500 for the selected active world and ordered by Battle Power descending, level descending, rebirth descending, then opaque public character ID ascending.
 - Responses contain only the public robot identity, name, archetype, frame, level, rebirth, Battle Power, rank, and public world metadata. They are CDN-cacheable for a short period and never vary on authentication.
 - Ranked robot names open `/robots/[publicCharacterId]`. The guest profile reads the public ranking projection, then privately resolves its matched character save to show an explicit allowlist of currently equipped components, item affixes/gems/upgrades, canonical derived combat statistics, allocated attributes and selected active/passive combat abilities. Account identity, unequipped inventory, banks, currency balances, saved alternate loadouts, and raw save payloads are never returned to the page.
+- Public equipment cards derive base armor/damage and effective affix values through the canonical item engine, expose player-facing affix/gem names instead of internal keys, and retain Greater Affix, Tempered, rarity, durability, and upgrade context.
 
 ## Projection architecture
 
