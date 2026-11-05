@@ -28,6 +28,8 @@ try{
   assert.equal(await (await sessionGate(request('/api/hall-of-fame'),db,()=>new Response('public-rankings'),1000)).text(),'public-rankings');
   const cookie=await issue();
   await sessionGate(request('/',{cookie}),db,forwarded=>{assert.equal(forwarded.headers.get('oai-authenticated-user-id'),'pilot-a');return new Response('public');},1000);
+  await sessionGate(request('/hall-of-fame',{cookie}),db,forwarded=>{assert.equal(forwarded.headers.get('oai-authenticated-user-id'),'pilot-a');return new Response('signed-in-hall');},1000);
+  await sessionGate(request('/robots/public-robot-id',{cookie}),db,forwarded=>{assert.equal(forwarded.headers.get('oai-authenticated-user-id'),'pilot-a');return new Response('signed-in-profile');},1000);
   assert.equal((await run(request('/api/items',{cookie,method:'POST'}))).status,200);
   assert.equal((await run(request('/api/builds',{cookie,user:'pilot-b'}))).status,401);
   assert.equal((await run(request('/session/complete',{cookie}))).headers.get('location'),'/session/begin');

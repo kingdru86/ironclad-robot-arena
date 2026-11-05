@@ -1,0 +1,8 @@
+.hof-public-nav .public-create,.robot-profile-nav .public-create{border:1px solid #ff6b2d;padding:10px 14px;color:#f1eee7}
+@media(max-width:760px){
+  .hof-public-nav a.public-primary-nav{display:inline-flex!important}
+  .hof-public-nav .public-create{font-size:8px;padding:9px}
+  .robot-profile-nav a:not(.public-primary-nav):not([href="/hall-of-fame"]){display:none!important}
+  .robot-profile-nav a.public-primary-nav{display:inline-block!important}
+  .robot-profile-nav{gap:10px}
+}

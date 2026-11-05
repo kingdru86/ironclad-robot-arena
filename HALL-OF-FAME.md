@@ -5,6 +5,7 @@ Status: **PARTIAL — functional beta implementation and production migration de
 ## Public surface
 
 - `GET /hall-of-fame` is a guest-accessible responsive leaderboard. It does not read session, account, inventory, or full save data.
+- Hall and robot-profile navigation is session-aware without making either page private: guests see public login/registration actions, while a valid ChatGPT or password session keeps player navigation and does not prompt for another sign-in.
 - `GET /api/hall-of-fame` is a public read-only JSON API. Supported parameters are `world`, `category=battle_power`, `page` (1–20), `pageSize` (25 or 50), and an optional `search` of at most 18 characters.
 - Results are capped at the Top 500 for the selected active world and ordered by Battle Power descending, level descending, rebirth descending, then opaque public character ID ascending.
 - Responses contain only the public robot identity, name, archetype, frame, level, rebirth, Battle Power, rank, and public world metadata. They are CDN-cacheable for a short period and never vary on authentication.

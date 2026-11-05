@@ -1,6 +1,8 @@
 import { getServers } from '../../lib/servers';
+import PublicPlayerNav from '../public-player-nav';
 import HallOfFameClient from './hall-of-fame-client';
 import '../portal.css';
+import '../public-player-nav.css';
 import './hall-of-fame.css';
 
 export const dynamic = 'force-dynamic';
@@ -14,7 +16,7 @@ export default async function HallOfFamePage({searchParams}:{searchParams:Promis
   return <div className="portal-shell hof-shell">
     <header className="portal-header">
       <a className="portal-brand" href="/home"><span>I</span> IRONCLAD <i>™</i></a>
-      <nav className="hof-public-nav" aria-label="Public navigation"><a href="/">HOME</a><a aria-current="page" href="/hall-of-fame">HALL OF FAME</a><a href="/login">LOGIN</a><a className="hof-create" href="/signup">CREATE YOUR ROBOT</a></nav>
+      <PublicPlayerNav className="hof-public-nav" current="hall"/>
     </header>
     <main className="hof-main">
       <div className="portal-eyebrow">IRONCLAD / HALL OF FAME</div>
