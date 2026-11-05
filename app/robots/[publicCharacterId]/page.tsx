@@ -19,8 +19,8 @@ export default async function PublicRobotProfile({params}:{params:Promise<{publi
         {item?<><h3>{item.name}</h3><p>{item.origin} · RANK {item.rank??'—'} · +{item.enhancement??0} ENHANCED</p>
           <div className="robot-profile-item-values"><strong>{item.battlePower} BP</strong><small>ENDOWMENT +{item.endowment??0} · TRANSMUTATION {item.transmutations??0}/5</small></div>
           {item.set&&<small className="robot-profile-special">{item.set} SET</small>}{item.ability&&<small className="robot-profile-special">{item.ability}</small>}
-          {item.affixes.length>0&&<ul className="robot-profile-affixes">{item.affixes.map((affix,index)=><li key={index}>{affix.greater?'★ ':''}{affix.tempered?'TEMPERED · ':''}{affix.type.replace(/([A-Z])/g,' $1').toUpperCase()} {affix.value??'—'}{affix.modifier==='percent'?'%':''}</li>)}</ul>}
-          {item.gems.some(Boolean)&&<p className="robot-profile-gems">SOCKETS: {item.gems.map(gem=>gem?`${gem.type.toUpperCase()} R${gem.rank}`:'EMPTY').join(' / ')}</p>}
+          {item.affixes.length>0&&<ul className="robot-profile-affixes">{item.affixes.map((affix:{greater:boolean;tempered:boolean;type:string;value:number|null;modifier:string|null},index:number)=><li key={index}>{affix.greater?'★ ':''}{affix.tempered?'TEMPERED · ':''}{affix.type.replace(/([A-Z])/g,' $1').toUpperCase()} {affix.value??'—'}{affix.modifier==='percent'?'%':''}</li>)}</ul>}
+          {item.gems.some(Boolean)&&<p className="robot-profile-gems">SOCKETS: {item.gems.map((gem:{type:string;rank:number|null}|null)=>gem?`${gem.type.toUpperCase()} R${gem.rank}`:'EMPTY').join(' / ')}</p>}
         </>:<p>NO COMPONENT EQUIPPED</p>}
       </article>)}</div>
       <div className="robot-profile-panel-heading"><span>02 / ROBOT CONFIGURATION</span><h2>ATTRIBUTES & SKILLS</h2></div>
