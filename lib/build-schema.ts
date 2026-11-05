@@ -21,7 +21,7 @@ export const buildSchema = z.object({
   arena:z.enum(['foundry','crossfire','reactor']).optional(),
   cosmetics:z.object({unlocked:z.array(z.enum(['champion-paint','gauntlet-emblem','gauntlet-title','victory-salute'])).max(4),emblem:z.enum(['standard','gauntlet']).optional(),title:z.enum(['pilot','champion']).optional(),victoryPose:z.enum(['stand','salute']).optional()}).strict().optional(),
   name:z.string().min(1).max(18),chassis:index,head:index,weapon:index,drive:index,color,accent:color,
-  attributes,archetype:z.enum(['strength','intelligence','willpower','dexterity']),
+  attributes,archetype:z.enum(['strength','intelligence','willpower','dexterity','trojan','assassin','ninja','monk','pirate','dragon_warrior','windwalker','thunderstriker']),
   gear:z.object({shoulders:optionalIndex,arms:optionalIndex,hands:optionalIndex,legs:optionalIndex,reactor:optionalIndex,module:optionalIndex}).strict(),
   progression:z.object({level:z.number().int().min(1).max(70),rebirth:z.number().int().min(0).max(3),xp:z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).optional(),lifetimeXp:z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).optional(),cycle:z.string().min(1).max(80).optional(),attributeBudget:z.number().int().min(0).max(13000).optional()}).strict(),
   forging:z.object({head:items,chassis:items,shoulders:items,arms:items,hands:items,legs:items,drive:items,reactor:items,module:items,weapon:items}).strict(),
