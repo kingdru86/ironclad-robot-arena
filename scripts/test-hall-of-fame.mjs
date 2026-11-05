@@ -127,6 +127,7 @@ try{
   db.prepare('INSERT INTO server_robot_saves(user_id,server_id,payload,revision,updated_at) VALUES (?,?,?,?,?)')
     .run('profile-account','vanguard',JSON.stringify([profiled]),1,iso);
   await syncHallOfFame(D1,'profile-account',worlds.seasonal,[profiled],iso);
+  db.prepare('INSERT INTO character_combat_records(user_id,server_id,pilot,encounters,wins,losses,draws,regular_kills,elite_kills,enhanced_kills,boss_kills,uber_kills,world_kills,total_damage,fastest_victory,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run('profile-account','vanguard',0,12,9,2,1,3,2,1,1,1,1,45678,18.5,iso);
   const publicProfile=await readPublicRobotProfile(D1,profiled.publicCharacterId);
   const expectedRank=db.prepare(`SELECT 1+COUNT(*) AS rank FROM hall_of_fame_entries ranked WHERE ranked.world_id=? AND ranked.category='battle_power' AND ranked.eligible=1 AND (ranked.battle_power>? OR (ranked.battle_power=? AND ranked.level>?) OR (ranked.battle_power=? AND ranked.level=? AND ranked.rebirth>?) OR (ranked.battle_power=? AND ranked.level=? AND ranked.rebirth=? AND ranked.public_character_id<?))`)
     .get(worlds.seasonal.id,publicProfile.battlePower,publicProfile.battlePower,publicProfile.level,publicProfile.battlePower,publicProfile.level,publicProfile.rebirth,publicProfile.battlePower,publicProfile.level,publicProfile.rebirth,profiled.publicCharacterId).rank;
@@ -134,6 +135,7 @@ try{
   assert.equal(publicProfile.details.attributes.strength,30);
   assert.equal(publicProfile.details.combat.skill,'Shock Burst');
   assert.equal(publicProfile.details.combat.passive,'Reactive Armor');
+  assert.equal(publicProfile.combatRecord.encounters,12);assert.equal(publicProfile.combatRecord.wins,9);assert.equal(publicProfile.combatRecord.tierKills.world,1);assert.equal(publicProfile.combatRecord.totalDamage,45678);assert.equal(publicProfile.combatRecord.fastestVictory,18.5);
   const publicItem=publicProfile.details.equipment.find(entry=>entry.slot===testGear.slot).item;
   assert.equal(publicItem.name,testGear.name);
   assert.equal(publicItem.base.type,'ARMOR');

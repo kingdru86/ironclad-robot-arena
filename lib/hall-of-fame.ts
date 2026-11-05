@@ -207,7 +207,7 @@ export async function readPublicRobotProfile(db:any,publicCharacterId:string) {
         (ranked.battle_power=h.battle_power AND ranked.level=h.level AND ranked.rebirth>h.rebirth) OR
         (ranked.battle_power=h.battle_power AND ranked.level=h.level AND ranked.rebirth=h.rebirth AND ranked.public_character_id<h.public_character_id)
       )) AS world_rank,
-    h.world_id,h.world_mode,h.round_number,h.user_id,s.name AS world_name,s.is_active
+    h.world_id,h.world_mode,h.round_number,h.user_id,h.character_slot,s.name AS world_name,s.is_active
     FROM hall_of_fame_entries h JOIN server_settings s ON s.server_id=h.world_id
     WHERE h.public_character_id=? AND h.category='battle_power' AND h.eligible=1 LIMIT 1`).bind(publicCharacterId).first();
   if(!row||!validWorldMode(row.world_mode))return null;
@@ -226,9 +226,11 @@ export async function readPublicRobotProfile(db:any,publicCharacterId:string) {
       // A legacy or unavailable save must never expose malformed data.
     }
   }
+  const record=await db.prepare('SELECT encounters,wins,losses,draws,regular_kills,elite_kills,enhanced_kills,boss_kills,uber_kills,world_kills,total_damage,fastest_victory,updated_at FROM character_combat_records WHERE user_id=? AND server_id=? AND pilot=?').bind(row.user_id,row.world_id,row.character_slot).first();
+  const combatRecord=record?{encounters:Number(record.encounters),wins:Number(record.wins),losses:Number(record.losses),draws:Number(record.draws),totalDamage:Number(record.total_damage),fastestVictory:record.fastest_victory===null?null:Number(record.fastest_victory),tierKills:{regular:Number(record.regular_kills),elite:Number(record.elite_kills),enhanced:Number(record.enhanced_kills),boss:Number(record.boss_kills),uber:Number(record.uber_kills),world:Number(record.world_kills)},updatedAt:String(record.updated_at)}:null;
   return {publicCharacterId:row.public_character_id,name:row.character_name,archetype:row.archetype,frame:row.frame,
     level:Number(row.level),rebirth:Number(row.rebirth),battlePower:Number(row.battle_power),worldRank:Number(row.world_rank),calculatedAt:row.calculated_at,
-    details,
+    details,combatRecord,
     world:{id:row.world_id,name:row.world_name,type:row.world_mode,round:row.world_mode==='eternal'?null:Number(row.round_number),archived:!Boolean(row.is_active)}};
 }
 
