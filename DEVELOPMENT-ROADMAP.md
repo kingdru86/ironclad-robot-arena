@@ -268,4 +268,6 @@ inventory and salvage, keeping undefined recipe quantities and costs explicit.
 
 **COMPLETE (code):** explicit permission identifiers now guard every current administration page and API mutation on the server. Existing `ADMIN_USER_IDS` operators retain Owner access. Proposed lower staff roles receive no inferred permissions and cannot be assigned until their grants and assignment authority are approved.
 
+**COMPLETE (code):** the administration sidebar now labels unfinished modules as non-interactive planned work while retaining direct navigation to every implemented control area.
+
 **PLANNED:** permission-scoped moderation actions, account notes, suspension/bans, and their required administrative audit trail.
