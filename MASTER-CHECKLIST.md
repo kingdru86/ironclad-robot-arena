@@ -161,7 +161,7 @@ Planning update (November 4, 2026). This is a long-term design backlog appended 
 - [ ] Run the authenticated production backfill to completion; active players self-index when their saves next load.
 - [x] Add read-only completed-round archive browsing for preserved Seasonal and Blitz world IDs.
 - [x] Seal the final ranking projection and entry count atomically when a Seasonal or Blitz round rolls over; sealed worlds are excluded from later backfills.
-- [ ] Deploy migration `0022_thankful_clint_barton.sql` for immutable completed-round seals.
+- [x] Deploy migration `0022_thankful_clint_barton.sql` for immutable completed-round seals — live public API verified on Site version 94.
 
 ## Public Game Information — 2026-11-04
 

@@ -242,7 +242,7 @@ inventory and salvage, keeping undefined recipe quantities and costs explicit.
 
 **COMPLETE (code):** public active-world Battle Power rankings, indexed projection, synchronization, pagination, search, guest navigation, safe public API, administrator backfill, and a protected operations page that reports projection coverage and runs bounded reconciliation batches.
 
-**PARTIAL (operations):** the schema migration is live on Site version 89; the authenticated initial backfill must still run to completion before the live feature is marked complete.
+**PARTIAL (operations):** the ranking schema migration is live on Site version 89 and immutable archive seals are live on Site version 94; the authenticated initial backfill must still run to completion before the live feature is marked complete.
 
 **COMPLETE (code):** bounded read-only browsing of completed Seasonal and Blitz world rankings by preserved world and round identity.
 
