@@ -237,6 +237,19 @@
  // Diablo IV 3.2.3 numeric XP template (levels 1–69); see BALANCE.md for provenance.
  // The sourced XP template covers IRONCLAD's full level 70 progression.
  const xpTemplate=[300,2250,5000,7500,10750,14796,20026,24010,28458,33396,40286,47934,56374,65644,75778,86814,97740,110686,124640,139640,158440,178658,200340,223536,248289,290620,332948,365648,400277,436886,475530,516260,559130,604192,651499,701104,753060,807419,864235,923559,985446,1049947,1117116,1187005,1259667,1335155,1413522,1494820,1579103,1666422,1756832,1850384,1947132,2047128,2150425,2257076,2367134,2480651,2597681,2718275,2842488,2970371,3101978,3237361,3376573,3519667,3666696,3817712,3972769];
+ // Archetype = robot class. Class training bonuses are separate from earned,
+ // freely allocated attribute points and are never consumed by respecs.
+ const classProfiles={
+  strength:{name:'Assault',focus:'Strength + Dexterity',attributes:{strength:8,dexterity:4},hpPercent:0,armorPercent:0,critBonus:0,description:'Frontline physical damage; strong impacts with a precision secondary.'},
+  dexterity:{name:'Ranger',focus:'Dexterity + Strength',attributes:{dexterity:8,strength:4},hpPercent:0,armorPercent:0,critBonus:.015,description:'Accurate ranged combat, critical hits and evasion.'},
+  intelligence:{name:'Technomancer',focus:'Intelligence + Willpower',attributes:{intelligence:8,willpower:4},hpPercent:0,armorPercent:0,critBonus:0,description:'Advanced reactor skills, energy and elemental control.'},
+  willpower:{name:'Tank',focus:'Armor + Maximum Life',attributes:{willpower:8,strength:4},hpPercent:.12,armorPercent:.15,critBonus:0,description:'Heavy protection and sustained survivability.'}
+ };
+ function classTraining(build){const profile=classProfiles[build?.archetype]||classProfiles.strength,level=Math.max(1,Math.min(progressionRules.levelCap,Math.trunc(build?.progression?.level||1)));
+  // Bonus growth is independent of the manually allocated character stat pool.
+  const stages=1+Math.floor((level-1)/10);
+  return{profile,stages,attributes:Object.fromEntries(Object.entries(profile.attributes).map(([key,value])=>[key,value*stages]))};
+ }
  const progressionRules={levelCap:70,rebirthCap:3,rebirthLevel:15,bpPerRebirth:5,rebirthStatBonus:.01,lateLevelGrowth:1.06};
  function xpRequired(level){if(!Number.isInteger(level)||level<1||level>=progressionRules.levelCap)return 0;return xpTemplate[level-1]??Math.round(xpTemplate.at(-1)*progressionRules.lateLevelGrowth**(level-69));}
  function progressionState(build){const p=build.progression||{};return{level:Math.min(progressionRules.levelCap,Math.max(1,Math.trunc(p.level||1))),rebirth:Math.min(progressionRules.rebirthCap,Math.max(0,Math.trunc(p.rebirth||0))),xp:Math.max(0,Math.trunc(p.xp||0)),lifetimeXp:Math.max(0,Math.trunc(p.lifetimeXp||0)),cycle:p.cycle||'legacy',...(Number.isInteger(p.attributeBudget)&&p.attributeBudget>=0?{attributeBudget:p.attributeBudget}:{})};}
@@ -264,16 +277,17 @@
   const index=value=>Number.isInteger(value)&&value>=0&&value<3?value:0;
   const chassis=index(build.chassis),head=index(build.head),weapon=index(build.weapon),drive=index(build.drive),g=bonuses(build);
   const keys=['strength','intelligence','willpower','dexterity'];
-  const attributes=Object.fromEntries(keys.map(key=>[key,(Number.isFinite(build.attributes?.[key])?build.attributes[key]:combatBase.attributes[key])+(g[key]||0)]));
+  const training=classTraining(build);
+   const attributes=Object.fromEntries(keys.map(key=>[key,(Number.isFinite(build.attributes?.[key])?build.attributes[key]:combatBase.attributes[key])+(g[key]||0)+(training.attributes[key]||0)]));
   const archetype=keys.includes(build.archetype)?build.archetype:'strength',primary=attributes[archetype];
   const passive=['assault-calibration','reactive-armor','evasion-matrix'].includes(build.combat?.passive)?build.combat.passive:'assault-calibration';
-  const armorBase=combatBase.core.armor+attributes.strength*combatBase.core.armorPerStrength+(g.armor||0),armor=armorBase*(passive==='reactive-armor'?1.12:1),passiveReduction=passive==='reactive-armor'?.05:0;
+  const armorBase=combatBase.core.armor+attributes.strength*combatBase.core.armorPerStrength+(g.armor||0),armor=armorBase*(passive==='reactive-armor'?1.12:1)*(1+training.profile.armorPercent),passiveReduction=passive==='reactive-armor'?.05:0;
   const result={
-   hp:Math.round(((combatBase.chassis.life[chassis]+combatBase.head.life[head]+combatBase.drive.life[drive])*10+(g.hp||0))*(1+(g.hpPercent||0))),
+   hp:Math.round(((combatBase.chassis.life[chassis]+combatBase.head.life[head]+combatBase.drive.life[drive])*10+(g.hp||0))*(1+(g.hpPercent||0))*(1+training.profile.hpPercent)),
    speed:(combatBase.chassis.speed[chassis]*combatBase.drive.speed[drive]+(g.speed||0))*(passive==='evasion-matrix'?1.06:1),
    damage:Math.round(((weaponDamage(build)??(combatBase.weapon.damage[weapon]*10))+(g.damage||0))*(1+primary*.01)*(1+(g.damagePercent||0))*(passive==='assault-calibration'?1.08:1)),
    rate:combatBase.weapon.rate[weapon]*(head===2?.9:1)/(1+(g.attackSpeed||0)),bullet:combatBase.weapon.projectile[weapon]*(head===1?1.12:1),armor,
-   critDamage:combatBase.core.criticalDamage+(g.critDamage||0),crit:Math.min(.75,combatBase.core.criticalChance+attributes.dexterity*combatBase.core.criticalPerDexterity+(g.crit||0)),dodge:Math.min(.5,attributes.dexterity*combatBase.core.dodgePerDexterity+(g.dodge||0)+(passive==='evasion-matrix'?.06:0)),
+   critDamage:combatBase.core.criticalDamage+(g.critDamage||0),crit:Math.min(.75,combatBase.core.criticalChance+attributes.dexterity*combatBase.core.criticalPerDexterity+(g.crit||0)+training.profile.critBonus),dodge:Math.min(.5,attributes.dexterity*combatBase.core.dodgePerDexterity+(g.dodge||0)+(passive==='evasion-matrix'?.06:0)),
    regen:combatBase.core.energyRegen+attributes.willpower*combatBase.core.energyRegenPerWillpower+(g.regen||0),heal:1+attributes.willpower*combatBase.core.healingPerWillpower+(g.heal||0),overpower:1+attributes.willpower*combatBase.core.overpowerPerWillpower+(g.overpower||0),energyCost:combatBase.weapon.energyCost[weapon],attributes,
   };
   const profile=weaponProfile(build);if(profile.category==='melee'){result.rate=profile.rate/(1+(g.attackSpeed||0));result.energyCost=profile.cost;result.bullet=0;result.meleeReach=profile.reach;}
@@ -288,5 +302,5 @@
   result.mitigation=result.damageReductions.physical;result.resist=result.damageReductions.lightning;result.fireResistance=result.resistances.fire;result.toughness=Math.min(...Object.values(result.toughnessByType));return result;
  }
  function baseCombatStats(build){return combatStats({...build,inventoryV2:{version:2,items:[],equipped:{}}});}
- root.IroncladItems={itemLevelMax,itemLevelMultiplier,itemLevelOf,hiddenTraitChance,hiddenWeaponTraits,backpackCapacity:30,recipes,craftQuote,craftEquipment,salvageQuote,salvage,materialCap,slots,rarities,weaponKinds,weaponProfile,rarityBaseline,baselineVersion,affixRange,baselineAffix,rebalanceItem,rebalanceBuilds,affixes,combatAffixes,gems,modifierTypes,rules,balance,progression,combatBase,baseCombatStats,combatStats,setSlots,gaCount,gemBP,bpParts,itemBP,equipped,setCount,power,factor,baseValue,affixValue,bonuses,itemForSlot,weaponDamage,voidAbility,makeItem,reference,migrate,pruneStatic,syncModels,equipItem,removeItem,wear,rollAffix,workshopReady,modify};
+ root.IroncladItems={classProfiles,classTraining,itemLevelMax,itemLevelMultiplier,itemLevelOf,hiddenTraitChance,hiddenWeaponTraits,backpackCapacity:30,recipes,craftQuote,craftEquipment,salvageQuote,salvage,materialCap,slots,rarities,weaponKinds,weaponProfile,rarityBaseline,baselineVersion,affixRange,baselineAffix,rebalanceItem,rebalanceBuilds,affixes,combatAffixes,gems,modifierTypes,rules,balance,progression,combatBase,baseCombatStats,combatStats,setSlots,gaCount,gemBP,bpParts,itemBP,equipped,setCount,power,factor,baseValue,affixValue,bonuses,itemForSlot,weaponDamage,voidAbility,makeItem,reference,migrate,pruneStatic,syncModels,equipItem,removeItem,wear,rollAffix,workshopReady,modify};
 })(typeof window!=='undefined'?window:globalThis);
