@@ -54,3 +54,6 @@
 .loot-hidden-trait p,.loot-rebirth-bonus p{margin:3px 0 0}
 .loot-rebirth-bonus{border:1px solid #d7ad55;background:#1b120a99;color:#f5e6c6}
 .loot-rebirth-bonus h3{color:#f4c96c}
+
+/* Optional class-only equipment requirement; absent on unrestricted items. */
+.loot-class-restriction{display:block;width:max-content;max-width:100%;margin:8px 0;padding:5px 10px;border:1px solid #b88849;border-radius:4px;background:#2a1a0c;color:#f4ca79;font:700 11px/1.5 Georgia,serif;letter-spacing:.8px}
