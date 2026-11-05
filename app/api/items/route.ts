@@ -98,7 +98,9 @@ export async function POST(request:Request){
     }
     if(inv.items.length>=I.backpackCapacity)return json({error:`Inventory is full (${I.backpackCapacity} items). Bank or discard unused gear first.`},400);
     const slot=Object.keys(I.slots)[Math.floor(random()*10)],rarity=I.progression.rollRarity(rewards?.tier||'regular',random),model=Math.floor(random()*3);
-    const item=I.makeItem({id:crypto.randomUUID(),slot,model,rarity,origin:'found'},random);inv.items.push(item);body.itemId=item.id;itemName=item.name;claimedMatchId=body.matchId;outcome='loot-claimed';
+    const earnedLevel=Math.min(I.progression.rules.levelCap,Math.max(1,Math.trunc(summary.progressionSnapshot?.level||b.progression?.level||1)));
+    const itemLevel=earnedLevel===I.progression.rules.levelCap?earnedLevel:Math.max(1,Math.min(I.progression.rules.levelCap,earnedLevel+Math.floor(random()*15)-7));
+    const item=I.makeItem({id:crypto.randomUUID(),slot,model,rarity,origin:'found',itemLevel},random);inv.items.push(item);body.itemId=item.id;itemName=item.name;claimedMatchId=body.matchId;outcome='loot-claimed';
    }else if(body.action==='found'||body.action==='craft'){
     return json({error:'Equipment is earned from completed matches.'},422);
    }else{
