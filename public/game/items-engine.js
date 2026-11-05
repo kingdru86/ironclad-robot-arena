@@ -231,7 +231,7 @@
    {slot:'weapon',model:classWeapon.model,weaponKind:classWeapon.kind,name:classWeapon.label}
   ];
   const missing=templates.filter(template=>!inv.items.some(i=>i.slot===template.slot));
-  if(inv.items.length+missing.length>backpackCapacity)return{added:[],changed:false,reason:'backpack-full'};
+  if(inv.items.length+missing.length>30)return{added:[],changed:false,reason:'backpack-full'};
   const added=missing.map(template=>{
    const item=makeItem({id:newId(),slot:template.slot,model:template.model,
     weaponKind:template.weaponKind,rarity:0,origin:'found',itemLevel:1},()=>.5);
