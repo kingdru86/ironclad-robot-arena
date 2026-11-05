@@ -9,7 +9,7 @@ type MatchRow = { id: string; server_id: string | null; summary: string; created
 type MatchSummary = { mode?: string; enemyTier?: string; robots?: [{ name?: string }, { name?: string }]; winner?: number; score?: [number, number] };
 const releaseNotes: ServerAnnouncement[] = [
   { id: 'release-character-ledger', serverId: null, title: 'Character-specific activity is live', body: 'The newspaper now separates official server updates from the selected character’s fights and equipment activity.', publishedAt: '2026-11-03T20:10:00.000Z' },
-  { id: 'release-three-worlds', serverId: null, title: 'Three world modes are available', body: 'Season runs for six months at standard rates, Blitz runs for three months at 4.5× XP and credits, and Eternal keeps progress permanently.', publishedAt: '2026-11-03T19:00:00.000Z' },
+  { id: 'release-three-worlds', serverId: null, title: 'Three world modes are available', body: 'Season runs for eight months at standard rates, Blitz runs for five months at 4.5× XP and credits, and Eternal keeps progress permanently.', publishedAt: '2026-11-03T19:00:00.000Z' },
 ];
 
 export async function recordActivity(userId: string, category: string, title: string, detail: string, amount: number | null = null, serverId: string | null = null, pilot: number | null = null) {

@@ -180,4 +180,5 @@ Planning update (November 4, 2026). This is a long-term design backlog appended 
 - [x] Protected User Management directory with bounded lookup by account ID, callsign, username, or projected character name.
 - [x] Read-only account overview shows selected world, save count, registration/presence timestamps, and projected characters without emails, password material, sessions, IP data, or raw saves.
 - [x] Projected characters link to their safe public robot records; missing Hall reconciliation is disclosed instead of presenting incomplete data as authoritative.
+- [x] Protected player-activity viewer with bounded account/event search plus category and active-world filters; administrative and system audit storage remains explicitly planned.
 - [ ] Add audited moderation actions, account notes, suspension, and bans after explicit permissions and audit-log storage are implemented.

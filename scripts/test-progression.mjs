@@ -33,10 +33,11 @@ for(const [tier,rules] of Object.entries(P.rewardTiers)){
  assert.ok(P.matchRewards({...summary,mode:'hunt',enemyTier:tier}).credits>=38);
 }
 const context={Items:I,combatFor:()=>({passive:'none'}),Math};vm.createContext(context);vm.runInContext(await readFile('public/game/combat-balance.js','utf8'),context);
-const gameSource=await readFile('public/game/game.js','utf8'),copySource=await readFile('public/game/expanded-features.js','utf8'),homeSource=await readFile('app/page.tsx','utf8');
+const gameSource=await readFile('public/game/game.js','utf8'),copySource=await readFile('public/game/expanded-features.js','utf8'),homeSource=await readFile('app/page.tsx','utf8'),newspaperSource=await readFile('lib/newspaper.ts','utf8');
 assert.match(gameSource,/bpLevel'\)\.max=Items\.progression\.rules\.levelCap/);
 assert.match(copySource,/level up to 70/);assert.match(copySource,/up to 3 rebirths/);
 assert.doesNotMatch(homeSource,/six-month competitive ranking/);assert.match(homeSource,/durationMonths \?\? 8/);assert.match(homeSource,/durationMonths \?\? 5/);assert.match(homeSource,/ARCHIVES AVAILABLE/);
+assert.match(newspaperSource,/Season runs for eight months/);assert.match(newspaperSource,/Blitz runs for five months/);assert.doesNotMatch(newspaperSource,/six months|three months/);
 const base=()=>({hp:1000,damage:100,armor:300,attributes:{intelligence:25},energyCost:8,regen:20,crit:.1,dodge:.05});
 const scaled=(level,rebirth)=>context.applyCombatBalance({progression:{level,rebirth}},base(),{});
 assert.ok(scaled(70,0).hp>scaled(15,0).hp);assert.ok(Math.abs(scaled(15,3).hp-scaled(15,0).hp*1.03)<=1);assert.ok(Math.abs(scaled(15,3).damage-scaled(15,0).damage*1.03)<=1);
