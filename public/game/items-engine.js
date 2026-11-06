@@ -177,11 +177,11 @@
   trojan:{kind:'sword',model:0,label:'Ravager One-Handed Sword'},
   dexterity:{kind:'rail',model:1,label:'Railgunner Rail Rifle'},
   assassin:{kind:'bat',model:1,label:'Phantom Close-Combat Blade'},
-  ninja:{kind:'sword',model:0,label:'Ninja Precision Blade'},
+  ninja:{kind:'sword',model:0,label:'Specter Precision Blade'},
   monk:{kind:'bat',model:1,label:'Lifeforge Impact Staff'},
-  pirate:{kind:'scatter',model:2,label:'Pirate Scatter Cannon'},
-  dragon_warrior:{kind:'sword',model:0,label:'Dragon Warrior Saber'},
-  windwalker:{kind:'sword',model:0,label:'Windwalker Light Blade'},
+  pirate:{kind:'scatter',model:2,label:'Bombardier Scatter Cannon'},
+  dragon_warrior:{kind:'sword',model:0,label:'Drakon Saber'},
+  windwalker:{kind:'sword',model:0,label:'Zephyr Light Blade'},
   willpower:{kind:'pulse',model:0,label:'Aegis Restoration Emitter'},
   intelligence:{kind:'pulse',model:0,label:'Pyrocore Thermal Emitter'},
   thunderstriker:{kind:'pulse',model:0,label:'Voltstriker Arc Launcher'}
@@ -338,11 +338,11 @@
   willpower:{name:'Aegis',focus:'Willpower + Intelligence',primary:'intelligence',attributes:{willpower:8,intelligence:4},hpPercent:.05,armorPercent:.02,critBonus:0,damageBonus:0,healBonus:.18,description:'Repair, cleansing, protective buffs and squad recovery.'},
   trojan:{name:'Ravager',focus:'Strength + Dexterity',primary:'strength',attributes:{strength:8,dexterity:4},hpPercent:-.05,armorPercent:-.08,critBonus:.015,damageBonus:.08,dualWield:true,description:'Aggressive melee dual-wielder using two one-handed weapons.'},
   assassin:{name:'Phantom',focus:'Dexterity + Strength',primary:'dexterity',attributes:{dexterity:9,strength:3},hpPercent:-.07,armorPercent:-.08,critBonus:.055,damageBonus:.07,description:'Close-quarters stealth burst and execution strikes.'},
-  ninja:{name:'Ninja',focus:'Dexterity + Intelligence',primary:'dexterity',attributes:{dexterity:9,intelligence:3},hpPercent:-.08,armorPercent:-.06,critBonus:.035,damageBonus:.05,description:'Agile evasive attacks and toxic-control techniques.'},
+  ninja:{name:'Specter',focus:'Dexterity + Intelligence',primary:'dexterity',attributes:{dexterity:9,intelligence:3},hpPercent:-.08,armorPercent:-.06,critBonus:.035,damageBonus:.05,description:'Agile evasive attacks and toxic-control techniques.'},
   monk:{name:'Lifeforge',focus:'Willpower + Dexterity',primary:'willpower',attributes:{willpower:7,dexterity:5},hpPercent:.06,armorPercent:.05,critBonus:.01,damageBonus:.02,healBonus:.12,description:'Martial combinations, balance, and restorative support.'},
-  pirate:{name:'Pirate',focus:'Strength + Dexterity',primary:'strength',attributes:{strength:7,dexterity:5},hpPercent:0,armorPercent:-.04,critBonus:.02,damageBonus:.08,description:'Explosive guns and heavy burst attacks.'},
-  dragon_warrior:{name:'Dragon Warrior',focus:'Strength + Willpower',primary:'strength',attributes:{strength:7,willpower:5},hpPercent:.05,armorPercent:.04,critBonus:.01,damageBonus:.05,description:'Close-range chained strikes and battlefield control.'},
-  windwalker:{name:'Windwalker',focus:'Dexterity + Willpower',primary:'dexterity',attributes:{dexterity:8,willpower:4},hpPercent:0,armorPercent:0,critBonus:.03,damageBonus:.03,description:'Fast adaptive fighting with offensive and defensive stances.'},
+  pirate:{name:'Bombardier',focus:'Strength + Dexterity',primary:'strength',attributes:{strength:7,dexterity:5},hpPercent:0,armorPercent:-.04,critBonus:.02,damageBonus:.08,description:'Explosive guns and heavy burst attacks.'},
+  dragon_warrior:{name:'Drakon',focus:'Strength + Willpower',primary:'strength',attributes:{strength:7,willpower:5},hpPercent:.05,armorPercent:.04,critBonus:.01,damageBonus:.05,description:'Close-range chained strikes and battlefield control.'},
+  windwalker:{name:'Zephyr',focus:'Dexterity + Willpower',primary:'dexterity',attributes:{dexterity:8,willpower:4},hpPercent:0,armorPercent:0,critBonus:.03,damageBonus:.03,description:'Fast adaptive fighting with offensive and defensive stances.'},
   thunderstriker:{name:'Voltstriker',focus:'Intelligence + Dexterity',primary:'intelligence',attributes:{intelligence:8,dexterity:4},hpPercent:-.02,armorPercent:0,critBonus:.025,damageBonus:.065,description:'Electrical bursts and disruption of enemy systems.'}
  };
  function classTraining(build){const profile=classProfiles[build?.archetype]||classProfiles.strength,level=Math.max(1,Math.min(progressionRules.levelCap,Math.trunc(build?.progression?.level||1)));
