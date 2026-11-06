@@ -21,7 +21,7 @@ export async function POST(request: Request) {
   if (!name || name.length > 18) return new Response('Use a robot name of 1–18 characters.', { status: 400 });
   const chassis=String(data.get('chassis')??'0'),archetype=String(data.get('archetype')??'strength');
   const color=String(data.get('color')??'#d8c7a0'),accent=String(data.get('accent')??'#ff6b2d');
-  if(!/^[0-2]$/.test(chassis)||!['strength','intelligence','willpower','dexterity','trojan','assassin','ninja','monk','pirate','dragon_warrior','windwalker','thunderstriker'].includes(archetype)||!/^#[\da-f]{6}$/i.test(color)||!/^#[\da-f]{6}$/i.test(accent))return new Response('Choose a valid frame, archetype and paint colors.',{status:400});
+  if(!/^[0-2]$/.test(chassis)||!['strength','trojan','dexterity','assassin','intelligence','thunderstriker','willpower','monk'].includes(archetype)||!/^#[\da-f]{6}$/i.test(color)||!/^#[\da-f]{6}$/i.test(accent))return new Response('Choose a valid frame, archetype and paint colors.',{status:400});
   const { serverId, save } = await getSelectedServerSave(userId);
   if (!serverId) return new Response('Select an available server first.', { status: 409 });
   if(data.has('serverId')&&data.get('serverId')!==serverId)return new Response('Your selected server changed. Return to server selection.',{status:409});
