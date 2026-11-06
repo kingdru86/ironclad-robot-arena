@@ -1,27 +1,27 @@
 # IRONCLAD balance baseline — 26 October 2026
 
-The user approved Diablo IV as a template adapted to this robot arena. The current progression ceiling is level 70 with up to 3 Conquer-inspired rebirths. These are an initial playable balance baseline, not a claim to duplicate either game's complete formulas. Existing rolled item values are preserved.
+The user approved Diablo IV as a template adapted to this robot arena. The current progression ceiling is level 140 with up to 5 Conquer-inspired rebirths. These are an initial playable balance baseline, not a claim to duplicate either game's complete formulas. Existing rolled item values are preserved.
 
 ## Sources and adaptation
 
 - [Blizzard 3.2 patch notes](https://news.blizzard.com/en-gb/article/24295395/diablo-iv-patch-notes): 3.2.3 released October 14, 2026. The October 28 entry is future-dated and was not used.
 - [Diablo IV systems changes](https://news.blizzard.com/en-us/article/24243142/sanctuary-ignites-with-itemization-systems-changes): layered armor/resistance and toughness informed defense presentation; instant repair kit amount uses the 35% life potion template.
 - XP numeric template: the first 69 `nDeltaXP` values in [ExperienceTable.gam.json](https://github.com/DiabloTools/d4data/blob/76b722a340d22001171b4cfb0fc39e8efa761654/json/base/meta/GameBalance/ExperienceTable.gam.json), a community extraction of game data, build 3.2.3.73883. Hex strings were decoded into integers. These are level-to-level costs, not cumulative totals.
-- [Conquer rebirth guide](https://conquista.99.com/guide/reborn/advantages.shtml): level-15 restart inspired our reset. The 100-rebirth cap and bonuses below are IRONCLAD-specific, not Conquer's standard system.
+- [Conquer rebirth guide](https://conquista.99.com/guide/reborn/advantages.shtml): level-15 restart inspired our reset. The rebirth cap and bonuses below are IRONCLAD-specific, not Conquer's standard system.
 
 ## XP and rebirth
 
 - New characters start at level 1; existing character levels remain intact.
-- Level cap 70. Cost at levels 1–69 follows the pinned numeric template. Level 70 has no next-level cost. Overflow advances multiple levels; excess current-cycle XP at cap is discarded, lifetime earned XP remains recorded.
-- Rebirth requires level 70 and fewer than 3 rebirths. Reset to level 15, current XP 0, new cycle ID. Lifetime XP, allocated attributes, skills, appearance, gear, gem sockets, upgrades, loadouts, credits and shared bank are retained.
-- Each rebirth adds 1% life and damage additively within the rebirth layer and 5 permanent BP. At the 3-rebirth cap: +3% life/damage and +15 BP. Level power resets and must be rebuilt.
+- Level cap 140. Cost at levels 1–69 follows the pinned numeric template; costs for levels 70–139 grow at 6% per level from the level-69 cost. Level 140 has no next-level cost. Overflow advances multiple levels; excess current-cycle XP at cap is discarded, lifetime earned XP remains recorded.
+- Rebirth requires level 140 and fewer than 5 rebirths. Reset to level 15, current XP 0, new cycle ID. Lifetime XP, allocated attributes, skills, appearance, gear, gem sockets, upgrades, loadouts, credits and shared bank are retained.
+- Each rebirth adds 1% life and damage additively within the rebirth layer and 5 permanent BP. At the 5-rebirth cap: +5% life/damage and +25 BP. Level power resets and must be rebuilt.
 - Level life/damage multiplier: `1 + (level - 1) × 0.004`. Rebirth multiplier: `1 + rebirth × 0.01`. Multiply these with existing gear/attribute/passive calculations, then round once.
 
 ## Encounter rewards
 
 Only wins in NPC encounters, hunts, gauntlets and reactor control award rewards. Training, friendly PvP and Battle Royale currently grant no XP/credits. Legacy match records without a character progression snapshot may award an item, but cannot mint progression rewards.
 
-XP fraction is `0.20 - 0.12 × (level - 1) / 69` of the captured level's next-level cost, multiplied by enemy tier and difficulty. Credits: `(30 + level × 8) × tier × difficulty`. Rookie/veteran/elite difficulty multipliers: 1/1.1/1.25. No XP at level cap. Gauntlets use boss rewards. Values round to integers.
+XP fraction is `0.20 - 0.12 × (level - 1) / 139` of the captured level's next-level cost, multiplied by enemy tier and difficulty. Credits: `(30 + level × 8) × tier × difficulty`. Rookie/veteran/elite difficulty multipliers: 1/1.1/1.25. No XP at level cap. Gauntlets use boss rewards. Values round to integers.
 
 | Enemy tier | XP multiplier | Credit multiplier | Common / Uncommon / Rare / Legendary / Mythic % |
 |---|---:|---:|---|
