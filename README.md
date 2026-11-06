@@ -6,10 +6,9 @@ The guest homepage explains current robot progression, equipment, PvE, and world
 An in-development 2D browser-based robot PvP RPG.
 
 ## Current priority
-**Finish the existing 2D game before starting any 3D or hybrid text RPG.**
+**P0: Fix and complete playable classes, character attributes/leveling, and equipment/items before continuing new game features.** Preserve the existing 2D game; do not begin a 3D or hybrid text RPG.
 
-The first development milestone is:
-**Login → Authentication → Server Selection → Character Selection → Play Game**.
+See the full priority and acceptance gate in [MASTER-CHECKLIST.md](./MASTER-CHECKLIST.md). The login → authentication → server → character → game flow remains a required foundation, but is no longer the active first implementation task.
 
 Authenticated users should keep their session through page refreshes and return to their last valid server, character, and destination. After 18 minutes of no meaningful activity, show a warning; after 20 minutes, end the session and require reauthentication.
 
