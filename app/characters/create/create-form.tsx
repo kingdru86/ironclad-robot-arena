@@ -5,8 +5,12 @@ const frames=[['Vanguard','Balanced armor and mobility.'],['Wraith','Light frame
 const archetypes=[
  ['strength','Juggernaut','Strength · heavy armor / frontline defense'],
  ['trojan','Ravager','Strength · dual-wield assault'],
+ ['pirate','Bombardier','Strength · explosive firepower'],
+ ['dragon_warrior','Drakon','Strength · chained melee strikes'],
  ['dexterity','Railgunner','Dexterity · long-range precision'],
  ['assassin','Phantom','Dexterity · close-range execution'],
+ ['ninja','Specter','Dexterity · evasive toxic attacks'],
+ ['windwalker','Zephyr','Dexterity · mobility and adaptive combat'],
  ['intelligence','Pyrocore','Intelligence · thermal reactor weaponry'],
  ['thunderstriker','Voltstriker','Intelligence · electrical disruption'],
  ['willpower','Aegis','Vitality · shields and field repair'],
