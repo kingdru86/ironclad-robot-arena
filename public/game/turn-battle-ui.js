@@ -72,17 +72,21 @@
  function showSubmenu(){
   const el=$('tbSubmenu'),active=current?.status==='active';
   if(!active){el.innerHTML='';return;}
-  if(submenu==='skill')el.innerHTML='<button data-tb-choice="shock-burst">⚡ Shock Burst <small>25 energy</small></button><button data-tb-choice="repair-pulse">✚ Repair Pulse <small>20 energy</small></button><button data-tb-choice="phase-drive">◇ Phase Drive <small>15 energy</small></button><button data-tb-choice="guard">⬡ Guard <small>Reduce next hit</small></button>';
+  if(submenu==='skill'){
+   const technique=window.IroncladTurnCombat?.classTechniques?.[current.player.classId];
+   const classButton=technique?'<button data-tb-choice="class-technique">✦ '+esc(technique.name)+' <small>'+technique.cost+' energy · '+esc(current.player.className)+'</small></button>':'';
+   el.innerHTML=classButton+'<button data-tb-choice="shock-burst">⚡ Shock Burst <small>25 energy</small></button><button data-tb-choice="repair-pulse">✚ Repair Pulse <small>20 energy</small></button><button data-tb-choice="phase-drive">◇ Phase Drive <small>15 energy</small></button><button data-tb-choice="guard">⬡ Guard <small>Reduce next hit</small></button>';
+  }
   else if(submenu==='item')el.innerHTML='<button data-tb-choice="repair">✚ Repair Kit <small>'+current.player.supplies.repair+' left</small></button><button data-tb-choice="energy">ϟ Energy Cell <small>'+current.player.supplies.energy+' left</small></button>';
   else el.innerHTML='';
-  el.querySelectorAll('button').forEach(x=>x.disabled=pending);
+  el.querySelectorAll('button').forEach(x=>{const cost=x.dataset.tbChoice==='class-technique'?(window.IroncladTurnCombat?.classTechniques?.[current.player.classId]?.cost||0):({'shock-burst':25,'repair-pulse':20,'phase-drive':15})[x.dataset.tbChoice]||0;const supply=x.dataset.tbChoice==='repair'?current.player.supplies.repair:x.dataset.tbChoice==='energy'?current.player.supplies.energy:1;x.disabled=pending||current.player.energy<cost||supply<=0;});
  }
  function message(value){$('tbAlert').textContent=value||'';}
  async function call(payload){
   pending=true;show();message('');
   try{
    const response=await fetch('/api/turn-battle',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
-   const result=await response.json();if(!response.ok)throw Error(result.error||'Combat command failed.');
+   const result=await response.json();if(!response.ok){if(response.status===409)await load();throw Error(result.error||'Combat command failed.');}
    current=result.battle;submenu='';return result;
   }catch(error){message(error.message);return null;}
   finally{pending=false;show();}
