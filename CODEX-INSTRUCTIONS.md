@@ -1,7 +1,7 @@
 # Codex instructions — IRONCLAD
 
 1. Work on the **existing 2D browser game** only. Do not begin a 3D or text-based client.
-2. Work from `MASTER-CHECKLIST.md`, starting with **Phase 1: login, authentication and session management**.
+2. Work from `MASTER-CHECKLIST.md`, starting with **CURRENT DEVELOPMENT PRIORITY — FOUNDATION CORRECTION (P0)**: playable classes, attributes, level progression, item generation/equipment and saved stat/combat correctness. Resume session refinements and later phases after P0 acceptance tests pass.
 3. Audit the source implementation before marking anything complete or rewriting it.
 4. Preserve approved Garage, inventory, item card, Battle Power, GA, gem, set, workshop, seasonal and Eternal behavior.
 5. Do not replace working authentication or storage providers without a justified requirement.
