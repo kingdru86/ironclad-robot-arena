@@ -1,5 +1,23 @@
 # IRONCLAD Master Development Checklist
 
+## ACTIVE COMBAT INTEGRATION — TURN-BASED ARENA (2026-11-06)
+
+The turn-based command interface, combat engine, and `/api/turn-battle` route already exist. They are the **intended PvE Arena experience**, not a new speculative design. Complete this implementation before adding more modes or world features, while keeping the class/item foundation priority.
+
+- [x] Wire the existing command menu to class-specific signature techniques; show the selected class technique and Energy cost.
+- [x] Disable unavailable turn-based skills and depleted consumables in the menu.
+- [x] Bump client script versions for current turn-based UI and progression engine.
+- [ ] Run automated turn-combat tests (including all class skills) and existing progression tests; fix regressions.
+- [ ] Hosted visual/browser test: Garage → Arena, enemy hunt → turn-based encounter, desktop and mobile.
+- [ ] Verify the selected saved character's equipment, class, BP, stats, and supplies are reflected by the server-generated combat snapshot.
+- [ ] Verify Attack, class Skills, other Skills, Items, Run, automatic enemy turns, win/lose states, refresh/resume, and revision conflicts.
+- [ ] Verify server-owned XP/credits/item reward claims are single-use and saved safely, including full backpack, server switching, rebirth-cycle changes, and multi-tab concurrency.
+- [ ] Ensure unsupported battle modes (e.g., Royale, competitive PvP) are clearly labeled unavailable, never misrepresented as their own working match type.
+- [ ] Deploy and verify in the hosted Site separately; commits to GitHub do not automatically deploy it.
+
+**Completion gate:** a signed-in player can use the approved turn-based battle template to fight an enemy end-to-end with their own class and equipment, receive valid rewards, then see the resulting saved progress in Garage. Do not mark fully complete until real browser and API checks pass.
+
+
 ## CURRENT DEVELOPMENT PRIORITY — FOUNDATION CORRECTION (2026-11-06)
 
 **P0: Complete and reconcile classes, level progression, attributes, items, equipment and their persisted combat effects BEFORE expanding the game.** This supersedes the earlier instruction to make login/session Phase 1 the active first task; keep remaining session regressions tracked, but do not start new PvP, guild, economy, bosses, world expansion, or visual redesign while this foundation is inconsistent.
