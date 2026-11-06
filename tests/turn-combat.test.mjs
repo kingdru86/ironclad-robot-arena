@@ -55,3 +55,23 @@ test('Expired attacks cannot modify a finished battle',()=>{
  const state=C.create(build());C.act(state,{action:'run'});
  assert.throws(()=>C.act(state,{action:'attack'}),/already finished/);
 });
+
+test('Every playable class has an actionable signature technique',()=>{
+ for(const id of Object.keys(I.classProfiles)){
+  const robot=build();robot.archetype=id;
+  const state=C.create(robot,{tier:'regular'});
+  const technique=C.classTechniques[id];
+  assert.ok(technique?.name&&technique.cost>0,id);
+  state.player.energy=Math.max(state.player.energy,technique.cost);
+  C.act(state,{action:'skill',choice:'class-technique'},()=>.99);
+  assert.ok(state.log.some(event=>event.type==='skill'||event.text.includes(technique.name)),id);
+  assert.ok(state.status==='finished'||state.turn===2,id);
+ }
+});
+test('Battle UI exposes class abilities and turn actions',()=>{
+ const source=readFileSync(new URL('../public/game/turn-battle-ui.js',import.meta.url),'utf8');
+ assert.match(source,/data-tb-choice="class-technique"/);
+ assert.match(source,/IroncladTurnCombat\?\.classTechniques/);
+ assert.match(source,/data-tb-command="attack"/);
+ assert.match(source,/data-tb-command="run"/);
+});
