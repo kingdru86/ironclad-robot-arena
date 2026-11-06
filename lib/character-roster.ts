@@ -17,8 +17,8 @@ const archetypes: Record<string, string> = {
   dexterity: 'Railgunner', assassin: 'Phantom',
   intelligence: 'Pyrocore', thunderstriker: 'Voltstriker',
   willpower: 'Aegis', monk: 'Lifeforge',
-  ninja: 'Ninja [Legacy]', pirate: 'Pirate [Legacy]',
-  dragon_warrior: 'Dragon Warrior [Legacy]', windwalker: 'Windwalker [Legacy]',
+  ninja: 'Specter', pirate: 'Bombardier',
+  dragon_warrior: 'Drakon', windwalker: 'Zephyr',
 };
 const slots = ['head', 'chassis', 'shoulders', 'arms', 'hands', 'legs', 'drive', 'reactor', 'module', 'weapon'];
 
