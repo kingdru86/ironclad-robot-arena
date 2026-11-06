@@ -326,7 +326,7 @@
  }
  else throw Error('Unknown item action.');}
  // Diablo IV 3.2.3 numeric XP template (levels 1–69); see BALANCE.md for provenance.
- // The sourced XP template covers IRONCLAD's full level 70 progression.
+ // The sourced XP template covers levels 1–69; levels 70–139 use the defined 6% extrapolation.
  const xpTemplate=[300,2250,5000,7500,10750,14796,20026,24010,28458,33396,40286,47934,56374,65644,75778,86814,97740,110686,124640,139640,158440,178658,200340,223536,248289,290620,332948,365648,400277,436886,475530,516260,559130,604192,651499,701104,753060,807419,864235,923559,985446,1049947,1117116,1187005,1259667,1335155,1413522,1494820,1579103,1666422,1756832,1850384,1947132,2047128,2150425,2257076,2367134,2480651,2597681,2718275,2842488,2970371,3101978,3237361,3376573,3519667,3666696,3817712,3972769];
  // Archetype = robot class. Class training bonuses are separate from earned,
  // freely allocated attribute points and are never consumed by respecs.
@@ -350,7 +350,7 @@
   const stages=1+Math.floor((level-1)/10);
   return{profile,stages,attributes:Object.fromEntries(Object.entries(profile.attributes).map(([key,value])=>[key,value*stages]))};
  }
- const progressionRules={levelCap:70,rebirthCap:3,rebirthLevel:15,bpPerRebirth:5,rebirthStatBonus:.01,lateLevelGrowth:1.06};
+ const progressionRules={levelCap:140,rebirthCap:5,rebirthLevel:15,bpPerRebirth:5,rebirthStatBonus:.01,lateLevelGrowth:1.06};
  function xpRequired(level){if(!Number.isInteger(level)||level<1||level>=progressionRules.levelCap)return 0;return xpTemplate[level-1]??Math.round(xpTemplate.at(-1)*progressionRules.lateLevelGrowth**(level-69));}
  function progressionState(build){const p=build.progression||{};return{level:Math.min(progressionRules.levelCap,Math.max(1,Math.trunc(p.level||1))),rebirth:Math.min(progressionRules.rebirthCap,Math.max(0,Math.trunc(p.rebirth||0))),xp:Math.max(0,Math.trunc(p.xp||0)),lifetimeXp:Math.max(0,Math.trunc(p.lifetimeXp||0)),cycle:p.cycle||'legacy',...(Number.isInteger(p.attributeBudget)&&p.attributeBudget>=0?{attributeBudget:p.attributeBudget}:{})};}
  function addExperience(build,amount){if(!Number.isSafeInteger(amount)||amount<0)throw Error('Invalid experience reward.');const p=progressionState(build),before=p.level;p.lifetimeXp+=amount;if(!Number.isSafeInteger(p.lifetimeXp))throw Error('Experience limit reached.');if(p.level<progressionRules.levelCap){p.xp+=amount;while(p.level<progressionRules.levelCap&&p.xp>=xpRequired(p.level)){p.xp-=xpRequired(p.level);p.level++;}}if(p.level===progressionRules.levelCap)p.xp=0;if(Number.isInteger(p.attributeBudget))p.attributeBudget+=p.level-before;build.progression=p;return p.level-before;}
