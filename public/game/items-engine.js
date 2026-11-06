@@ -173,18 +173,18 @@
  // endpoint. Fixed rolls cannot produce random-drop-only Hidden Traits or bonus
  // class-restricted loot. The class weapon is explicitly locked to its class.
  const starterWeapons={
-  strength:{kind:'hammer',model:2,label:'Warrior Impact Hammer'},
-  trojan:{kind:'sword',model:0,label:'Trojan One-Handed Sword'},
-  dexterity:{kind:'rail',model:1,label:'Archer Rail Bow'},
-  assassin:{kind:'bat',model:1,label:'Assassin Close-Combat Blade'},
+  strength:{kind:'hammer',model:2,label:'Juggernaut Impact Hammer'},
+  trojan:{kind:'sword',model:0,label:'Ravager One-Handed Sword'},
+  dexterity:{kind:'rail',model:1,label:'Railgunner Rail Rifle'},
+  assassin:{kind:'bat',model:1,label:'Phantom Close-Combat Blade'},
   ninja:{kind:'sword',model:0,label:'Ninja Precision Blade'},
-  monk:{kind:'bat',model:1,label:'Monk Impact Staff'},
+  monk:{kind:'bat',model:1,label:'Lifeforge Impact Staff'},
   pirate:{kind:'scatter',model:2,label:'Pirate Scatter Cannon'},
   dragon_warrior:{kind:'sword',model:0,label:'Dragon Warrior Saber'},
   windwalker:{kind:'sword',model:0,label:'Windwalker Light Blade'},
-  willpower:{kind:'pulse',model:0,label:'Water Taoist Restoration Emitter'},
-  intelligence:{kind:'pulse',model:0,label:'Fire Taoist Thermal Emitter'},
-  thunderstriker:{kind:'pulse',model:0,label:'Thunderstriker Arc Launcher'}
+  willpower:{kind:'pulse',model:0,label:'Aegis Restoration Emitter'},
+  intelligence:{kind:'pulse',model:0,label:'Pyrocore Thermal Emitter'},
+  thunderstriker:{kind:'pulse',model:0,label:'Voltstriker Arc Launcher'}
  };
  function starterKit(build,newId){
   if(!build||!classIds.includes(build.archetype)||!build.inventoryV2)throw Error('Invalid starter character.');
@@ -332,18 +332,18 @@
  // freely allocated attribute points and are never consumed by respecs.
  const classProfiles={
   // Preserve historic IDs for players who selected one of the original four.
-  strength:{name:'Warrior',focus:'Strength + Willpower',primary:'strength',attributes:{strength:8,willpower:4},hpPercent:.04,armorPercent:.14,critBonus:0,damageBonus:0,description:'Armored frontline fighter with a defensive shield matrix.'},
-  dexterity:{name:'Archer',focus:'Dexterity + Strength',primary:'dexterity',attributes:{dexterity:8,strength:4},hpPercent:0,armorPercent:0,critBonus:.02,damageBonus:.04,description:'Ranged damage, accuracy, and powerful ranged volleys.'},
-  intelligence:{name:'Fire Taoist',focus:'Intelligence + Willpower',primary:'intelligence',attributes:{intelligence:8,willpower:4},hpPercent:0,armorPercent:0,critBonus:0,damageBonus:.06,description:'Reactor-powered thermal and energy attacks.'},
-  willpower:{name:'Water Taoist',focus:'Willpower + Intelligence',primary:'intelligence',attributes:{willpower:8,intelligence:4},hpPercent:.05,armorPercent:.02,critBonus:0,damageBonus:0,healBonus:.18,description:'Repair, cleansing, protective buffs and squad recovery.'},
-  trojan:{name:'Trojan',focus:'Strength + Dexterity',primary:'strength',attributes:{strength:8,dexterity:4},hpPercent:-.05,armorPercent:-.08,critBonus:.015,damageBonus:.08,dualWield:true,description:'Aggressive melee dual-wielder using two one-handed weapons.'},
-  assassin:{name:'Assassin',focus:'Dexterity + Strength',primary:'dexterity',attributes:{dexterity:9,strength:3},hpPercent:-.07,armorPercent:-.08,critBonus:.055,damageBonus:.07,description:'Close-quarters stealth burst and execution strikes.'},
+  strength:{name:'Juggernaut',focus:'Strength + Willpower',primary:'strength',attributes:{strength:8,willpower:4},hpPercent:.04,armorPercent:.14,critBonus:0,damageBonus:0,description:'Armored frontline fighter with a defensive shield matrix.'},
+  dexterity:{name:'Railgunner',focus:'Dexterity + Strength',primary:'dexterity',attributes:{dexterity:8,strength:4},hpPercent:0,armorPercent:0,critBonus:.02,damageBonus:.04,description:'Ranged damage, accuracy, and powerful ranged volleys.'},
+  intelligence:{name:'Pyrocore',focus:'Intelligence + Willpower',primary:'intelligence',attributes:{intelligence:8,willpower:4},hpPercent:0,armorPercent:0,critBonus:0,damageBonus:.06,description:'Reactor-powered thermal and energy attacks.'},
+  willpower:{name:'Aegis',focus:'Willpower + Intelligence',primary:'intelligence',attributes:{willpower:8,intelligence:4},hpPercent:.05,armorPercent:.02,critBonus:0,damageBonus:0,healBonus:.18,description:'Repair, cleansing, protective buffs and squad recovery.'},
+  trojan:{name:'Ravager',focus:'Strength + Dexterity',primary:'strength',attributes:{strength:8,dexterity:4},hpPercent:-.05,armorPercent:-.08,critBonus:.015,damageBonus:.08,dualWield:true,description:'Aggressive melee dual-wielder using two one-handed weapons.'},
+  assassin:{name:'Phantom',focus:'Dexterity + Strength',primary:'dexterity',attributes:{dexterity:9,strength:3},hpPercent:-.07,armorPercent:-.08,critBonus:.055,damageBonus:.07,description:'Close-quarters stealth burst and execution strikes.'},
   ninja:{name:'Ninja',focus:'Dexterity + Intelligence',primary:'dexterity',attributes:{dexterity:9,intelligence:3},hpPercent:-.08,armorPercent:-.06,critBonus:.035,damageBonus:.05,description:'Agile evasive attacks and toxic-control techniques.'},
-  monk:{name:'Monk',focus:'Willpower + Dexterity',primary:'willpower',attributes:{willpower:7,dexterity:5},hpPercent:.06,armorPercent:.05,critBonus:.01,damageBonus:.02,healBonus:.12,description:'Martial combinations, balance, and restorative support.'},
+  monk:{name:'Lifeforge',focus:'Willpower + Dexterity',primary:'willpower',attributes:{willpower:7,dexterity:5},hpPercent:.06,armorPercent:.05,critBonus:.01,damageBonus:.02,healBonus:.12,description:'Martial combinations, balance, and restorative support.'},
   pirate:{name:'Pirate',focus:'Strength + Dexterity',primary:'strength',attributes:{strength:7,dexterity:5},hpPercent:0,armorPercent:-.04,critBonus:.02,damageBonus:.08,description:'Explosive guns and heavy burst attacks.'},
   dragon_warrior:{name:'Dragon Warrior',focus:'Strength + Willpower',primary:'strength',attributes:{strength:7,willpower:5},hpPercent:.05,armorPercent:.04,critBonus:.01,damageBonus:.05,description:'Close-range chained strikes and battlefield control.'},
   windwalker:{name:'Windwalker',focus:'Dexterity + Willpower',primary:'dexterity',attributes:{dexterity:8,willpower:4},hpPercent:0,armorPercent:0,critBonus:.03,damageBonus:.03,description:'Fast adaptive fighting with offensive and defensive stances.'},
-  thunderstriker:{name:'Thunderstriker',focus:'Intelligence + Dexterity',primary:'intelligence',attributes:{intelligence:8,dexterity:4},hpPercent:-.02,armorPercent:0,critBonus:.025,damageBonus:.065,description:'Electrical bursts and disruption of enemy systems.'}
+  thunderstriker:{name:'Voltstriker',focus:'Intelligence + Dexterity',primary:'intelligence',attributes:{intelligence:8,dexterity:4},hpPercent:-.02,armorPercent:0,critBonus:.025,damageBonus:.065,description:'Electrical bursts and disruption of enemy systems.'}
  };
  function classTraining(build){const profile=classProfiles[build?.archetype]||classProfiles.strength,level=Math.max(1,Math.min(progressionRules.levelCap,Math.trunc(build?.progression?.level||1)));
   // Bonus growth is independent of the manually allocated character stat pool.
