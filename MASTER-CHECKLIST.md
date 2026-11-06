@@ -1,5 +1,20 @@
 # IRONCLAD Master Development Checklist
 
+## CURRENT DEVELOPMENT PRIORITY — FOUNDATION CORRECTION (2026-11-06)
+
+**P0: Complete and reconcile classes, level progression, attributes, items, equipment and their persisted combat effects BEFORE expanding the game.** This supersedes the earlier instruction to make login/session Phase 1 the active first task; keep remaining session regressions tracked, but do not start new PvP, guild, economy, bosses, world expansion, or visual redesign while this foundation is inconsistent.
+
+Implementation order:
+1. **Audit the existing source and saved data.** Identify the currently implemented character frames (Vanguard/Wraith/Bastion), archetypes/classes (Juggernaut/Arcanist/Warden/Stalker), attributes, inventory and item APIs, gear stat application, character creation and migration paths. Preserve viable art and behavior. Don't confuse frames with playable classes.
+2. **Fix class creation and progression.** Each playable class must have coherent identity, legal starting equipment/skills, restrictions and verified effects in Garage and combat. Reconcile old Strength/Intelligence/Willpower/Dexterity data with the agreed **Strength, Dexterity, Intelligence, Vitality** schema; migrate legacy Willpower safely, rather than silently discarding points. Confirm existing class names/roles against source before renaming anything.
+3. **Apply the latest agreed leveling rules:** level cap **70**; reborn cap **3 for testing**; exactly **one freely assigned attribute point per level** (flat 1 point = +1 attribute). **No character-creation attribute allocation pool** (the earlier 30-point/20-at-creation plan has been superseded). Do not invent a new starting-stat baseline; preserve or deliberately migrate verified defaults.
+4. **Implement per-point attributes consistently** in display, equipment preview, combat and persistence: Strength +1 minimum physical damage, +1 maximum physical damage, +2 lb carry capacity; Dexterity +0.5 percentage points dodge and +1 percentage point critical damage; Intelligence +5 maximum mana and +1% spell potency; Vitality +10 maximum HP and +0.5 percentage points HP regeneration (define and test the regen time basis consistently before enabling). Ensure earned/spent/unspent points cannot be duplicated by respec, rebirth, refresh, or API calls.
+5. **Repair item generation, slots, equipping and stat calculations.** Retain all confirmed rules in ITEM-SYSTEM.md (rarity BP, GAs, sockets/gems, enhancement, Mythic origins/cap, set BP, item cards and workshop safeguards); finish per-class slot/weapon eligibility and usable item pools. Preserve the existing Diablo-style affix direction, server-authoritative inventory and equipment state, actual equipped-item stat application, preview-versus-equipped parity, the item detail/hover UI and equipment BP breakdown. Do not fabricate unrecovered drop rates, roll caps, GA tiers or workshop odds: explicitly gate features until their tables are approved.
+6. **Migrate and verify existing characters and items.** Include all current level-1 characters, keep existing legitimate equipment and progression, validate character- and server-specific saves, test the live-like migration on fixtures, then verify persistence, inventory capacity, loadouts, class restrictions, and PvE combat results.
+
+**P0 completion gate:** character creation and every class work end-to-end; valid level-1 characters have correct stats/gear; level-up and reborn are bounded and grant correct points; equipped items change real combat stats and carry capacity; item generation/equip/unequip/preview and set/BP/GA calculations are consistent; legacy saves migrate without losing items; desktop/mobile inventory cards work; security tests, type checks and production build pass. Only then resume the next game expansion. Mark boxes complete only after tests actually pass.
+
+
 Use `[x]` only for verified working functionality. The codebase must be audited before marking tasks complete.
 
 ## Phase 1 — Login, Authentication, Sessions (FIRST)
