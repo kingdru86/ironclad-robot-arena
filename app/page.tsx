@@ -1,8 +1,8 @@
 import { chatGPTSignInPath, getChatGPTUser } from './chatgpt-auth';
 import { getPlayerAccount } from '../lib/player-account';
-import AccountActions from './account-actions';
 import { defaultServers, getServers, serverModeLabel } from '../lib/servers';
 import LoginForm from './login/login-form';
+import PublicSiteHeader from './public-site-header';
 import './portal.css';
 import './welcome.css';
 
@@ -32,20 +32,7 @@ export default async function Home() {
   ];
 
   return <div className="portal-shell welcome-shell">
-    <header className="portal-header welcome-header">
-      <a className="portal-brand" href="/home"><span>I</span> IRONCLAD <i>™</i></a>
-      <nav className="welcome-nav" aria-label="Public navigation">
-        <a className="is-current" aria-current="page" href="/">HOME</a>
-        <a href="/hall-of-fame">HOF</a>
-        <a href="/actives">ACTIVES</a>
-      </nav>
-      <div className="portal-header-right welcome-header-action">
-        {!user ? <a className="welcome-register" href="/signup">REGISTER NOW</a> : <>
-          <a className="welcome-register" href="/play">ENTER ARENA</a>
-          <AccountActions userId={user.userId} className="portal-text-link" />
-        </>}
-      </div>
-    </header>
+    <PublicSiteHeader current="home" />
 
     <main className="welcome-main welcome-login-layout">
       <div className="welcome-hero-backdrop" aria-hidden="true" />

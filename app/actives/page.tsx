@@ -1,8 +1,9 @@
 import { env } from 'cloudflare:workers';
-import PublicPlayerNav from '../public-player-nav';
+import PublicSiteHeader from '../public-site-header';
 import { readPublicActives } from '../../lib/public-actives';
 import '../portal.css';
 import '../public-player-nav.css';
+import '../welcome.css';
 import './actives.css';
 
 export const dynamic = 'force-dynamic';
@@ -13,10 +14,7 @@ export default async function ActivesPage() {
   try { pilots = await readPublicActives(env.DB); } catch { unavailable = true; }
   const groups = ['seasonal','blitz','eternal'].map(mode => ({ mode, pilots: pilots.filter(pilot => pilot.worldMode === mode) }));
   return <div className="portal-shell actives-shell">
-    <header className="portal-header">
-      <a className="portal-brand" href="/home"><span>I</span> IRONCLAD <i>™</i></a>
-      <PublicPlayerNav className="actives-public-nav" current="actives" />
-    </header>
+    <PublicSiteHeader current="actives" />
     <main className="actives-main">
       <div className="portal-eyebrow">IRONCLAD / LIVE NETWORK</div>
       <h1>ACTIVE<br/><em>PILOTS.</em></h1>

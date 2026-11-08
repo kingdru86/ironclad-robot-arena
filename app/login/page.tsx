@@ -2,6 +2,7 @@ import { chatGPTSignInPath } from '../chatgpt-auth';
 import '../portal.css';
 import '../welcome.css';
 import LoginForm from './login-form';
+import PublicSiteHeader from '../public-site-header';
 
 export const dynamic = 'force-dynamic';
 export default async function Login({ searchParams }: { searchParams: Promise<{ return_to?: string }> }) {
@@ -11,13 +12,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
     try { const url = new URL(returnTo, 'https://ironclad.local'); if (url.origin === 'https://ironclad.local' && !url.pathname.startsWith('/session/') && !['/login','/signup'].includes(url.pathname)) destination = `${url.pathname}${url.search}${url.hash}`; } catch { /* Keep the safe default. */ }
   }
   return <div className="portal-shell welcome-shell login-welcome-shell">
-    <header className="portal-header welcome-header">
-      <a className="portal-brand" href="/home"><span>I</span> IRONCLAD <i>™</i></a>
-      <nav className="welcome-nav" aria-label="Public navigation">
-        <a href="/">HOME</a><a href="/hall-of-fame">HOF</a><a href="/actives">ACTIVES</a>
-      </nav>
-      <div className="portal-header-right welcome-header-action"><a className="welcome-register" href="/signup">REGISTER NOW</a></div>
-    </header>
+    <PublicSiteHeader />
     <main className="welcome-main welcome-login-layout login-welcome-main">
       <div className="welcome-hero-backdrop" aria-hidden="true" />
       <section className="welcome-copy welcome-story-panel login-story-panel">

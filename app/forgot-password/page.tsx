@@ -1,10 +1,11 @@
 import { chatGPTSignInPath } from '../chatgpt-auth';
 import '../portal.css';
 import '../welcome.css';
+import PublicSiteHeader from '../public-site-header';
 
 export default function ForgotPassword() {
   return <div className="portal-shell recovery-shell">
-    <header className="portal-header"><a className="portal-brand" href="/home"><span>I</span> IRONCLAD <i>™</i></a><a className="portal-text-link" href="/">← WELCOME</a></header>
+    <PublicSiteHeader />
     <main className="recovery-main">
       <div className="portal-eyebrow">ACCOUNT ACCESS / RECOVERY</div>
       <h1>RECOVER YOUR<br /><em>ACCESS.</em></h1>
