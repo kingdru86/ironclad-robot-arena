@@ -90,7 +90,7 @@ try {
   const oldBuild=structuredClone(itemResult.data.builds[0]);oldBuild.inventoryV2.items.push(I.reference('reference-0'));oldBuild.inventoryV2.items.push({...migrated,id:'legacy-0-chassis-1'});assert.equal(I.pruneStatic(oldBuild),2);assert.equal(oldBuild.inventoryV2.items.length,10);
   assert.equal(I.gemBP({type:'core',rank:9}),0);assert.equal(I.gemBP({type:'core',rank:10}),15);
   const twice=I.reference();twice.transmutations=2;assert.ok(Math.abs(I.baseValue(twice)-1124*1.21)<.01);
-  const rolled=I.makeItem({id:'rolled',slot:'weapon',model:1,rarity:2,origin:'found'},()=>.5);assert.equal(rolled.baseValue,408);assert.ok(rolled.affixes.length===2);assert.ok(rolled.affixes.every(a=>a.value>=I.affixRange(rolled,a).min&&a.value<=I.affixRange(rolled,a).max&&!a.ga));
+  const rolled=I.makeItem({id:'rolled',slot:'weapon',model:1,rarity:2,origin:'found'},()=>.5);assert.equal(rolled.baseValue,23.04);assert.equal(rolled.itemLevel,1);assert.ok(rolled.affixes.length===2);assert.ok(rolled.affixes.every(a=>a.value>=I.affixRange(rolled,a).min&&a.value<=I.affixRange(rolled,a).max&&!a.ga));
   itemResult=await action('endow',{itemId:mainId});assert.equal(itemResult.status,200);assert.equal(itemResult.data.builds[0].inventoryV2.items.find(i=>i.id===mainId).endowment,1);
   itemResult=await action('socket',{itemId:mainId});assert.equal(itemResult.status,200);
   itemResult=await action('gem',{itemId:mainId,socket:0,gemType:'core',gemRank:10});assert.equal(itemResult.status,200);assert.equal(I.itemBP(itemResult.data.builds[0].inventoryV2.items.find(i=>i.id===mainId)),21);
@@ -114,7 +114,7 @@ try {
   itemResult=await action('bankDeposit',{pilot:1,itemId:lootId});assert.equal(itemResult.status,200);
   itemResult=await action('bankWithdraw',{pilot:2,itemId:lootId});assert.equal(itemResult.status,200);assert.ok(itemResult.data.builds[2].inventoryV2.items.some(i=>i.id===lootId));
   itemResult=await action('discard',{pilot:2,itemId:lootId});assert.equal(itemResult.status,400);
-  itemResult=await action('discard',{pilot:2,itemId:lootId,confirmed:true});assert.equal(itemResult.status,200);assert.equal(itemResult.data.builds[2].inventoryV2.items.length,0);
+  itemResult=await action('discard',{pilot:2,itemId:lootId,confirmed:true});assert.equal(itemResult.status,200);assert.equal(itemResult.data.builds[2].inventoryV2.items.length,3);assert.equal(itemResult.data.builds[2].inventoryV2.starterBackfillComplete,true);
   assert.equal(sql.prepare("SELECT count(*) AS n FROM player_activity WHERE user_id=? AND title='Discarded equipment'").get('owner-a').n,1);
   // Server progression cannot be forged through a normal character save.
   latest=await (await GET(request('owner-a'))).json();
@@ -152,7 +152,7 @@ try {
    const slot=definition[5][0],item=I.makeItem({id:'affix-persist-'+type,slot,model:0,rarity:1,origin:'found'},()=>.5);item.affixes=[I.baselineAffix(item,type,1)];latest.builds[0].inventoryV2.items.push(item);
   }
   putFixture();sql.close();sql=new DatabaseSync(dbPath);latest=await (await GET(request('owner-a'))).json();
-  for(const type of Object.keys(I.combatAffixes))assert.equal(latest.builds[0].inventoryV2.items.find(i=>i.id==='affix-persist-'+type).affixes[0].value,Math.round(I.affixes[type].max*.14*100)/100);
+  for(const type of Object.keys(I.combatAffixes)){const item=latest.builds[0].inventoryV2.items.find(i=>i.id==='affix-persist-'+type);assert.equal(item.affixes[0].value,I.baselineAffix(item,type,1).value);}
   response=await PUT(request('owner-a',{revision:latest.revision,builds:latest.builds}));assert.equal(response.status,200);itemRev=(await response.json()).revision;
   console.log('PASS: all 18 new affix types persist through database reopen and normal save validation.');
   console.log('PASS: server-owned XP, reward credits, atomic rollback, duplicate claim prevention, character/cycle checks, rebirth persistence, legacy cap normalization and 3-cycle cap.');
@@ -173,7 +173,7 @@ try {
   const migrationInput=[...oldSave,structuredClone(builds[2])];migrationInput[2].inventoryV2={version:2,items:[I.reference('injected')],equipped:{}};
   assert.equal((await PUT(request('owner-legacy',{revision:(await (await GET(request('owner-legacy'))).json()).revision,builds:migrationInput}))).status,409);
   const upgraded=await (await GET(request('owner-legacy'))).json();assert.equal(upgraded.builds.length,2);assert.equal(upgraded.builds[0].inventoryV2.stash[0].id,'vault-preserve');assert.equal(upgraded.builds[2],undefined);
-  assert.equal(upgraded.builds[0].inventoryV2.stash[0].balanceVersion,1);
+  assert.equal(upgraded.builds[0].inventoryV2.stash[0].balanceVersion,2);
   assert.deepEqual(upgraded.builds[0].inventoryV2.stash[0].balanceOriginal.affixes,I.reference().affixes);
   sql.close();sql=new DatabaseSync(dbPath);
   const stable=await (await GET(request('owner-legacy'))).json();assert.equal(stable.revision,upgraded.revision);assert.deepEqual(stable.builds,upgraded.builds);
@@ -293,7 +293,7 @@ try {
   assert.equal(sql.prepare('SELECT revision FROM server_robot_saves WHERE user_id=? AND server_id=?').get('owner-a','vanguard').revision,supplyRevision);
   console.log('PASS: server-owned consumable spending, duplicate-request rejection, empty-stock rejection and forged balance protection.');
   await writeFile(path.join(temp,'character-mutations.mjs'),ts.transpileModule(await readFile('lib/character-mutations.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText);
-  const createSource=(await readFile('app/api/characters/create/route.ts','utf8')).replace("import { env } from 'cloudflare:workers';","const env=globalThis.__ironcladTestEnv;").replace("'../../../../lib/server-saves'","'./server-saves.mjs'").replace("'../../../../lib/build-schema'","'./schema.mjs'").replace("'../../../../lib/hall-of-fame'","'./hall-of-fame.mjs'").replace("'../../../../lib/character-mutations'","'./character-mutations.mjs'");
+  const createSource=(await readFile('app/api/characters/create/route.ts','utf8')).replace("import { env } from 'cloudflare:workers';","const env=globalThis.__ironcladTestEnv;").replace("'../../../../lib/server-saves'","'./server-saves.mjs'").replace("'../../../../lib/build-schema'","'./schema.mjs'").replace("'../../../../lib/hall-of-fame'","'./hall-of-fame.mjs'").replace("'../../../../lib/character-mutations'","'./character-mutations.mjs'").replace("'../../../../public/game/items-engine.js'",JSON.stringify(pathToFileURL(path.resolve('public/game/items-engine.js')).href));
   await writeFile(path.join(temp,'create.mjs'),ts.transpileModule(createSource,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText);
   const {POST:createCharacter}=await import(pathToFileURL(path.join(temp,'create.mjs')));
   sql.prepare('INSERT INTO player_accounts (user_id,callsign,server_id,created_at) VALUES (?,?,?,?)').run('creator','CREATOR','vanguard',new Date().toISOString());
@@ -306,7 +306,7 @@ try {
   assert.equal((await createCharacter(createRequest('FIRST','creator','https://arena.example',{chassis:'0',classId:'stalker',color:'#123456',accent:'#abcdef',level:'140',serverId:'vanguard'}))).status,303);
   const firstCreated=sql.prepare('SELECT payload,revision FROM server_robot_saves WHERE user_id=?').get('creator');
   assert.equal(JSON.parse(firstCreated.payload).length,1);assert.equal(JSON.parse(firstCreated.payload)[0].name,'FIRST');
-  const created=JSON.parse(firstCreated.payload)[0];assert.equal(created.chassis,0);assert.equal(created.classId,'stalker');assert.equal(created.archetype,'dexterity');assert.equal(created.color,'#123456');assert.equal(created.accent,'#abcdef');assert.equal(created.progression.level,1);assert.equal(created.inventoryV2.items.length,0);
+  const created=JSON.parse(firstCreated.payload)[0];assert.equal(created.chassis,0);assert.equal(created.classId,'stalker');assert.equal(created.archetype,'dexterity');assert.equal(created.color,'#123456');assert.equal(created.accent,'#abcdef');assert.equal(created.progression.level,1);assert.equal(created.inventoryV2.items.length,3);assert.equal(Object.keys(created.inventoryV2.equipped).length,3);
   assert.equal((await createCharacter(createRequest('SECOND','creator','https://arena.example',{slot:'1'}))).status,303);
   assert.equal((await createCharacter(createRequest('THIRD','creator','https://arena.example',{slot:'2'}))).status,303);
   assert.equal((await createCharacter(createRequest('FOURTH'))).status,409);

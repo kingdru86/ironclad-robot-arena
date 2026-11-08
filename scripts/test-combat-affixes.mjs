@@ -27,7 +27,7 @@ vm.runInContext(`
  const boosted=stats(armed).damage;gun.affixes[0].value=0;assert.ok(boosted>stats(armed).damage);
  // Every slot and rarity rolls five distinct eligible affixes. Samples cover all new types.
  let seed=123456789;const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};const seen=new Set();
- for(const slot of Object.keys(Items.slots))for(let rarity=0;rarity<5;rarity++)for(let n=0;n<100;n++){
+ for(const slot of Object.keys(Items.slots))for(let rarity=0;rarity<5;rarity++)for(let n=0;n<500;n++){
   const item=Items.makeItem({id:slot+'-'+rarity+'-'+n,slot,model:n%3,rarity,origin:'found'},random);
   assert.equal(item.affixes.length,Items.rarityBaseline[rarity].affixes);assert.equal(new Set(item.affixes.map(a=>a.type)).size,Items.rarityBaseline[rarity].affixes);
   for(const affix of item.affixes){const d=Items.affixes[affix.type];assert.ok(!d.slots||d.slots.includes(slot));assert.ok(affix.value>=Items.affixRange(item,affix).min&&affix.value<=Items.affixRange(item,affix).max);seen.add(affix.type);}

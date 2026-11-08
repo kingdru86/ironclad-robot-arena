@@ -129,7 +129,7 @@
  const legacyAnchors={strength:10,intelligence:10,willpower:10,dexterity:10,hp:1800,armor:90,damage:15,speed:8,crit:3,dodge:3,resist:8,regen:5,heal:8,attackSpeed:7,overpower:50};
  const baseAnchors={weapon:[130,320,90],head:[90,120,75],chassis:[260,180,360],shoulders:[80,60,70],arms:[70,60,80],hands:[60,45,50],legs:[100,75,90],drive:[70,55,80],reactor:[50,45,60],module:[35,40,30]};
  const baselineVersion=2;
- const itemLevelMax=140;
+ const itemLevelMax=70;
  const itemLevelMultiplier=level=>Math.pow((Math.max(1,Math.min(itemLevelMax,level))+9)/(itemLevelMax+9),1.4);
  // Provisional rarity: 0.1% of naturally dropped weapons; tune after simulations.
  const hiddenTraitChance=.001;
@@ -160,11 +160,10 @@
  function baselineBase(item,roll=.5){const [,high]=rarityBaseline[item.rarity].base;return round(baseAnchors[item.slot][item.model]*high*itemLevelMultiplier(itemLevelOf(item)));}
  function makeItem(input,random=Math.random){
   const {id,slot,model,rarity,origin}=input;if(input.itemLevel!==undefined&&(!Number.isInteger(input.itemLevel)||input.itemLevel<1||input.itemLevel>itemLevelMax))throw Error('Invalid Item Level.');if(!slots[slot]||!Number.isInteger(model)||model<0||model>2||!Number.isInteger(rarity)||rarity<0||rarity>4||!['found','crafted'].includes(origin))throw Error('Invalid item roll.');
-  // Stable affix selection for the same equipment family, model, rarity and item level.
-   const pool=eligiblePool(slot);
+  const pool=eligiblePool(slot);
   const names={head:'Visor',chassis:'Frame Plate',shoulders:'Pauldrons',arms:'Actuators',hands:'Gauntlets',legs:'Greaves',drive:'Striders',reactor:'Reactor',module:'Control Seal',weapon:'Cannon'},prefix=['Iron','Emerald','Azure','Crimson','Astral'][rarity];
   const item={id,slot,model,rarity,origin,itemLevel:input.itemLevel??1,rank:1,name:prefix+' '+names[slot],description:'Recovered arena equipment with rarity-scaled stats.',baseType:slot==='weapon'?'damage':'armor',baseValue:0,enhancement:0,endowment:0,transmutations:0,locked:false,durability:100,maxDurability:100,sellValue:null,set:null,ability:null,affixes:[],sockets:[],balanceVersion:baselineVersion};
-  if(slot==='weapon'){item.weaponKind=input.weaponKind||(random()<.5?['pulse','rail','scatter'][model]:['sword','bat','hammer'][Math.min(2,Math.floor(random()*3))]);if(!weaponKinds[item.weaponKind])throw Error('Unknown weapon type.');item.name=prefix+' '+weaponKinds[item.weaponKind].name;}item.baseValue=baselineBase(item);item.affixes=pool.slice(0,rarityBaseline[rarity].affixes).map(type=>baselineAffix(item,type,.5));
+  if(slot==='weapon'){item.weaponKind=input.weaponKind||(random()<.5?['pulse','rail','scatter'][model]:['sword','bat','hammer'][Math.min(2,Math.floor(random()*3))]);if(!weaponKinds[item.weaponKind])throw Error('Unknown weapon type.');item.name=prefix+' '+weaponKinds[item.weaponKind].name;}item.baseValue=baselineBase(item);item.affixes=[];const available=[...pool];while(item.affixes.length<rarityBaseline[rarity].affixes&&available.length){const index=Math.floor(random()*available.length),type=available.splice(index,1)[0];item.affixes.push(baselineAffix(item,type,random()));}
    if(origin==='found'&&random()<classItemChance)item.requiredClass=classIds[Math.floor(random()*classIds.length)];
    if(slot==='weapon'&&origin==='found'&&random()<hiddenTraitChance){const keys=Object.keys(hiddenWeaponTraits);item.hiddenTrait=keys[Math.floor(random()*keys.length)];}
    return item;
@@ -350,7 +349,7 @@
   const stages=1+Math.floor((level-1)/10);
   return{profile,stages,attributes:Object.fromEntries(Object.entries(profile.attributes).map(([key,value])=>[key,value*stages]))};
  }
- const progressionRules={levelCap:140,rebirthCap:5,rebirthLevel:15,bpPerRebirth:5,rebirthStatBonus:.01,lateLevelGrowth:1.06};
+ const progressionRules={levelCap:70,rebirthCap:3,rebirthLevel:15,bpPerRebirth:5,rebirthStatBonus:.01,lateLevelGrowth:1.06};
  function xpRequired(level){if(!Number.isInteger(level)||level<1||level>=progressionRules.levelCap)return 0;return xpTemplate[level-1]??Math.round(xpTemplate.at(-1)*progressionRules.lateLevelGrowth**(level-69));}
  function progressionState(build){const p=build.progression||{};return{level:Math.min(progressionRules.levelCap,Math.max(1,Math.trunc(p.level||1))),rebirth:Math.min(progressionRules.rebirthCap,Math.max(0,Math.trunc(p.rebirth||0))),xp:Math.max(0,Math.trunc(p.xp||0)),lifetimeXp:Math.max(0,Math.trunc(p.lifetimeXp||0)),cycle:p.cycle||'legacy',...(Number.isInteger(p.attributeBudget)&&p.attributeBudget>=0?{attributeBudget:p.attributeBudget}:{})};}
  function addExperience(build,amount){if(!Number.isSafeInteger(amount)||amount<0)throw Error('Invalid experience reward.');const p=progressionState(build),before=p.level;p.lifetimeXp+=amount;if(!Number.isSafeInteger(p.lifetimeXp))throw Error('Experience limit reached.');if(p.level<progressionRules.levelCap){p.xp+=amount;while(p.level<progressionRules.levelCap&&p.xp>=xpRequired(p.level)){p.xp-=xpRequired(p.level);p.level++;}}if(p.level===progressionRules.levelCap)p.xp=0;if(Number.isInteger(p.attributeBudget))p.attributeBudget+=p.level-before;build.progression=p;return p.level-before;}

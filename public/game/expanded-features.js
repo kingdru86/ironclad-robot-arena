@@ -15,14 +15,14 @@
  ['How does the Text Arena work?','Explore → Text Arena. Start an encounter, then Attack, Guard, Recover or Retreat. It uses a snapshot of your equipped stats. This practice mode has no XP, loot or currency rewards. Leaving the page keeps the fight until you reload.'],
  ['My equipment or save is missing. What should I do?','Check the selected server and character. Wait for Saved to account. If a save conflict appears, reload the cloud version before trying again. Do not overwrite another device’s changes.'],
  ['Why can’t I upgrade or claim rewards?','Locked items cannot be modified except repairs. Some workshop values are pending balance rules. Rewards require an eligible enemy victory, the character who fought it, an unclaimed record, and free backpack space.'],
- ['How do leveling and rebirth work?','Maximum level is 140. At level 140, Explore → Rebirth Chamber resets you to level 15 while keeping gear and currencies. Each rebirth adds 1% life, 1% damage and 5 BP, up to 5 rebirths.']
+ ['How do leveling and rebirth work?','Maximum level is 70. At level 70, Explore → Rebirth Chamber resets you to level 15 while keeping gear and currencies. Each rebirth adds 1% life, 1% damage and 5 BP, up to 3 rebirths.']
  ];
  const faq=document.createElement('section');faq.className='faq-list';
  document.querySelectorAll('#help p,.bp-panel p').forEach(element=>{
   element.innerHTML=element.innerHTML
-   .replace('level up to 70','level up to 140')
-   .replace('Level is capped at 70. At level 70','Level is capped at 140. At level 140')
-   .replace('up to 100 rebirths','up to 5 rebirths');
+   .replace('level up to 140','level up to 70')
+   .replace('Level is capped at 140. At level 140','Level is capped at 70. At level 70')
+   .replace('up to 100 rebirths','up to 3 rebirths');
  });
  faq.innerHTML=questions.map(([q,a])=>'<details><summary>'+GearUI.escape(q)+'</summary><p>'+GearUI.escape(a)+'</p></details>').join('');
  $('faq').append(faq);

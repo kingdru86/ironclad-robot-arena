@@ -7,6 +7,7 @@
   boss:{hp:2.2,damage:1.28},uber:{hp:3.2,damage:1.4},world:{hp:4.5,damage:1.5}
  };
  const classTechniques={
+  juggernaut:{name:'Bulwark Protocol',cost:25},ravager:{name:'Overdrive Assault',cost:30},arcanist:{name:'Thermal Burst',cost:30},warden:{name:'Restoration Field',cost:25},stalker:{name:'Precision Volley',cost:25},
   strength:{name:'Bulwark Protocol',cost:25},trojan:{name:'Twin Cyclone',cost:30},dexterity:{name:'Precision Volley',cost:25},
   assassin:{name:'Shadow Execution',cost:30},ninja:{name:'Toxic Blade Protocol',cost:25},monk:{name:'Restorative Palm',cost:25},
   pirate:{name:'Cannon Barrage',cost:30},dragon_warrior:{name:'Dragon Chain',cost:30},windwalker:{name:'Gale Dance',cost:20},
@@ -28,7 +29,7 @@
    critical:bound(s.crit||0,0,.75),critDamage:s.critDamage||1.5,dodge:bound(s.dodge||0,0,.5),
    block:bound(s.blockChance||0,0,.5),armor:bound(s.armorReduction||0,0,.85),
    resistances:s.resistances||{},damageReduction:s.damageReductions||{},
-   weapon:equipped?.name||'Standard Weapon',hiddenTrait:hidden,classId:build.archetype||'strength',className:(I.classProfiles[build.archetype]||I.classProfiles.strength).name,offhand:offhand?{name:offhand.name,power:offhandPower,hiddenTrait:offhand.origin==='found'&&traits[offhand.hiddenTrait]?offhand.hiddenTrait:null}:null,
+   weapon:equipped?.name||'Standard Weapon',hiddenTrait:hidden,classId:build.classId||build.archetype||'strength',className:(globalThis.IroncladClasses?.resolve(build)?.name||(I.classProfiles[build.archetype]||I.classProfiles.strength).name),offhand:offhand?{name:offhand.name,power:offhandPower,hiddenTrait:offhand.origin==='found'&&traits[offhand.hiddenTrait]?offhand.hiddenTrait:null}:null,
    shield:0,statuses:[],guard:0,phase:0,ability:'shock-burst',supplies:{repair:3,energy:3}};
  }
  function create(build,options={},random=Math.random){
@@ -104,7 +105,11 @@
  function applyClassTechnique(state,attacker,target,random){
   const id=attacker.classId,tech=classTechniques[id];
   if(!tech)throw Error('Unknown class technique.');
-  if(id==='strength'){attacker.guard=1;attacker.shield+=Math.round(attacker.maxHp*.15);event(state,'skill',attacker.name+' activates '+tech.name+' and raises a defensive shield.');}
+  if(id==='strength'||id==='juggernaut'){attacker.guard=1;attacker.shield+=Math.round(attacker.maxHp*.15);event(state,'skill',attacker.name+' activates '+tech.name+' and raises a defensive shield.');}
+  else if(id==='ravager'){attacker.phase=1;hit(state,attacker,target,random,'Overdrive Assault',1.65);}
+  else if(id==='arcanist'){hit(state,attacker,target,random,'Thermal Burst',1.5,'fire');}
+  else if(id==='warden'){const heal=Math.min(attacker.maxHp-attacker.hp,Math.round(attacker.maxHp*.28));attacker.hp+=heal;attacker.shield+=Math.round(attacker.maxHp*.08);event(state,'heal',attacker.name+' uses Restoration Field for '+heal+' Life and a barrier.');}
+  else if(id==='stalker'){attacker.phase=1;hit(state,attacker,target,random,'Precision Volley',1.55);}
   else if(id==='trojan'){hit(state,attacker,target,random,'Twin Cyclone',1.1);if(target.hp>0&&attacker.offhand)hit(state,attacker,target,random,attacker.offhand.name,Math.max(.25,attacker.offhand.power), 'physical',attacker.offhand.hiddenTrait);}
   else if(id==='dexterity'){hit(state,attacker,target,random,'Precision Volley',1.55);}
   else if(id==='assassin'){hit(state,attacker,target,random,'Shadow Execution',target.hp/target.maxHp<=.4?2.25:1.35);}

@@ -39,5 +39,5 @@ test('starter weapons cannot be equipped by a different class',()=>{
  const weapon=warrior.inventoryV2.items.find(item=>item.slot==='weapon');
  const ranger=freshBuild('dexterity');
  ranger.inventoryV2.items.push(weapon);
- assert.throws(()=>Items.equipItem(ranger,weapon.id),/requires.*Warrior/i);
+ assert.throws(()=>Items.equipItem(ranger,weapon.id),/requires.*Juggernaut/i);
 });

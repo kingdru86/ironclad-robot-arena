@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 const context={structuredClone};
-for(const path of ['items-engine.js','turn-combat.js'])
+for(const path of ['items-engine.js','class-system.js','turn-combat.js'])
  runInNewContext(readFileSync(new URL('../public/game/'+path,import.meta.url),'utf8'),context);
 const I=context.IroncladItems,C=context.IroncladTurnCombat;
 function build(id='robot'){
@@ -65,6 +65,14 @@ test('Every playable class has an actionable signature technique',()=>{
   state.player.energy=Math.max(state.player.energy,technique.cost);
   C.act(state,{action:'skill',choice:'class-technique'},()=>.99);
   assert.ok(state.log.some(event=>event.type==='skill'||event.text.includes(technique.name)),id);
+  assert.ok(state.status==='finished'||state.turn===2,id);
+ }
+ for(const id of ['juggernaut','ravager','arcanist','warden','stalker']){
+  const robot=build();robot.classId=id;
+  const state=C.create(robot,{tier:'regular'}),technique=C.classTechniques[id];
+  assert.equal(state.player.classId,id);assert.ok(technique?.name&&technique.cost>0,id);
+  state.player.energy=Math.max(state.player.energy,technique.cost);
+  C.act(state,{action:'skill',choice:'class-technique'},()=>.99);
   assert.ok(state.status==='finished'||state.turn===2,id);
  }
 });
