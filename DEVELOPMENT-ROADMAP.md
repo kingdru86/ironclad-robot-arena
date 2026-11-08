@@ -276,7 +276,7 @@ inventory and salvage, keeping undefined recipe quantities and costs explicit.
 
 **COMPLETE (code):** the guest homepage uses a full-bleed Ironclad robot hero with a translucent game-introduction panel and dedicated credential/ChatGPT login card. It explains robot progression, equipment collection, Battle Power, PvE, current world formats, live Hall of Fame rankings, and round-based competition. Planned PvP, guilds, alliances, rivalries, guild warfare, historical archives, and future rankings are visibly labeled as planned.
 
-**PARTIAL (verification):** automated checks, production build, local desktop visual QA, and local 390px phone-width QA cover the code; the published version still needs its final smoke check.
+**COMPLETE (verification):** automated checks, production build, local desktop/390px QA, and published desktop/390px smoke checks pass on Site version 112.
 
 # Centralized administration
 

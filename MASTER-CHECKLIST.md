@@ -218,7 +218,7 @@ Planning update (November 4, 2026). This is a long-term design backlog appended 
 - [x] Explain non-destructive competitive rounds and distinguish live current rankings from planned historical archives.
 - [x] Link guests to the working Hall of Fame, login, and registration routes.
 - [x] Add responsive two/three-column desktop layouts and stacked mobile layouts without changing game interfaces.
-- [x] Complete local desktop and 390px phone-width visual verification; repeat the smoke check against the published version after deployment.
+- [x] Complete local and published desktop/390px phone-width visual verification; live version 112 preserves the responsive login, navigation, world status and public content flow.
 
 ## Centralized Administration — 2026-11-05
 
