@@ -1,12 +1,14 @@
 import {env} from 'cloudflare:workers';
 import { characterPayload } from '../../../lib/character-payload';
 import '../../../public/game/items-engine.js';
+import '../../../public/game/pve-system.js';
 import { recordActivity } from '../../../lib/newspaper';
 import { getSelectedServerSave } from '../../../lib/server-saves';
 import { getPlayableServer } from '../../../lib/servers';
 import { applyServerRate } from '../../../lib/server-rates';
 import { ensurePublicCharacterIds, syncCurrentHallOfFame } from '../../../lib/hall-of-fame';
 const I=(globalThis as any).IroncladItems;
+const PVE=(globalThis as any).IroncladPVE;
 export const dynamic='force-dynamic';
 const json=(value:unknown,status=200)=>Response.json(value,{status,headers:{'Cache-Control':'private, no-store','Vary':'oai-authenticated-user-id'}});
 function random(){const n=new Uint32Array(1);crypto.getRandomValues(n);return n[0]/4294967296;}
@@ -23,7 +25,7 @@ export async function POST(request:Request){
   if(body.serverId!==undefined&&body.serverId!==serverId)return json({error:'Your server changed in another tab. Return to server selection.'},409);
   if(!row)return json({error:'Load your robots before managing gear.'},404);
   if(row.revision!==body.revision)return json({error:'Your save changed on another device. Reload the cloud version.'},409);
-  const builds=JSON.parse(row.payload),b=builds[body.pilot];if(!Array.isArray(builds)||builds.length<1||builds.length>3||!b)return json({error:'Load your character save first.'},409);ensurePublicCharacterIds(builds);let outcome:string|null=null,claimedMatchId:string|null=null,itemName:string|null=null,saleAmount:number|null=null,rewards:any=null,materialsEarned:any=null,materialsSpent:any=null;
+  const builds=JSON.parse(row.payload),b=builds[body.pilot];if(!Array.isArray(builds)||builds.length<1||builds.length>3||!b)return json({error:'Load your character save first.'},409);ensurePublicCharacterIds(builds);let outcome:string|null=null,claimedMatchId:string|null=null,itemName:string|null=null,saleAmount:number|null=null,rewards:any=null,mission:any=null,materialsEarned:any=null,materialsSpent:any=null;
   if(body.action==='init'){builds.forEach((build:any,index:number)=>{if(build){I.migrate(build,index,body.names,{fresh:body.fresh===true||index===2});I.backfillStarterKit(build,()=>crypto.randomUUID());}});}
   else if(body.action==='consume'){
    if(!['repair','energy'].includes(body.consumable))return json({error:'Select a repair kit or energy cell.'},400);
@@ -94,14 +96,14 @@ export async function POST(request:Request){
      const current=I.progression.state(b),snapshot=summary.progressionSnapshot;
      if(snapshot.cycle!==current.cycle||snapshot.rebirth!==current.rebirth)return json({error:'This encounter belongs to an earlier rebirth cycle.'},409);
      const server=await getPlayableServer(serverId);if(!server)return json({error:'This round is no longer accepting rewards. Select an active server.'},409);
-     rewards=applyServerRate(I.progression.matchRewards(summary),server.rateMultiplier);rewards.levelsGained=I.progression.addExperience(b,rewards.xp);inv.silver=(inv.silver||0)+rewards.credits;
+     rewards=applyServerRate(I.progression.matchRewards(summary),server.rateMultiplier);mission=PVE.recordMissionWin(b,rewards.tier);if(mission.completed){rewards.baseXp=rewards.xp;rewards.baseCredits=rewards.credits;rewards.xp=Math.round(rewards.xp*mission.rewardMultiplier);rewards.credits=Math.round(rewards.credits*mission.rewardMultiplier);}rewards.levelsGained=I.progression.addExperience(b,rewards.xp);inv.silver=(inv.silver||0)+rewards.credits;
      b.combat={passive:b.combat?.passive||'assault-calibration',skill:b.combat?.skill||'shock-burst',consumables:{repairKits:Math.min(99,(b.combat?.consumables?.repairKits??3)+1),energyCells:Math.min(99,(b.combat?.consumables?.energyCells??3)+1)}};
     }
     if(inv.items.length>=I.backpackCapacity)return json({error:`Inventory is full (${I.backpackCapacity} items). Bank or discard unused gear first.`},400);
-    const slot=Object.keys(I.slots)[Math.floor(random()*10)],rarity=I.progression.rollRarity(rewards?.tier||'regular',random),model=Math.floor(random()*3);
+    const plan=PVE.dropPlan(rewards?.tier||'regular',random),slot=plan.slot,rarity=I.progression.rollRarity(plan.tier,random),model=Math.floor(random()*3);
     const earnedLevel=Math.min(I.progression.rules.levelCap,Math.max(1,Math.trunc(summary.progressionSnapshot?.level||b.progression?.level||1)));
     const itemLevel=earnedLevel===I.progression.rules.levelCap?earnedLevel:Math.max(1,Math.min(I.progression.rules.levelCap,earnedLevel+Math.floor(random()*15)-7));
-    const item=I.makeItem({id:crypto.randomUUID(),slot,model,rarity,origin:'found',itemLevel},random);inv.items.push(item);body.itemId=item.id;itemName=item.name;claimedMatchId=body.matchId;outcome='loot-claimed';
+    const item=I.makeItem({id:crypto.randomUUID(),slot,model,rarity,origin:'found',itemLevel},random);item.acquired={source:'encounter',tier:plan.tier,matchId:body.matchId,at:new Date().toISOString()};inv.items.push(item);const bank=builds.find(Boolean).inventoryV2;bank.materials??={scrap:0};bank.materials.scrap=Math.min(I.materialCap,(bank.materials.scrap||0)+plan.scrap);materialsEarned={scrap:plan.scrap};body.itemId=item.id;itemName=item.name;claimedMatchId=body.matchId;outcome='loot-claimed';
    }else if(body.action==='found'||body.action==='craft'){
     return json({error:'Equipment is earned from completed matches.'},422);
    }else{
@@ -133,6 +135,6 @@ export async function POST(request:Request){
   const activityTitle:Record<string,string>={craft:'Crafted equipment',salvage:'Salvaged equipment',bankDeposit:'Deposited equipment',bankWithdraw:'Withdrew equipment',claim:'Claimed match loot',sell:'Sold equipment',discard:'Discarded equipment',equip:'Equipped item',equipOffhand:'Equipped offhand weapon',unequipOffhand:'Unequipped offhand weapon',unequip:'Unequipped item',enhance:'Enhanced equipment',endow:'Endowed equipment',socket:'Added socket',gem:'Changed socketed gem',repair:'Repaired equipment',enchant:'Enchanted equipment',temper:'Tempered equipment',transmute:'Transmuted equipment',saveLoadout:'Saved loadout',equipLoadout:'Equipped loadout',deleteLoadout:'Deleted loadout'};
   const title=outcome==='reborn'?'Robot reborn':outcome==='temper-failed'?'Tempering attempt failed':outcome==='transmute-failed'?'Transmutation attempt failed':outcome==='transmute-locked'?'Transmutation locked equipment':activityTitle[body.action];
   if(title)await recordActivity(userId,body.action==='sell'?'income':'equipment',title,`${itemName||body.name||'Equipment'} · ${b.name}${outcome?` · ${outcome}`:''}`,saleAmount,serverId,body.pilot);
-  return json({...(body.selectedOnly===true?characterPayload(builds,body.pilot):{builds}),revision:row.revision+1,updatedAt,itemId:body.itemId??null,outcome,rewards,materialsEarned,materialsSpent});
+  return json({...(body.selectedOnly===true?characterPayload(builds,body.pilot):{builds}),revision:row.revision+1,updatedAt,itemId:body.itemId??null,outcome,rewards,mission,materialsEarned,materialsSpent});
  }catch(error){return json({error:error instanceof Error?error.message:'Unable to update equipment.'},400);}
 }

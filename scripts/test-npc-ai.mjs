@@ -6,6 +6,7 @@ let seed=3829;const math=Object.create(Math);math.random=()=>{seed=(seed*16807)%
 const context={document:{body:{append(){}},createElement(){return element()},addEventListener(){},getElementById(id){if(!els.has(id))els.set(id,element());return els.get(id)},querySelectorAll(){return[]}},localStorage:{getItem(){return null}},window:{addEventListener(){},innerWidth:1280,innerHeight:800},requestAnimationFrame(){},structuredClone,Math:math,console,setTimeout,clearTimeout,Date,AbortSignal};
 for(const id of ['arena','preview']){const el=element();el.getContext=()=>({});els.set(id,el);}
 vm.createContext(context);vm.runInContext(await readFile('public/game/combat-balance.js','utf8'),context);vm.runInContext(await readFile('public/game/items-engine.js','utf8'),context);vm.runInContext(await readFile('public/game/equipment-ui.js','utf8'),context);vm.runInContext(await readFile('public/game/npc-ai.js','utf8'),context);vm.runInContext(await readFile('public/game/enemy-tiers.js','utf8'),context);
+vm.runInContext(await readFile('public/game/class-system.js','utf8'),context);vm.runInContext(await readFile('public/game/pve-system.js','utf8'),context);
 let source=await readFile('public/game/game.js','utf8');source=source.replace("renderGarage();$('garage').inert=true;loadCloud();requestAnimationFrame(frame);",'');vm.runInContext(source,context);
 vm.runInContext(`
 const world={width:W,height:H,blocks,blocked:collision};

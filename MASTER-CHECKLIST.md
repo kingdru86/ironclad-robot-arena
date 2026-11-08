@@ -98,9 +98,17 @@ Consumable-accounting update: repair kits and energy cells are deducted through 
 ## Phase 5 — Progression and PvE
 Progression cap update (November 4): maximum level is now 70 and maximum rebirth is 3. The engine, server schema, roster summaries, Battle Power, Rebirth Chamber, FAQ and navigation use the same centralized caps. On first load, legacy saves above either cap are revision-safely normalized while retaining equipment, currencies, bank, lifetime XP, attributes and match history. Legacy level-140 reward snapshots remain claimable as max-level records.
 - [ ] Finalize attributes, resistances, statuses, damage calculation and skill interactions
+  - [x] Add five server-validated starting classes built around Strength, Intelligence, Willpower and Dexterity, with legacy character mapping and class-specific starting combat programs
+  - [x] Add centralized physical/fire/cold/lightning/poison/shadow damage types plus Vulnerable, Burning, Chilled, Shocked, Poisoned, Corrupted and Staggered definitions, typed damage-over-time, purging and combat multipliers
+  - [x] Integrate Shock Burst status application, Repair Pulse healing/status purge, Phase Drive control purge, elemental boss attacks and expanded combat reporting
+  - [ ] Add full skill ranks/trees, player elemental builds, Fortify, control resistance/immunity and a complete boss stagger meter
 - [x] Level 70, XP, rebirth cap 3 and approved rebirth rewards
 - [ ] Finish enemy AI, missions, elites, bosses, drops and anti-duplication checks
   - [x] Persist independent per-character PvE records, win/loss/draw totals, cumulative damage, fastest victory, and kills across all six enemy tiers
+  - [x] Add six repeatable per-character tier missions with atomic completion rewards and persistent progress
+  - [x] Add Forge Warden, Null Reaper and Storm Colossus elemental/status boss identities while preserving the existing tier phase/barrier engine
+  - [x] Add tier-weighted equipment-slot drops, encounter provenance and tier Scrap rewards inside the existing duplicate-safe reward transaction
+  - [ ] Add authored mission chains, broader enemy ability libraries and server-authoritative moment-to-moment combat simulation
 
 ## Phase 6 — PvP
 - [ ] Authoritative competitive combat, damage, match results and rewards

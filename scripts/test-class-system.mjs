@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import {readFile} from 'node:fs/promises';
+
+const context={globalThis:null};context.globalThis=context;vm.createContext(context);
+vm.runInContext(await readFile('public/game/class-system.js','utf8'),context);
+const C=context.IroncladClasses;
+assert.deepEqual(Object.keys(C.classes),['juggernaut','ravager','arcanist','warden','stalker']);
+assert.equal(C.classes.juggernaut.primary,'strength');
+assert.equal(C.classes.ravager.primary,'strength');
+assert.equal(C.classes.arcanist.primary,'intelligence');
+assert.equal(C.classes.warden.primary,'willpower');
+assert.equal(C.classes.stalker.primary,'dexterity');
+const legacy={archetype:'dexterity'};assert.equal(C.normalize(legacy).id,'stalker');assert.equal(legacy.classId,'stalker');
+const ravager={classId:'ravager',archetype:'dexterity'};C.normalize(ravager);assert.equal(ravager.archetype,'strength');
+assert.equal(C.startingCombat('juggernaut').passive,'reactive-armor');
+assert.equal(C.startingCombat('arcanist').skill,'shock-burst');
+assert.equal(C.startingCombat('warden').skill,'repair-pulse');
+assert.equal(C.startingCombat('stalker').skill,'phase-drive');
+const form=await readFile('app/characters/create/create-form.tsx','utf8');
+assert.ok(!form.includes('CHOOSE A FRAME'));
+assert.ok(form.includes('CHOOSE A CLASS'));
+for(const value of ['juggernaut','ravager','arcanist','warden','stalker'])assert.ok(form.includes(`id:'${value}'`));
+for(const label of ['PRIMARY STAT','PASSIVE','ACTIVE SKILL','COMBAT SCALING','STRENGTHS','PLAYSTYLE'])assert.ok(form.includes(label));
+console.log('PASS: five classes resolve to their approved primary attributes and starting combat programs.');
+console.log('PASS: creation removes frame selection and provides detailed, responsive class information.');

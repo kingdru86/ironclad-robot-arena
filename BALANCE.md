@@ -48,6 +48,26 @@ These are the existing live starting values, now centralized in `IroncladItems.c
 - Biped / Thrusters / Tracks add 100 / 0 / 300 life and apply 1.0x / 1.2x / 0.85x chassis movement.
 - Pulse Cannon / Rail Driver / Scattergun start at 130 / 320 / 90 damage per projectile, 0.22s / 0.65s / 0.66s attack intervals and 8 / 22 / 24 energy per attack. Scattergun fires five projectiles.
 
+## Starting classes
+
+New characters use the standard Vanguard creation frame and choose one of five classes. The class fixes the main attribute and starting passive/active program; equipment and paint remain customizable after creation. Existing characters retain their saved frame and map to a compatible class from their legacy main attribute.
+
+| Class | Main stat | Role | Starting passive | Starting skill |
+|---|---|---|---|---|
+| Juggernaut | Strength | Front-line defense | Reactive Armor | Shock Burst |
+| Ravager | Strength | Heavy assault | Assault Calibration | Phase Drive |
+| Arcanist | Intelligence | Energy offense | Assault Calibration | Shock Burst |
+| Warden | Willpower | Sustain | Reactive Armor | Repair Pulse |
+| Stalker | Dexterity | Mobile precision | Evasion Matrix | Phase Drive |
+
+These are starting identities, not separate damage formulas. All five continue to use the canonical attribute, equipment, defense and Battle Power engines.
+
+## PvE missions, bosses and encounter drops
+
+Each enemy tier has a repeatable character-scoped mission. Regular requires three wins; Elite and Enhanced require two; Boss, Uber and World require one. Completing the current mission resets its progress, increments its completion count and applies a 1.25x XP/credit completion bonus inside the existing atomic reward claim.
+
+Boss identities are Forge Warden (fire/burning), Null Reaper (shadow/corrupted) and Storm Colossus (lightning/shocked). Regular through World reward claims use tier-weighted equipment-slot tables and award 1/2/4/8/15/25 shared Scrap respectively. Rarity continues to use the existing tier rarity table above. Match ownership, world, character, rebirth cycle, inventory capacity, receipt uniqueness and optimistic revision are validated before the save, reward receipt and claim timestamp commit.
+
 ## Combat defense
 
 - Armor reduces all currently implemented incoming damage types: `min(85%, armor / (armor + 600 + level × 10))`.

@@ -20,6 +20,7 @@ const archetypes: Record<string, string> = {
   ninja: 'Specter', pirate: 'Bombardier',
   dragon_warrior: 'Drakon', windwalker: 'Zephyr',
 };
+const classes: Record<string,string> = {juggernaut:'Juggernaut',ravager:'Ravager',arcanist:'Arcanist',warden:'Warden',stalker:'Stalker'};
 const slots = ['head', 'chassis', 'shoulders', 'arms', 'hands', 'legs', 'drive', 'reactor', 'module', 'weapon'];
 
 const object = (value: unknown): Record<string, any> | null => value !== null && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, any> : null;
@@ -75,7 +76,7 @@ export function summarizeCharacters(payload: unknown): CharacterSummary[] {
     const progression = object(build.progression);
     const level = integer(progression?.level, 1, 1, 140);
     const chassis = integer(build.chassis, 0, 0, 2);
-    const archetype = typeof build.archetype === 'string' ? archetypes[build.archetype] ?? 'Unassigned' : 'Unassigned';
+    const archetype = typeof build.classId === 'string' && classes[build.classId] ? classes[build.classId] : typeof build.archetype === 'string' ? archetypes[build.archetype] ?? 'Unassigned' : 'Unassigned';
     const name = typeof build.name === 'string' && build.name.trim() ? build.name.trim().slice(0, 18) : `CHARACTER ${String(index + 1).padStart(2, '0')}`;
     return [{ slot: index + 1, name, level, frame: frames[chassis], archetype, battlePower: inventoryPower(build, level) ?? legacyPower(build, level) }];
   });

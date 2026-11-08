@@ -10,7 +10,7 @@ import ts from 'typescript';
 
 const temp=await mkdtemp(path.join(os.tmpdir(),'ironclad-multiplayer-'));
 const sql=new DatabaseSync(path.join(temp,'rooms.sqlite'));
-const sources=await Promise.all(['items-engine.js','equipment-ui.js','npc-ai.js','enemy-tiers.js','game.js','multiplayer.js'].map(file=>readFile('public/game/'+file,'utf8')));
+const sources=await Promise.all(['items-engine.js','equipment-ui.js','class-system.js','pve-system.js','npc-ai.js','enemy-tiers.js','game.js','multiplayer.js'].map(file=>readFile('public/game/'+file,'utf8')));
 let GET,POST;
 function request(id,action,body={},origin){return new Request('https://arena.example/api/friend-room'+(action==='get'?'?code='+body.code+(body.lite?'&lite=1':''):''),{method:action==='get'?'GET':'POST',headers:{...(id?{'oai-authenticated-user-id':id}:{}),'Content-Type':'application/json',...(origin?{Origin:origin}:{})},...(action==='get'?{}:{body:JSON.stringify({action,...body})})});}
 function client(id){
@@ -19,12 +19,12 @@ function client(id){
  const context={document:{getElementById(key){if(!elements.has(key))elements.set(key,el());return elements.get(key);},querySelectorAll(){return[];}},localStorage:{getItem(){return null;}},sessionStorage:{setItem(){},getItem(){return null;},removeItem(){}},window:{addEventListener(name,fn){(listeners[name]??=[]).push(fn);}},requestAnimationFrame(){},setTimeout(){return 1;},clearTimeout(){},structuredClone,Math:Object.create(Math),Date,AbortSignal,console,fetch:async(url,options={})=>{if(!url.startsWith('/api/friend-room'))throw Error('Unexpected write outside friendly room: '+url);const parsed=new URL(url,'https://arena.example');return options.method==='POST'?POST(request(id,JSON.parse(options.body).action,JSON.parse(options.body))):GET(request(id,'get',{code:parsed.searchParams.get('code'),lite:parsed.searchParams.get('lite')}));}};
  for(const key of ['preview','arena']){const e=el();e.getContext=()=>({});elements.set(key,e);}
  vm.createContext(context);vm.runInContext(combatBalance,context);
- for(let i=0;i<sources.length;i++)vm.runInContext(i===4?sources[i].replace("renderGarage();$('garage').inert=true;loadCloud();requestAnimationFrame(frame);",''):sources[i],context);
+ for(let i=0;i<sources.length;i++)vm.runInContext(i===6?sources[i].replace("renderGarage();$('garage').inert=true;loadCloud();requestAnimationFrame(frame);",'').replaceAll('ensureItemDetailUI();',''):sources[i],context);
  return {run:code=>vm.runInContext(code,context),json:code=>JSON.parse(vm.runInContext('JSON.stringify('+code+')',context)),elements,listeners};
 }
 try{
- for(const [source,target] of [['lib/servers.ts','servers'],['lib/server-saves.ts','server-saves'],['lib/build-schema.ts','build-schema'],['app/api/friend-room/route.ts','route']]){
-  let text=await readFile(source,'utf8');text=text.replace(/import \{\s*env\s*\} from 'cloudflare:workers';/,'const env=globalThis.__ironcladTestEnv;').replace("from 'zod'",`from '${import.meta.resolve('zod')}'`).replace("'./servers'","'./servers.mjs'").replace("'../public/game/items-engine.js'",JSON.stringify(pathToFileURL(path.resolve("public/game/items-engine.js")).href)).replace("'../../../lib/server-saves'","'./server-saves.mjs'").replace("'../../../lib/build-schema'","'./build-schema.mjs'");
+ for(const [source,target] of [['lib/servers.ts','servers'],['lib/hall-of-fame.ts','hall-of-fame'],['lib/server-saves.ts','server-saves'],['lib/build-schema.ts','build-schema'],['app/api/friend-room/route.ts','route']]){
+  let text=await readFile(source,'utf8');text=text.replace(/import \{\s*env\s*\} from 'cloudflare:workers';/,'const env=globalThis.__ironcladTestEnv;').replace("from 'zod'",`from '${import.meta.resolve('zod')}'`).replaceAll("'./servers'","'./servers.mjs'").replaceAll("'./hall-of-fame'","'./hall-of-fame.mjs'").replace("'../public/game/items-engine.js'",JSON.stringify(pathToFileURL(path.resolve("public/game/items-engine.js")).href)).replace("'../../../lib/server-saves'","'./server-saves.mjs'").replace("'../../../lib/build-schema'","'./build-schema.mjs'");
   await writeFile(path.join(temp,target+'.mjs'),ts.transpileModule(text,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText);
  }
  for(const file of (await readdir('drizzle')).filter(f=>f.endsWith('.sql')).sort())sql.exec(await readFile('drizzle/'+file,'utf8'));

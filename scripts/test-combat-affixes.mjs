@@ -6,8 +6,8 @@ const els=new Map(),element=()=>({style:{},dataset:{},classList:{toggle(){},add(
 const context={document:{getElementById(id){if(!els.has(id))els.set(id,element());return els.get(id)},querySelectorAll(){return[]}},localStorage:{getItem(){return null}},window:{addEventListener(){}},requestAnimationFrame(){},structuredClone,Math,console,setTimeout,clearTimeout,Date,AbortSignal,assert};
 for(const id of ['arena','preview']){const el=element();el.getContext=()=>({});els.set(id,el);}
 vm.createContext(context);vm.runInContext(await readFile('public/game/combat-balance.js','utf8'),context);
-for(const name of ['items-engine','equipment-ui','npc-ai','enemy-tiers'])vm.runInContext(await readFile('public/game/'+name+'.js','utf8'),context);
-const source=(await readFile('public/game/game.js','utf8')).replace("renderGarage();$('garage').inert=true;loadCloud();requestAnimationFrame(frame);",'');
+for(const name of ['items-engine','equipment-ui','class-system','pve-system','npc-ai','enemy-tiers'])vm.runInContext(await readFile('public/game/'+name+'.js','utf8'),context);
+const source=(await readFile('public/game/game.js','utf8')).replace("renderGarage();$('garage').inert=true;loadCloud();requestAnimationFrame(frame);",'').replaceAll('ensureItemDetailUI();','');
 vm.runInContext(source,context);
 
 vm.runInContext(`

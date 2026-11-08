@@ -18,6 +18,7 @@ try {
   const serverSaves=(await readFile('lib/server-saves.ts','utf8')).replace("import { env } from 'cloudflare:workers';","const env = globalThis.__ironcladTestEnv;").replace("'./servers'","'./servers.mjs'").replace("'./hall-of-fame'","'./hall-of-fame.mjs'").replace("'../public/game/items-engine.js'",JSON.stringify(pathToFileURL(path.resolve("public/game/items-engine.js")).href));
   await writeFile(path.join(temp,'server-saves.mjs'),ts.transpileModule(serverSaves,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText);
   await import(pathToFileURL(path.resolve('public/game/items-engine.js')));
+  await import(pathToFileURL(path.resolve('public/game/pve-system.js')));
   const route=(await readFile('app/api/builds/route.ts','utf8')).replace("import { env } from 'cloudflare:workers';","const env = globalThis.__ironcladTestEnv;").replace("'../../../lib/build-schema'","'./schema.mjs'").replace("'../../../lib/server-saves'","'./server-saves.mjs'").replace("'../../../lib/hall-of-fame'","'./hall-of-fame.mjs'").replace("'../../../lib/character-payload'","'./character-payload.js'").replace("import '../../../public/game/items-engine.js';",'');
   await writeFile(path.join(temp,'route.mjs'),ts.transpileModule(route,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText);
   const dbPath=path.join(temp,'robots.sqlite');sql=new DatabaseSync(dbPath);
@@ -47,7 +48,7 @@ try {
   const elements=new Map();const element=()=>({style:{},dataset:{},classList:{toggle(){},add(){},remove(){}},querySelectorAll(){return[]}});
   const context={document:{getElementById(id){if(!elements.has(id))elements.set(id,element());return elements.get(id)},querySelectorAll(){return[]},createElement(){return{...element(),setAttribute(){},addEventListener(){}}},addEventListener(){},body:{append(){}}},localStorage:{getItem(){return null}},window:{addEventListener(){}},requestAnimationFrame(){},structuredClone,Math,console};
   for(const k of ['preview','arena']){const e=element();e.getContext=()=>({});elements.set(k,e);}
-  vm.createContext(context);vm.runInContext(await readFile('public/game/combat-balance.js','utf8'),context);vm.runInContext(await readFile('public/game/items-engine.js','utf8'),context);vm.runInContext(await readFile('public/game/equipment-ui.js','utf8'),context);vm.runInContext(await readFile('public/game/npc-ai.js','utf8'),context);vm.runInContext(await readFile('public/game/enemy-tiers.js','utf8'),context);let game=await readFile('public/game/game.js','utf8');game=game.replace("renderGarage();$('garage').inert=true;loadCloud();requestAnimationFrame(frame);",'');vm.runInContext(game,context);
+  vm.createContext(context);vm.runInContext(await readFile('public/game/combat-balance.js','utf8'),context);vm.runInContext(await readFile('public/game/items-engine.js','utf8'),context);vm.runInContext(await readFile('public/game/equipment-ui.js','utf8'),context);vm.runInContext(await readFile('public/game/class-system.js','utf8'),context);vm.runInContext(await readFile('public/game/pve-system.js','utf8'),context);vm.runInContext(await readFile('public/game/npc-ai.js','utf8'),context);vm.runInContext(await readFile('public/game/enemy-tiers.js','utf8'),context);let game=await readFile('public/game/game.js','utf8');game=game.replace("renderGarage();$('garage').inert=true;loadCloud();requestAnimationFrame(frame);",'');vm.runInContext(game,context);
   const builds=JSON.parse(vm.runInContext('JSON.stringify(builds)',context));builds[0].npc={profile:'spectre',difficulty:'elite'};
   const request=(user,body,origin)=>new Request('https://arena.example/api/builds',{method:body?'PUT':'GET',headers:{...(user?{'oai-authenticated-user-id':user}:{}),...(body?{'Content-Type':'application/json'}:{}),...(origin?{Origin:origin}:{})},...(body?{body:JSON.stringify(body)}:{})});
   assert.equal((await GET(request())).status,401);
@@ -75,7 +76,7 @@ try {
   const newspaper=(await readFile('lib/newspaper.ts','utf8')).replace("import { env } from 'cloudflare:workers';",'const env=globalThis.__ironcladTestEnv;').replace("'./servers'","'./servers.mjs'").replace("'../public/game/items-engine.js'",JSON.stringify(pathToFileURL(path.resolve("public/game/items-engine.js")).href));
   await writeFile(path.join(temp,'newspaper.mjs'),ts.transpileModule(newspaper,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText);
   await writeFile(path.join(temp,'server-rates.mjs'),ts.transpileModule(await readFile('lib/server-rates.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText);
-  const itemsRoute=(await readFile('app/api/items/route.ts','utf8')).replace("import {env} from 'cloudflare:workers';","const env=globalThis.__ironcladTestEnv;").replace("import '../../../public/game/items-engine.js';",'').replace("'../../../lib/newspaper'","'./newspaper.mjs'").replace("'../../../lib/server-saves'","'./server-saves.mjs'").replace("'../../../lib/hall-of-fame'","'./hall-of-fame.mjs'").replace("'../../../lib/character-payload'","'./character-payload.js'").replace("'../../../lib/servers'","'./servers.mjs'").replace("'../../../lib/server-rates'","'./server-rates.mjs'");
+  const itemsRoute=(await readFile('app/api/items/route.ts','utf8')).replace("import {env} from 'cloudflare:workers';","const env=globalThis.__ironcladTestEnv;").replace("import '../../../public/game/items-engine.js';",'').replace("import '../../../public/game/pve-system.js';",'').replace("'../../../lib/newspaper'","'./newspaper.mjs'").replace("'../../../lib/server-saves'","'./server-saves.mjs'").replace("'../../../lib/hall-of-fame'","'./hall-of-fame.mjs'").replace("'../../../lib/character-payload'","'./character-payload.js'").replace("'../../../lib/servers'","'./servers.mjs'").replace("'../../../lib/server-rates'","'./server-rates.mjs'");
   await writeFile(path.join(temp,'items.mjs'),ts.transpileModule(itemsRoute,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText);
   const {POST}=await import(pathToFileURL(path.join(temp,'items.mjs')));
   let itemRev=2;const action=async(command,args={})=>{const r=await POST(new Request('https://arena.example/api/items',{method:'POST',headers:{'Content-Type':'application/json','oai-authenticated-user-id':'owner-a'},body:JSON.stringify({revision:itemRev,pilot:0,action:command,...args})}));const data=await r.json();if(r.ok)itemRev=data.revision;return{status:r.status,data};};
@@ -101,7 +102,7 @@ try {
   sql.close();sql=new DatabaseSync(dbPath);latest=await (await GET(request('owner-a'))).json();assert.equal(latest.builds[0].inventoryV2.items.find(i=>i.id===mainId).enhancement,0);assert.equal(latest.builds[0].inventoryV2.items.find(i=>i.id===mainId).endowment,1);
   assert.ok(latest.builds[0].inventoryV2.items.every(i=>i.affixes.filter(a=>!a.tempered).length<=5&&i.sockets.length<=2));
   const matchId='11111111-1111-4111-8111-111111111111';sql.prepare('INSERT INTO match_history (id,user_id,server_id,summary,replay,created_at) VALUES (?,?,?,?,?,?)').run(matchId,'owner-a','vanguard',JSON.stringify({mode:'npc',winner:0,pilot:0,difficulty:'veteran',progressionSnapshot:{level:1,rebirth:0,cycle:'initial'}}),'[]',new Date().toISOString());
-  itemResult=await action('claim',{matchId});assert.equal(itemResult.status,200);assert.equal(itemResult.data.builds[0].inventoryV2.items.length,11);const lootId=itemResult.data.itemId;assert.ok(lootId);assert.ok(sql.prepare('SELECT loot_claimed_at FROM match_history WHERE id=?').get(matchId).loot_claimed_at);
+  itemResult=await action('claim',{matchId});assert.equal(itemResult.status,200);assert.equal(itemResult.data.builds[0].inventoryV2.items.length,11);const lootId=itemResult.data.itemId;assert.ok(lootId);const firstDrop=itemResult.data.builds[0].inventoryV2.items.find(i=>i.id===lootId);assert.equal(firstDrop.acquired.source,'encounter');assert.equal(firstDrop.acquired.matchId,matchId);assert.equal(itemResult.data.materialsEarned.scrap,1);assert.equal(itemResult.data.mission.name,'Patrol Sweep');assert.ok(sql.prepare('SELECT loot_claimed_at FROM match_history WHERE id=?').get(matchId).loot_claimed_at);
   assert.equal((await action('claim',{matchId})).status,409);assert.equal((await action('found')).status,422);
   const rewardedSupplies=JSON.parse(sql.prepare('SELECT payload FROM server_robot_saves WHERE user_id=? AND server_id=?').get('owner-a','vanguard').payload)[0].combat.consumables;
   assert.deepEqual(rewardedSupplies,{repairKits:4,energyCells:4});
@@ -216,14 +217,14 @@ try {
   sql.exec('DROP TRIGGER reject_salvage');
   const salvageResult=await action('salvage',{pilot:1,itemId:salvageItem.id,confirmed:true,scrap:999999});
   assert.equal(salvageResult.status,200);assert.equal(salvageResult.data.materialsEarned.scrap,4);
-  assert.equal(salvageResult.data.builds[0].inventoryV2.materials.scrap,4);
+  assert.equal(salvageResult.data.builds[0].inventoryV2.materials.scrap,6);
   assert.ok(!salvageResult.data.builds[1].inventoryV2.items.some(i=>i.id===salvageItem.id));
   assert.equal((await action('salvage',{pilot:1,itemId:salvageItem.id,confirmed:true,revision:salvageRevision})).status,409);
   assert.equal((await action('salvage',{pilot:1,itemId:salvageItem.id,confirmed:true})).status,404);
-  sql.close();sql=new DatabaseSync(dbPath);latest=await (await GET(request('owner-a'))).json();assert.equal(latest.builds[0].inventoryV2.materials.scrap,4);
+  sql.close();sql=new DatabaseSync(dbPath);latest=await (await GET(request('owner-a'))).json();assert.equal(latest.builds[0].inventoryV2.materials.scrap,6);
   const forgedMaterials=structuredClone(latest.builds);forgedMaterials[0].inventoryV2.materials.scrap=99999;
   response=await PUT(request('owner-a',{revision:itemRev,builds:forgedMaterials}));assert.equal(response.status,200);itemRev=(await response.json()).revision;
-  latest=await (await GET(request('owner-a'))).json();assert.equal(latest.builds[0].inventoryV2.materials.scrap,4);
+  latest=await (await GET(request('owner-a'))).json();assert.equal(latest.builds[0].inventoryV2.materials.scrap,6);
   assert.ok(sql.prepare("SELECT count(*) AS n FROM player_activity WHERE user_id=? AND title='Salvaged equipment'").get('owner-a').n===1);
   // Recipes are server-owned; material debit and randomized output commit together.
   const craftArgs={pilot:1,recipeId:'rare-equipment',slot:'weapon',model:0,weaponKind:'sword',confirmed:true};
@@ -302,10 +303,10 @@ try {
   assert.equal((await createCharacter(createRequest('   '))).status,400);
   for(const choices of [{chassis:'3'},{chassis:'1.5'},{archetype:'admin'},{color:'red'},{accent:'#000000;background:red'}])assert.equal((await createCharacter(createRequest('FIRST','creator','https://arena.example',choices))).status,400);
   assert.equal((await createCharacter(createRequest('FIRST','creator','https://arena.example',{serverId:'wrong-server'}))).status,409);
-  assert.equal((await createCharacter(createRequest('FIRST','creator','https://arena.example',{chassis:'2',archetype:'dexterity',color:'#123456',accent:'#abcdef',level:'140',serverId:'vanguard'}))).status,303);
+  assert.equal((await createCharacter(createRequest('FIRST','creator','https://arena.example',{chassis:'0',classId:'stalker',color:'#123456',accent:'#abcdef',level:'140',serverId:'vanguard'}))).status,303);
   const firstCreated=sql.prepare('SELECT payload,revision FROM server_robot_saves WHERE user_id=?').get('creator');
   assert.equal(JSON.parse(firstCreated.payload).length,1);assert.equal(JSON.parse(firstCreated.payload)[0].name,'FIRST');
-  const created=JSON.parse(firstCreated.payload)[0];assert.equal(created.chassis,2);assert.equal(created.archetype,'dexterity');assert.equal(created.color,'#123456');assert.equal(created.accent,'#abcdef');assert.equal(created.progression.level,1);assert.equal(created.inventoryV2.items.length,0);
+  const created=JSON.parse(firstCreated.payload)[0];assert.equal(created.chassis,0);assert.equal(created.classId,'stalker');assert.equal(created.archetype,'dexterity');assert.equal(created.color,'#123456');assert.equal(created.accent,'#abcdef');assert.equal(created.progression.level,1);assert.equal(created.inventoryV2.items.length,0);
   assert.equal((await createCharacter(createRequest('SECOND','creator','https://arena.example',{slot:'1'}))).status,303);
   assert.equal((await createCharacter(createRequest('THIRD','creator','https://arena.example',{slot:'2'}))).status,303);
   assert.equal((await createCharacter(createRequest('FOURTH'))).status,409);

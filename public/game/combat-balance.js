@@ -27,9 +27,11 @@ function applyCombatBalance(build,s,g){
 function damageReduction(s,type){return s.damageReductions?.[type]??(type==='physical'?s.mitigation:s.resist);}
 function applyHitEffects(attacker,victim,damage,report){
  if(damage<=0)return 0;
+ const pve=globalThis.IroncladPVE,healing=pve?pve.healingMultiplier(attacker):1;
  const canHeal=attacker.hp>0;
- if(canHeal&&attacker.s.lifeOnHit>0){const before=attacker.hp;attacker.hp=Math.min(attacker.s.hp,attacker.hp+attacker.s.lifeOnHit*attacker.s.heal);if(report)report.healing+=attacker.hp-before;}
- if(canHeal&&victim.hp<=0&&attacker.s.lifeOnKill>0){const before=attacker.hp;attacker.hp=Math.min(attacker.s.hp,attacker.hp+attacker.s.lifeOnKill*attacker.s.heal);if(report)report.healing+=attacker.hp-before;}
+ if(canHeal&&attacker.s.lifeOnHit>0){const before=attacker.hp;attacker.hp=Math.min(attacker.s.hp,attacker.hp+attacker.s.lifeOnHit*attacker.s.heal*healing);if(report)report.healing+=attacker.hp-before;}
+ if(canHeal&&victim.hp<=0&&attacker.s.lifeOnKill>0){const before=attacker.hp;attacker.hp=Math.min(attacker.s.hp,attacker.hp+attacker.s.lifeOnKill*attacker.s.heal*healing);if(report)report.healing+=attacker.hp-before;}
+ if(pve&&attacker.b?.npcStatus&&damage>0&&Math.random()<.25){pve.applyStatus(victim,attacker.b.npcStatus,{duration:3,potency:['burning','poisoned'].includes(attacker.b.npcStatus)?damage*.06:0,source:attacker.playerIndex});if(report)report.statusesApplied=(report.statusesApplied||0)+1;}
  if(attacker.hp>0&&victim.s.thorns>0){const reflected=Math.min(attacker.hp,victim.s.thorns*(1-damageReduction(attacker.s,'physical')));attacker.hp-=reflected;return reflected;}return 0;
 }
 
