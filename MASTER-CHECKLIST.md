@@ -217,6 +217,7 @@ Planning update (November 4, 2026). This is a long-term design backlog appended 
 - [x] Render Seasonal, Blitz, and Eternal competition details from the active world registry.
 - [x] Explain non-destructive competitive rounds and distinguish live current rankings from planned historical archives.
 - [x] Link guests to the working Hall of Fame, login, and registration routes.
+- [x] Add the public `ACTIVES` destination backed by the five-minute presence window; expose only callsign and active-world identity, never account IDs or authentication data.
 - [x] Add responsive two/three-column desktop layouts and stacked mobile layouts without changing game interfaces.
 - [x] Complete local and published desktop/390px phone-width visual verification; live version 112 preserves the responsive login, navigation, world status and public content flow.
 

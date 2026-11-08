@@ -24,6 +24,7 @@ try{
   assert.equal((await run(request('/'))).status,200);
   await sessionGate(request('/'),db,forwarded=>{assert.equal(forwarded.headers.get('oai-authenticated-user-id'),null);return new Response('public');},1000);
   await sessionGate(request('/hall-of-fame'),db,forwarded=>{assert.equal(forwarded.headers.get('oai-authenticated-user-id'),null);return new Response('public-hall');},1000);
+  await sessionGate(request('/actives'),db,forwarded=>{assert.equal(forwarded.headers.get('oai-authenticated-user-id'),null);return new Response('public-actives');},1000);
   await sessionGate(request('/robots/public-robot-id'),db,forwarded=>{assert.equal(forwarded.headers.get('oai-authenticated-user-id'),null);return new Response('public-profile');},1000);
   assert.equal(await (await sessionGate(request('/api/hall-of-fame'),db,()=>new Response('public-rankings'),1000)).text(),'public-rankings');
   const cookie=await issue();

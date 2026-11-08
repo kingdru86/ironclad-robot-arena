@@ -35,14 +35,15 @@ export default async function Home() {
     <header className="portal-header welcome-header">
       <a className="portal-brand" href="/home"><span>I</span> IRONCLAD <i>™</i></a>
       <nav className="welcome-nav" aria-label="Public navigation">
-        <a href="/">HOME</a>
-        <a href="/hall-of-fame">HALL OF FAME</a>
-        <a href="/servers">WORLDS</a>
-        {!user && <a href="/signup">REGISTER</a>}
+        <a className="is-current" aria-current="page" href="/">HOME</a>
+        <a href="/hall-of-fame">HOF</a>
+        <a href="/actives">ACTIVES</a>
       </nav>
-      <div className="portal-header-right">
-        <span className="portal-status"><b /> THREE WORLD MODES</span>
-        {user && <AccountActions userId={user.userId} className="portal-text-link" />}
+      <div className="portal-header-right welcome-header-action">
+        {!user ? <a className="welcome-register" href="/signup">REGISTER NOW</a> : <>
+          <a className="welcome-register" href="/play">ENTER ARENA</a>
+          <AccountActions userId={user.userId} className="portal-text-link" />
+        </>}
       </div>
     </header>
 
