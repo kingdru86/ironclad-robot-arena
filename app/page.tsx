@@ -1,7 +1,8 @@
-import { getChatGPTUser } from './chatgpt-auth';
+import { chatGPTSignInPath, getChatGPTUser } from './chatgpt-auth';
 import { getPlayerAccount } from '../lib/player-account';
 import AccountActions from './account-actions';
 import { defaultServers, getServers, serverModeLabel } from '../lib/servers';
+import LoginForm from './login/login-form';
 import './portal.css';
 import './welcome.css';
 
@@ -18,8 +19,11 @@ export default async function Home() {
     catch { accountError = true; }
   }
   const worldByMode = Object.fromEntries(worlds.map(world => [world.mode, world]));
+  const featuredWorld = worldByMode.seasonal ?? worlds[0];
+  const featuredEnd = featuredWorld?.cycleEndsAt ? new Date(featuredWorld.cycleEndsAt) : null;
+  const daysRemaining = featuredEnd ? Math.max(0, Math.ceil((featuredEnd.getTime() - Date.now()) / 86_400_000)) : null;
   const highlights = [
-    ['IMPLEMENTED','BUILD YOUR ROBOT','Choose your combat archetype, customize equipment, develop attributes, and create your own fighting machine.'],
+    ['IMPLEMENTED','BUILD YOUR ROBOT','Choose your combat class, customize equipment, develop attributes, and create your own fighting machine.'],
     ['IMPLEMENTED','COLLECT POWERFUL EQUIPMENT','Discover Common, Uncommon, Rare, Legendary, and Mythic equipment with unique properties and randomized affixes.'],
     ['PARTIAL','UPGRADE YOUR ARSENAL','Enhance components, customize builds, improve equipment, and increase your Battle Power as beta systems are completed.'],
     ['IMPLEMENTED','BATTLE DANGEROUS ENEMIES','Challenge enemy robots, elite opponents, powerful bosses, and other PvE encounters.'],
@@ -28,49 +32,55 @@ export default async function Home() {
   ];
 
   return <div className="portal-shell welcome-shell">
-    <header className="portal-header">
+    <header className="portal-header welcome-header">
       <a className="portal-brand" href="/home"><span>I</span> IRONCLAD <i>™</i></a>
+      <nav className="welcome-nav" aria-label="Public navigation">
+        <a href="/">HOME</a>
+        <a href="/hall-of-fame">HALL OF FAME</a>
+        <a href="/servers">WORLDS</a>
+        {!user && <a href="/signup">REGISTER</a>}
+      </nav>
       <div className="portal-header-right">
-        <a className="portal-text-link" href="/hall-of-fame">HALL OF FAME</a>
         <span className="portal-status"><b /> THREE WORLD MODES</span>
         {user && <AccountActions userId={user.userId} className="portal-text-link" />}
       </div>
     </header>
 
-    <main className="welcome-main">
-      <section className="welcome-copy">
-        <div className="portal-eyebrow">WELCOME TO / IRONCLAD</div>
-        <h1>BUILD.<br /><em>EXPLORE.</em><br />SURVIVE.</h1>
-        <p className="welcome-description">Create a combat robot, collect equipment, develop three linked characters, and fight through a world of enemy machines, elite threats, and bosses.</p>
+    <main className="welcome-main welcome-login-layout">
+      <div className="welcome-hero-backdrop" aria-hidden="true" />
+      <section className="welcome-copy welcome-story-panel">
+        <div className="welcome-round-line">
+          <span>{serverModeLabel(featuredWorld)}</span>
+          <strong>{featuredEnd ? `${featuredEnd.toLocaleDateString('en-US', { timeZone:'UTC', month:'short', day:'numeric', year:'numeric' }).toUpperCase()} CYCLE END` : 'PERMANENT WORLD'}</strong>
+        </div>
+        {daysRemaining !== null && <div className="welcome-countdown">{daysRemaining} DAYS REMAINING</div>}
+        <div className="portal-eyebrow">FREE ONLINE ROBOT COMBAT RPG</div>
+        <h1>FORGE YOUR<br /><em>WAR MACHINE.</em></h1>
+        <p className="welcome-description"><strong>Ironclad Robot Arena</strong> is a world-based combat RPG where every component, attribute, and tactical decision shapes your machine.</p>
+        <p className="welcome-subcopy">Build one of five combat classes, recover powerful equipment, fight hostile machines, and climb the Hall of Fame across Seasonal, Blitz, and Eternal worlds.</p>
 
         {accountError && <p className="portal-error">Account service is unavailable. Reload to try again.</p>}
 
-        {!accountError && user ? <div className="welcome-account">
-          <span>{callsign ? `WELCOME BACK, ${callsign.toUpperCase()}` : 'ACCOUNT AUTHENTICATED'}</span>
-          <a className="portal-primary" href={callsign ? '/play' : '/register'}>{callsign ? 'CONTINUE PLAYING →' : 'FINISH REGISTRATION →'}</a>
-          {callsign && <a className="portal-secondary" href="/signup">ADD PASSWORD SIGN-IN</a>}
-        </div> : !accountError && <div className="welcome-auth" aria-label="Account access">
-          <a className="portal-primary" href="/login">LOGIN →</a>
-          <a className="portal-secondary" href="/signup">REGISTER</a>
-          <a className="welcome-recovery" href="/forgot-password">FORGOT PASSWORD?</a>
-        </div>}
-
-        <section className="world-preview" aria-label="Available game servers">
-          <div className="world-preview-heading"><span>CHOOSE YOUR FRONT</span><a href="/servers">VIEW SERVERS →</a></div>
-          {worlds.map(world => <div className="world-preview-row" key={world.mode}>
-            <span className="world-preview-name"><strong>{serverModeLabel(world)}</strong><small>{world.mode === 'eternal' ? 'PERMANENT · NO RESET' : `${world.durationMonths} MONTHS · ${world.rateMultiplier}× XP & CREDITS`}</small></span>
-            <span className="world-preview-end">{world.cycleEndsAt ? `ENDS ${new Date(world.cycleEndsAt).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric' }).toUpperCase()}` : world.mode === 'eternal' ? 'FOREVER' : 'OPEN'}</span>
-          </div>)}
-        </section>
+        <div className="welcome-story-links"><a href="/hall-of-fame">VIEW HALL OF FAME</a><a href="/servers">EXPLORE THE WORLDS</a></div>
       </section>
 
-      <section className="welcome-visual" aria-label="Ironclad combat unit">
-        <div className="welcome-grid" aria-hidden="true" />
-        <div className="portal-orbit orbit-one" aria-hidden="true" />
-        <div className="portal-orbit orbit-two" aria-hidden="true" />
-        <div className="portal-bot" aria-hidden="true"><div className="portal-head"><span/><span/></div><div className="portal-shoulders"><i/><i/></div><div className="portal-core"><b/></div><div className="portal-legs"><i/><i/></div></div>
-        <div className="welcome-unit-readout"><span>ACTIVE UNIT</span><strong>MK-I / READY</strong><small>ENEMY THREAT NETWORK DETECTED</small></div>
-      </section>
+      <aside className="welcome-access-panel" aria-label="Account access">
+        <div className="welcome-access-accent" aria-hidden="true" />
+        <div className="welcome-access-heading"><div><span>SECURE PILOT NETWORK</span><h2>{user ? 'PILOT ACCESS' : 'ACCOUNT LOGIN'}</h2></div><i aria-hidden="true">◆</i></div>
+        {user ? <>
+          <p className="welcome-access-intro">Your account is authenticated and ready to reconnect to the arena network.</p>
+          <div className="welcome-pilot-status"><span>ACTIVE PILOT</span><strong>{callsign?.toUpperCase() ?? 'REGISTRATION REQUIRED'}</strong><small><b /> SYSTEM ONLINE · SECURE CONNECTION</small></div>
+          <a className="portal-primary welcome-access-button" href={callsign ? '/play' : '/register'}>{callsign ? 'CONTINUE PLAYING →' : 'FINISH REGISTRATION →'}</a>
+          {callsign && <a className="welcome-panel-link" href="/signup">ADD PASSWORD SIGN-IN</a>}
+        </> : <>
+          <p className="welcome-access-intro">Access your pilots, equipment, world progress, and active combat unit from one account.</p>
+          <LoginForm destination="/play" />
+          <div className="welcome-connection"><span><b /> SYSTEM ONLINE</span><span>SECURE CONNECTION</span></div>
+          <div className="welcome-provider-divider"><span>OR</span></div>
+          <a className="portal-secondary welcome-chatgpt-login" href={chatGPTSignInPath('/play')} target="_top">CONTINUE WITH CHATGPT →</a>
+          <div className="welcome-panel-links"><a href="/forgot-password">RECOVER ACCOUNT</a><a href="/signup">CREATE NEW PILOT</a></div>
+        </>}
+      </aside>
     </main>
 
     <section className="portal-strip welcome-strip" aria-label="Game overview">

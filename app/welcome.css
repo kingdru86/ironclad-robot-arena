@@ -1,14 +1,45 @@
-.welcome-shell{background:radial-gradient(circle at 70% 38%,#332015 0,#151a20 32%,#0d0f12 72%)}
-.welcome-main{width:100%;max-width:1600px;margin:auto;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(420px,.95fr);align-items:center;gap:clamp(30px,5vw,90px);padding:clamp(48px,6vw,92px) clamp(20px,5vw,80px) 42px}
+.welcome-shell{background:#090d12}
+.welcome-header{position:relative;z-index:20;background:#0c1117ee;backdrop-filter:blur(14px)}
+.welcome-nav{display:flex;align-items:center;gap:clamp(16px,2.5vw,34px)}
+.welcome-nav a{color:#aab2b9;text-decoration:none;font:700 10px ui-monospace,Consolas,monospace;letter-spacing:1.4px;transition:.2s ease}
+.welcome-nav a:hover{color:#ff8a4f}
+.welcome-main{width:100%;max-width:none;margin:0;position:relative;display:grid;grid-template-columns:minmax(0,1.08fr) minmax(340px,392px);align-items:center;gap:clamp(30px,4vw,62px);min-height:calc(100dvh - 78px);padding:clamp(52px,7vw,96px) max(24px,calc((100vw - 1340px)/2)) 58px;isolation:isolate;overflow:hidden}
+.welcome-hero-backdrop{position:absolute;inset:0;z-index:-2;background-image:linear-gradient(90deg,#080c11f2 0%,#080c11bd 35%,#080c1175 61%,#080c11dc 100%),linear-gradient(180deg,#080c112b,#080c11b8 96%),url('/game/assets/atlas-assault-robot.png');background-repeat:no-repeat;background-size:cover,cover,min(66vw,930px) auto;background-position:center,center,65% 42%;filter:saturate(.86) contrast(1.06)}
+.welcome-main:after{content:'';position:absolute;inset:0;z-index:-1;background-image:linear-gradient(#ff6b2d0a 1px,transparent 1px),linear-gradient(90deg,#ff6b2d0a 1px,transparent 1px),radial-gradient(circle at 64% 45%,#ff6b2d25,transparent 24%);background-size:48px 48px,48px 48px,auto;mask-image:linear-gradient(to bottom,#000 0,transparent 92%);pointer-events:none}
 .welcome-copy{position:relative;z-index:2}
-.welcome-copy h1{font:900 clamp(65px,7.4vw,120px)/.8 Impact,'Arial Narrow',sans-serif;letter-spacing:2px;margin:24px 0 27px}
+.welcome-story-panel{width:min(100%,610px);padding:28px 31px 30px;border:1px solid #ffffff12;border-radius:3px;background:linear-gradient(90deg,#090e14e8,#0a0f15b8 65%,#0a0f154f);box-shadow:0 30px 80px #0008,inset 0 1px #ffffff08;backdrop-filter:blur(8px)}
+.welcome-round-line{display:flex;align-items:center;gap:11px;flex-wrap:wrap;margin-bottom:8px}
+.welcome-round-line span{padding:7px 11px;background:#ff7b36;color:#160d08;font:900 10px ui-monospace,Consolas,monospace;letter-spacing:1.4px}
+.welcome-round-line strong{color:#d5d9db;font:700 11px ui-monospace,Consolas,monospace;letter-spacing:.7px}
+.welcome-countdown{color:#a6d980;font:800 11px ui-monospace,Consolas,monospace;letter-spacing:1.3px;margin-bottom:20px;text-shadow:0 0 17px #a6d98066}
+.welcome-story-panel .portal-eyebrow{margin-top:6px}
+.welcome-copy h1{font:900 clamp(55px,6vw,88px)/.85 Impact,'Arial Narrow',sans-serif;letter-spacing:1.5px;margin:18px 0 22px;text-shadow:0 12px 42px #0009}
 .welcome-copy h1 em{color:#ff6b2d;font-style:normal}
-.welcome-description{max-width:660px;color:#aab0b5;font-size:17px;line-height:1.65;margin:0}
-.welcome-auth,.welcome-account{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:30px}
-.welcome-account{flex-direction:column;align-items:flex-start}
-.welcome-account>span{color:#a6d980;font:700 11px ui-monospace,Consolas,monospace;letter-spacing:1.4px}
-.welcome-recovery{color:#9fa6aa;font:700 11px ui-monospace,Consolas,monospace;letter-spacing:1.2px;text-decoration:none;padding:12px 4px;border-bottom:1px solid #646b70}
-.welcome-recovery:hover{color:#ff8a4f;border-color:#ff8a4f}
+.welcome-description{max-width:530px;color:#e6e5df;font-size:17px;line-height:1.58;margin:0;text-shadow:0 4px 20px #0008}
+.welcome-description strong{color:#ff9b68}
+.welcome-subcopy{max-width:520px;color:#a9b1b7;font-size:13px;line-height:1.7;margin:13px 0 0}
+.welcome-story-links{display:flex;gap:24px;flex-wrap:wrap;margin-top:24px}
+.welcome-story-links a,.welcome-panel-links a,.welcome-panel-link{color:#c4c8cb;text-decoration:none;font:700 9px ui-monospace,Consolas,monospace;letter-spacing:1.25px;border-bottom:1px solid #56616a;padding-bottom:5px}
+.welcome-story-links a:hover,.welcome-panel-links a:hover,.welcome-panel-link:hover{color:#ff9b68;border-color:#ff6b2d}
+.welcome-access-panel{position:relative;padding:29px 29px 26px;background:linear-gradient(180deg,#141a21f7,#090e13fa);border:1px solid #ffffff15;box-shadow:0 30px 70px #000a;backdrop-filter:blur(14px);overflow:hidden}
+.welcome-access-panel:after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(180deg,#ffffff05 0,#ffffff05 1px,transparent 1px,transparent 4px);opacity:.13;pointer-events:none}
+.welcome-access-accent{position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(#ff9b68,#d44e1d);box-shadow:0 0 24px #ff6b2d88}
+.welcome-access-heading{position:relative;z-index:1;display:flex;justify-content:space-between;align-items:flex-start;gap:20px;margin-bottom:17px}
+.welcome-access-heading span{display:block;color:#7f8a92;font:800 9px ui-monospace,Consolas,monospace;letter-spacing:1.8px;margin-bottom:9px}
+.welcome-access-heading h2{color:#ff8a4f;font:900 29px Impact,'Arial Narrow',sans-serif;letter-spacing:1.3px;margin:0}
+.welcome-access-heading i{color:#ffffff24;font-style:normal;font-size:30px}
+.welcome-access-intro{position:relative;z-index:1;color:#aab2b7;font-size:12px;line-height:1.6;padding:11px 13px;margin:0 0 17px;background:#ffffff05;border:1px solid #ffffff0c}
+.welcome-access-panel .credentials-form{position:relative;z-index:1;display:flex;flex-direction:column;gap:8px}
+.welcome-access-panel .credentials-form label{color:#b6bbc0;font:800 9px ui-monospace,Consolas,monospace;letter-spacing:1.6px;margin-top:4px}
+.welcome-access-panel .credentials-form input{width:100%;min-height:52px;padding:0 15px;background:#ffffff0a;border:1px solid #ffffff12;border-bottom:2px solid #ffffff25;color:#f0eee9;font:700 14px ui-monospace,Consolas,monospace;outline:none;transition:.2s ease}
+.welcome-access-panel .credentials-form input:focus{background:#ffffff10;border-color:#ff6b2d55;border-bottom-color:#ff7b36;box-shadow:0 0 0 4px #ff6b2d0e}
+.welcome-access-panel .credentials-form button{width:100%;margin-top:6px;min-height:53px;background:linear-gradient(180deg,#ff6b2d26,#d9501823);color:#ff9a67;box-shadow:inset 0 0 0 1px #ff6b2d88,0 12px 28px #0006;border-color:transparent}
+.welcome-connection{position:relative;z-index:1;display:flex;justify-content:space-between;gap:12px;margin-top:12px;color:#77828a;font:700 8px ui-monospace,Consolas,monospace;letter-spacing:1.2px}
+.welcome-connection span:first-child{color:#a6d980}.welcome-connection b,.welcome-pilot-status small b{display:inline-block;width:6px;height:6px;background:#a6d980;border-radius:50%;box-shadow:0 0 10px #a6d980;margin-right:6px}
+.welcome-provider-divider{position:relative;z-index:1;display:flex;align-items:center;gap:10px;margin:17px 0;color:#59636b;font:700 8px ui-monospace,Consolas,monospace}.welcome-provider-divider:before,.welcome-provider-divider:after{content:'';height:1px;flex:1;background:#ffffff12}
+.welcome-chatgpt-login{position:relative;z-index:1;width:100%;min-height:48px;font-size:10px}
+.welcome-panel-links{position:relative;z-index:1;display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap;margin-top:17px}
+.welcome-pilot-status{position:relative;z-index:1;display:flex;flex-direction:column;gap:8px;padding:22px 18px;border:1px solid #394550;background:#0a1016;margin-bottom:18px}.welcome-pilot-status>span{color:#84909a;font:700 9px ui-monospace,Consolas,monospace;letter-spacing:1.5px}.welcome-pilot-status>strong{color:#f1eee7;font:900 26px Impact,'Arial Narrow',sans-serif;letter-spacing:1.4px}.welcome-pilot-status small{color:#a6d980;font:700 8px ui-monospace,Consolas,monospace;letter-spacing:1.1px}.welcome-access-button{position:relative;z-index:1;width:100%}.welcome-panel-link{position:relative;z-index:1;display:inline-block;margin-top:17px}
 .world-preview{max-width:650px;margin-top:34px;border:1px solid #5c6570;background:linear-gradient(135deg,#1c232aee,#11161bee);box-shadow:0 22px 60px #0005}
 .world-preview-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 16px;color:#b8bec2;border-bottom:1px solid #46505a;font:700 10px ui-monospace,Consolas,monospace;letter-spacing:1.4px}
 .world-preview-heading a{color:#ffb078;text-decoration:none;white-space:nowrap}
@@ -34,5 +65,5 @@
 .recovery-main>p{max-width:650px;color:#aab0b5;font-size:17px;line-height:1.65}
 .recovery-actions{display:flex;gap:14px;flex-wrap:wrap;margin:32px 0}
 .recovery-note{font-size:12px!important;color:#7f898f!important;border-left:2px solid #ff6b2d;padding-left:15px}
-@media(max-width:900px){.welcome-main{grid-template-columns:1fr;padding-top:40px}.welcome-visual{grid-row:1;height:360px;min-height:0}.welcome-visual .portal-bot{transform:scale(.72)}.welcome-copy h1{font-size:clamp(62px,15vw,100px)}.welcome-strip{margin-top:25px}.welcome-section-heading,.guild-section,.legacy-section,.rounds-section{grid-template-columns:1fr}.welcome-feature-grid{grid-template-columns:1fr 1fr}.competition-worlds{grid-template-columns:1fr}.competition-worlds article{min-height:0}}
-@media(max-width:560px){.welcome-auth{align-items:stretch}.welcome-auth .portal-primary,.welcome-auth .portal-secondary{flex:1}.welcome-recovery{width:100%;text-align:center}.world-preview-row{grid-template-columns:1fr;gap:7px}.world-preview-end{text-align:left}.welcome-visual{height:300px}.welcome-visual .portal-bot{transform:scale(.6)}.welcome-content{width:calc(100% - 24px)}.welcome-section{padding:25px 19px}.welcome-section h2{font-size:clamp(37px,12vw,52px)}.welcome-feature-grid{grid-template-columns:1fr}.welcome-feature-grid article{min-height:0}.guild-systems ul,.legacy-rankings ul{grid-template-columns:1fr}.rounds-section li{grid-template-columns:1fr;gap:7px}.legacy-actions a{width:100%}}
+@media(max-width:1000px){.welcome-header .portal-header-right{display:none}.welcome-nav{margin-left:auto}.welcome-main{grid-template-columns:1fr;gap:24px;padding-top:70px;padding-bottom:48px}.welcome-hero-backdrop{background-size:cover,cover,820px auto;background-position:center,center,82% 4%}.welcome-story-panel{width:min(100%,650px)}.welcome-access-panel{width:min(100%,650px)}.welcome-strip{margin-top:25px}.welcome-section-heading,.guild-section,.legacy-section,.rounds-section{grid-template-columns:1fr}.welcome-feature-grid{grid-template-columns:1fr 1fr}.competition-worlds{grid-template-columns:1fr}.competition-worlds article{min-height:0}}
+@media(max-width:700px){.welcome-header{height:auto;min-height:66px;flex-wrap:wrap;gap:11px;padding-top:10px;padding-bottom:10px}.welcome-header .portal-brand{font-size:17px}.welcome-nav{width:100%;order:2;justify-content:space-between;gap:8px}.welcome-nav a{font-size:8px;letter-spacing:.8px}.welcome-main{min-height:auto;padding:54px 12px 30px}.welcome-hero-backdrop{background-size:cover,cover,620px auto;background-position:center,center,54% 0}.welcome-story-panel{padding:18px 16px 20px;background:linear-gradient(180deg,#090e14df,#090e14b5);backdrop-filter:blur(5px)}.welcome-copy h1{font-size:clamp(46px,14vw,68px);line-height:.88}.welcome-description{font-size:15px}.welcome-subcopy{font-size:12px}.welcome-round-line strong{font-size:9px}.welcome-access-panel{padding:24px 19px 22px}.welcome-access-heading h2{font-size:25px}.welcome-panel-links{flex-direction:column;align-items:flex-start}.welcome-content{width:calc(100% - 24px)}.welcome-section{padding:25px 19px}.welcome-section h2{font-size:clamp(37px,12vw,52px)}.welcome-feature-grid{grid-template-columns:1fr}.welcome-feature-grid article{min-height:0}.guild-systems ul,.legacy-rankings ul{grid-template-columns:1fr}.rounds-section li{grid-template-columns:1fr;gap:7px}.legacy-actions a{width:100%}}

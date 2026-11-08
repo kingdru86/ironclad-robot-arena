@@ -274,9 +274,9 @@ inventory and salvage, keeping undefined recipe quantities and costs explicit.
 
 # Public competitive vision
 
-**COMPLETE (code):** the existing guest homepage now explains robot progression, equipment collection, Battle Power, PvE, current world formats, live Hall of Fame rankings, and round-based competition. Planned PvP, guilds, alliances, rivalries, guild warfare, historical archives, and future rankings are visibly labeled as planned.
+**COMPLETE (code):** the guest homepage uses a full-bleed Ironclad robot hero with a translucent game-introduction panel and dedicated credential/ChatGPT login card. It explains robot progression, equipment collection, Battle Power, PvE, current world formats, live Hall of Fame rankings, and round-based competition. Planned PvP, guilds, alliances, rivalries, guild warfare, historical archives, and future rankings are visibly labeled as planned.
 
-**PARTIAL (verification):** automated checks and production build cover the code; hosted desktop/mobile visual verification remains required after publication.
+**PARTIAL (verification):** automated checks, production build, local desktop visual QA, and local 390px phone-width QA cover the code; the published version still needs its final smoke check.
 
 # Centralized administration
 

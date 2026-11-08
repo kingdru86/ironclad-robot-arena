@@ -211,14 +211,14 @@ Planning update (November 4, 2026). This is a long-term design backlog appended 
 
 ## Public Game Information — 2026-11-04
 
-- [x] Preserve the existing public hero, account controls, world preview, robot visual, and footer.
+- [x] Present the public entry as a full-bleed robot hero with translucent game-introduction panel, dedicated credential/ChatGPT access card, public navigation, live world context, and the existing footer/content sections.
 - [x] Explain robot building, five equipment rarities, upgrades, PvE, future PvP, and the live Hall of Fame with explicit feature-status labels.
 - [x] Present guilds, alliances, rivalries, guild warfare, and guild rankings as planned development rather than playable systems.
 - [x] Render Seasonal, Blitz, and Eternal competition details from the active world registry.
 - [x] Explain non-destructive competitive rounds and distinguish live current rankings from planned historical archives.
 - [x] Link guests to the working Hall of Fame, login, and registration routes.
 - [x] Add responsive two/three-column desktop layouts and stacked mobile layouts without changing game interfaces.
-- [ ] Complete hosted desktop and phone-width visual verification.
+- [x] Complete local desktop and 390px phone-width visual verification; repeat the smoke check against the published version after deployment.
 
 ## Centralized Administration — 2026-11-05
 
