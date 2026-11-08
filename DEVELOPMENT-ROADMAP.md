@@ -278,6 +278,8 @@ inventory and salvage, keeping undefined recipe quantities and costs explicit.
 
 **COMPLETE (code):** the reference-inspired public header provides centered HOME, HOF, and ACTIVES navigation plus a far-right registration action. `/actives` reads the existing server presence projection with a five-minute window and publishes only callsign and active-world fields.
 
+**COMPLETE (code):** `/login` shares the index page's public header, robot hero, translucent content panel, and secure account-card styling without changing credential, ChatGPT-provider, or validated return-path behavior.
+
 **COMPLETE (verification):** automated checks, production build, local desktop/390px QA, and published desktop/390px smoke checks pass on Site version 112.
 
 # Centralized administration
