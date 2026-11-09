@@ -2,7 +2,7 @@ import { env } from 'cloudflare:workers';
 import { getSelectedServerSave } from '../../../lib/server-saves';
 import { getPlayContext } from '../../../lib/play-context';
 import { getPlayableServer } from '../../../lib/servers';
-import { rollDiscovery,canExploreLocation,discoveryNotice,exploreCooldownMs,type WastelandLocation } from '../../../lib/wastelands';
+import { rollDiscovery,canExploreLocation,discoveryNotice,exploreCooldownMs,wastelandRegions,wastelandRegionDetails,wastelandRegionFor,type WastelandLocation } from '../../../lib/wastelands';
 
 export const dynamic='force-dynamic';
 const headers={'Cache-Control':'private, no-store','Vary':'oai-authenticated-user-id'};
@@ -40,7 +40,7 @@ export async function GET(request:Request){
    env.DB!.prepare('SELECT event_type AS type,title,body,occurred_at AS occurredAt FROM wasteland_world_events WHERE server_id=? ORDER BY occurred_at DESC LIMIT 20').bind(serverId).all<any>(),
    env.DB!.prepare('SELECT explored_at_ms FROM wasteland_exploration_cooldowns WHERE user_id=? AND server_id=?').bind(userId,serverId).first<{explored_at_ms:number}>(),
   ]);
-  return json({serverId,character:{name:character.name,level:character.progression?.level||1},
+  return json({serverId,character:{name:character.name,level:character.progression?.level||1},regions:wastelandRegionDetails,
    discoveries:found.results,worldFirsts:worldFirst.results,events:events.results,
    nextExploreAt:cooldown?cooldown.explored_at_ms+exploreCooldownMs:0});
  }catch(e){return json({error:e instanceof Error?e.message:'Wasteland data unavailable.'},(e as any)?.status||503);}
@@ -48,12 +48,16 @@ export async function GET(request:Request){
 export async function POST(request:Request){
  if(request.headers.get('Origin')!==new URL(request.url).origin)return json({error:'Origin mismatch.'},403);
  if(!request.headers.get('Content-Type')?.toLowerCase().startsWith('application/json'))return json({error:'JSON required.'},415);
+ let regionId:string;
  try{
-  const raw=await request.text();
-  if(raw.length>256||JSON.parse(raw)?.action!=='explore')return json({error:'Unknown exploration action.'},400);
+  const raw=await request.text();const body=JSON.parse(raw);
+  if(raw.length>256||body?.action!=='explore'||!wastelandRegions.includes(body?.region)||Object.keys(body).some(k=>!['action','region'].includes(k)))return json({error:'Choose a valid region to explore.'},400);
+  regionId=body.region;
  }catch{return json({error:'Invalid request.'},400);}
  try{
   const {userId,serverId,character,pilot}=await session(request);
+  const region=wastelandRegionFor(regionId)!;
+  if((character.progression?.level||1)<region.level)return json({error:'This wasteland region requires level '+region.level+'.'},403);
   const nowMs=Date.now(),now=new Date(nowMs).toISOString();
   // Reserve one exploration attempt per account/server, atomically. A second
   // tab cannot use the same cooldown window to reroll discoveries.
@@ -62,11 +66,11 @@ export async function POST(request:Request){
    WHERE wasteland_exploration_cooldowns.explored_at_ms<=?`).bind(userId,serverId,nowMs,nowMs-exploreCooldownMs).run();
   if(!lock.meta.changes)return json({error:'Scanners are recharging. Explore again shortly.',nextExploreAt:nowMs+exploreCooldownMs},429);
   const candidates=(await env.DB!.prepare(`SELECT l.* FROM wasteland_locations l
-   WHERE l.server_id=? AND l.visibility='published' AND l.minimum_level<=?
+   WHERE l.server_id=? AND l.region=? AND l.visibility='published' AND l.minimum_level<=?
    AND NOT EXISTS(SELECT 1 FROM wasteland_player_discoveries p
       WHERE p.user_id=? AND p.server_id=? AND p.location_id=l.id)
-   ORDER BY l.id LIMIT 200`).bind(serverId,character.progression?.level||1,userId,serverId).all<WastelandLocation>()).results;
-  if(!candidates.length)return json({outcome:'quiet',message:'The scanner found no undiscovered locations in your current level range.',nextExploreAt:nowMs+exploreCooldownMs});
+   ORDER BY l.id LIMIT 200`).bind(serverId,regionId,character.progression?.level||1,userId,serverId).all<WastelandLocation>()).results;
+  if(!candidates.length)return json({outcome:'quiet',message:'The scanner found no undiscovered locations in this region at your current level.',nextExploreAt:nowMs+exploreCooldownMs});
   const location=candidates[Math.floor(random()*candidates.length)];
   if(!canExploreLocation(location,character.progression?.level||1)||!rollDiscovery(location.discovery_chance,random()))
    return json({outcome:'quiet',message:'You search the shattered landscape but detect only distant signals.',nextExploreAt:nowMs+exploreCooldownMs});
