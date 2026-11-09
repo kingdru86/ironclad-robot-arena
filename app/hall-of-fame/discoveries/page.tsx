@@ -19,7 +19,7 @@ export default async function DiscoveryHall({searchParams}:{searchParams:Promise
     CASE WHEN l.reveal_mode='global' THEN l.name ELSE 'Uncharted anomaly' END AS locationName,
     l.kind,l.region,d.callsign,d.character_name AS characterName,d.discovered_at AS discoveredAt
     FROM wasteland_discoveries d JOIN wasteland_locations l ON l.id=d.location_id
-    WHERE d.server_id=? AND l.visibility='published' AND l.reveal_mode!='secret'
+    WHERE d.server_id=? AND l.reveal_mode!='secret'
     ORDER BY d.discovered_at DESC,d.location_id LIMIT 100`).bind(server.id).all<any>();
    rows=result.results;
   }catch{unavailable=true;}
