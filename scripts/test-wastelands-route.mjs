@@ -70,5 +70,25 @@ try{
  assert.equal(second.data.first,false);
  assert.equal(sql.prepare('SELECT COUNT(*) AS count FROM wasteland_discoveries').get().count,1);
  assert.equal(sql.prepare('SELECT COUNT(*) AS count FROM wasteland_world_events').get().count,1);
- console.log('PASS: migrated Wastelands route, level/server gates, discovery, cooldown, regional non-reward field reports, private records, immutable world first and one public transmission.');
+ const characterA=JSON.parse(sql.prepare('SELECT payload FROM server_robot_saves WHERE user_id=? AND server_id=?').get('scout-a','vanguard').payload)[0];
+ sql.prepare('INSERT INTO wasteland_locations(id,server_id,name,region,kind,description,minimum_level,discovery_chance,visibility,reveal_mode,reset_mode,created_at,updated_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+  .run('camp-record','vanguard','Old Raider Camp','outskirts','raider-camp','A discovered camp.',1,10000,'published','global','never',now,now,'owner');
+ sql.prepare('INSERT INTO wasteland_player_discoveries(user_id,server_id,location_id,character_id,discovered_at) VALUES(?,?,?,?,?)')
+  .run('scout-a','vanguard','camp-record',characterA.publicCharacterId,now);
+ const recordBattle=(id,characterId,outcome,claimedAt,world='vanguard')=>sql.prepare('INSERT INTO turn_battles(id,user_id,server_id,pilot,state,version,status,claimed_at,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)')
+  .run(id,'scout-a',world,0,JSON.stringify({locationId:'camp-record',characterId,outcome}),2,'finished',claimedAt,now,now);
+ recordBattle('claimed-camp',characterA.publicCharacterId,'victory',now);
+ recordBattle('unclaimed-camp',characterA.publicCharacterId,'victory',null);
+ recordBattle('lost-camp',characterA.publicCharacterId,'defeat',now);
+ recordBattle('other-world-camp',characterA.publicCharacterId,'victory',now,'forge');
+ recordBattle('other-character-camp',crypto.randomUUID(),'victory',now);
+ const campRecord=(await get('scout-a')).data.discoveries.find(location=>location.id==='camp-record');
+ assert.equal(campRecord.patrolsCleared,1,'Only the selected character’s claimed victories count.');
+ assert.equal(campRecord.lastPatrolAt,now);
+ assert.equal((await get('scout-b')).data.discoveries.some(location=>location.id==='camp-record'),false,'Other accounts cannot see camp progress.');
+ const secondCharacter={publicCharacterId:crypto.randomUUID(),name:'scout-a-alt',progression:{level:1}};
+ sql.prepare('UPDATE server_robot_saves SET payload=? WHERE user_id=? AND server_id=?').run(JSON.stringify([characterA,secondCharacter]),'scout-a','vanguard');
+ sql.prepare('UPDATE player_play_context SET pilot=1 WHERE user_id=? AND server_id=?').run('scout-a','vanguard');
+ assert.equal((await get('scout-a')).data.discoveries.find(location=>location.id==='camp-record').patrolsCleared,0,'Another character cannot inherit camp patrol progress.');
+ console.log('PASS: migrated Wastelands route, level/server gates, discovery, cooldown, regional non-reward field reports, private and character-scoped camp patrol history, immutable world first and one public transmission.');
 }finally{sql?.close();await rm(temp,{recursive:true,force:true});}

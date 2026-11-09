@@ -46,6 +46,8 @@ Owner verification (November 9): the owner reported verifying the complete live 
 
 Raider Camp patrol base (November 9): discovered, published, level-eligible camps can start a location-linked Wastelands fight through the existing combat and reward engine. The server checks the selected world, account discovery, location kind, visibility, region, and level before creating the battle. Local migrated-route tests cover forged and inaccessible camps, victory, refresh, and single-claim rewards. This is a patrol encounter; multi-stage objectives, camp-clear records, replay rules, and extra rewards remain planned.
 
+Camp patrol history (November 9): the Wastelands API derives each selected character's claimed camp-patrol victories and latest claim time from existing turn-battle records. Unclaimed, defeated, other-world, and other-character battles do not count. The discovered-location card shows this progress after refresh. No second reward ledger or migration is needed. Multi-stage camp completion remains planned.
+
 **Release gate:** Do not merge or deploy based solely on green CI. Verify completed real authenticated gameplay, persistence, privacy, idempotent rewards and mobile usability on the hosted Site. Avoid assigning a new major subsystem until the first Wastelands hunt/upgrade loop passes.
 
 ---

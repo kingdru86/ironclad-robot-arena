@@ -50,3 +50,6 @@
 .wl-camp-target span{color:#f5cd8d;font-size:11px;font-weight:900;line-height:1.4}
 .wl-camp-target button{border:1px solid #8d765d;background:#162331;color:#e7eaf0;min-height:40px;padding:8px 10px;font-size:10px;font-weight:800;cursor:pointer}
 @media(max-width:600px){.wl-camp-target{align-items:stretch;flex-direction:column}.wl-camp-target button{width:100%}}
+.wl-camp-progress{display:grid;gap:4px;margin-top:12px;padding:9px 10px;border-left:2px solid #d69b55;background:#1d2732}
+.wl-camp-progress strong{color:#f2c583;font-size:11px;letter-spacing:.04em}
+.wl-camp-progress small{color:#aebccd;font-size:10px}
