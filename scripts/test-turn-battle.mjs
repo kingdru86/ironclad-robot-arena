@@ -98,6 +98,7 @@ try {
   assert.equal((await post({ action: 'claim', battleId: battle.id, version: 2 })).status, 409);
   assert.equal(save()[0].inventoryV2.items.length, after.inventoryV2.items.length, 'Duplicate claim cannot grant another item.');
   assert.equal(sql.prepare('SELECT COUNT(*) AS count FROM reward_claims WHERE match_id=?').get(battle.id).count, 1);
+  assert.equal(sql.prepare("SELECT COUNT(*) AS count FROM player_activity WHERE id=? AND category='loot'").get('loot:'+battle.id+':'+builds[0].publicCharacterId).count,1,'A claimed item creates one durable character receipt.');
   const armed = save();
   const damageBeforeGear = I.combatStats(armed[0]).damage;
   const equippedDrop = I.makeItem({ id: crypto.randomUUID(), slot: 'weapon', model: 1, rarity: 2, origin: 'found', itemLevel: 1 }, () => .5);

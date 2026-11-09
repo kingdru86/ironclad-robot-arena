@@ -33,16 +33,22 @@ try {
   db.prepare('INSERT INTO turn_battles (id,user_id,server_id,pilot,state,version,status,created_at,updated_at) VALUES (?,?,?,?,?,1,?,?,?)').run('turn-old', 'pilot-a', 'vanguard', 0, JSON.stringify({ ...turnState, characterId: 'old-char', player: { name: 'OLD ROBOT' } }), 'finished', now, now);
   db.prepare('INSERT INTO turn_battles (id,user_id,server_id,pilot,state,version,status,created_at,updated_at) VALUES (?,?,?,?,?,1,?,?,?)').run('turn-draw', 'pilot-a', 'vanguard', 0, JSON.stringify({ ...turnState, outcome: 'draw' }), 'finished', now, now);
   db.prepare('INSERT INTO reward_claims (match_id,user_id,server_id,pilot,token,xp,credits,created_at) VALUES (?,?,?,?,?,?,?,?)').run('turn-1', 'pilot-a', 'vanguard', 0, 'reward-1', 90, 70, now);
+  db.prepare('INSERT INTO reward_claims (match_id,user_id,server_id,pilot,token,xp,credits,created_at) VALUES (?,?,?,?,?,?,?,?)').run('turn-old', 'pilot-a', 'vanguard', 0, 'reward-old', 999, 999, now);
+  db.prepare('INSERT INTO player_activity (id,user_id,category,title,detail,server_id,pilot,occurred_at) VALUES (?,?,?,?,?,?,?,?)').run('loot:turn-1:char-a','pilot-a','loot','Equipment found','Iron Visor · Level 1 Common','vanguard',0,now);
+  db.prepare('INSERT INTO player_activity (id,user_id,category,title,detail,server_id,pilot,occurred_at) VALUES (?,?,?,?,?,?,?,?)').run('loot:turn-old:old-char','pilot-a','loot','Equipment found','Old robot equipment','vanguard',0,now);
   db.prepare('INSERT INTO server_announcements (id,server_id,title,body,published_at,published_by) VALUES (?,?,?,?,?,?)').run('forge-only','forge','Blitz update','Blitz-specific changes','2026-11-03T21:00:00.000Z','admin');
   const paper = await getNewspaperActivity('pilot-a', 'vanguard', 0, null, 'char-a');
   assert.equal(paper.fightCount, 3);
   assert.equal(paper.income, 103);
-  assert.equal(paper.events.length, 7);
+  assert.equal(paper.events.length, 9);
   assert.ok(paper.events.some(event => event.title === 'ATLAS defeated SENTINEL' && event.detail.includes('WORLD')));
   assert.ok(paper.events.some(event => event.title === 'ATLAS was defeated by REAPER'));
   assert.ok(paper.events.some(event => event.title === 'ATLAS and REAPER drew'));
   assert.ok(paper.events.some(event => event.title === 'Defended an attack'));
   assert.ok(paper.events.some(event => event.title === 'Battle credits earned' && event.amount === 70));
+  assert.ok(paper.events.some(event => event.category === 'xp' && event.amount === 90 && event.unit === 'xp'));
+  assert.ok(paper.events.some(event => event.category === 'loot' && event.detail.includes('Iron Visor')));
+  assert.ok(paper.events.every(event => !event.detail.includes('Old robot equipment')));
   assert.ok(paper.events.some(event => event.title === 'Rival stole silver' && event.amount === -12));
   assert.ok(paper.events.some(event => event.category === 'fight' && event.detail.includes('EMBERFORGE')));
   assert.ok(paper.events.every(event => event.category !== 'equipment' && !event.title.includes('OLD ROBOT')));
@@ -62,5 +68,5 @@ try {
   const other = await getNewspaperActivity('pilot-b', 'vanguard', 0);
   assert.equal(other.fightCount, 0);
   assert.equal(other.income, 999);
-  console.log('PASS: character-scoped combat outcomes and silver changes, hidden equipment activity, account isolation, and server announcement scope.');
+  console.log('PASS: character-scoped battle, XP, silver and earned-item activity; hidden management events, slot reuse, account isolation and server announcements.');
 } finally { db.close(); delete globalThis.__ironcladTestEnv; await rm(temp, { recursive: true, force: true }); }

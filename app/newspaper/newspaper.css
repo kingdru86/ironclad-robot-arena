@@ -116,12 +116,15 @@
 .news-event-mark { display: grid; place-items: center; width: 42px; height: 42px; flex: 0 0 42px; border: 1px solid #5b6870; color: #c8d3d4; font-size: 22px; }
 .news-event-mark.fight { color: #ff9461; border-color: #aa674e; }
 .news-event-mark.income { color: #a8d390; border-color: #62845d; }
+.news-event-mark.xp { color: #80d7e9; border-color: #4e8896; }
+.news-event-mark.loot { color: #e7bb79; border-color: #9e7850; }
 .news-event-content { flex: 1; min-width: 0; }
 .news-event-meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: #ff9461; text-transform: uppercase; }
 .news-event-meta time { color: #9eabb1; text-transform: none; letter-spacing: 0; }
 .news-event h3 { margin: 8px 0 4px; font-size: 19px; line-height: 1.25; }
 .news-event p { margin: 0; color: #aebbc0; font-size: 13px; line-height: 1.55; overflow-wrap: anywhere; }
 .news-event-amount { display: inline-block; margin-top: 9px; color: #a8d390; font: 700 12px ui-monospace, Consolas, monospace; }
+.news-event-amount.xp { color: #80d7e9; }
 .news-event-amount.loss { color: #ff9d84; }
 .news-empty { max-width: 700px; margin-top: 24px; padding: 35px; border: 1px dashed #65737a; background: #192129; }
 .news-empty strong { color: #ff9461; font: 900 26px Impact, sans-serif; letter-spacing: .04em; }

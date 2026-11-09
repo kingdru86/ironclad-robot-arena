@@ -164,9 +164,12 @@ export async function POST(request:Request){
   const results=await db.batch([
    db.prepare('INSERT INTO reward_claims(match_id,user_id,server_id,pilot,token,xp,credits,created_at) SELECT ?,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM server_robot_saves WHERE user_id=? AND server_id=? AND revision=?) AND EXISTS(SELECT 1 FROM player_play_context WHERE user_id=? AND server_id=? AND pilot=?) AND EXISTS(SELECT 1 FROM turn_battles WHERE id=? AND version=? AND status=? AND claimed_at IS NULL) ON CONFLICT(match_id) DO NOTHING').bind(row.id,userId,serverId,row.pilot,token,reward.xp,reward.credits,now,userId,serverId,save.revision,userId,serverId,pilot,row.id,row.version,'finished'),
    db.prepare('UPDATE server_robot_saves SET payload=?,revision=revision+1,updated_at=? WHERE user_id=? AND server_id=? AND revision=? AND EXISTS(SELECT 1 FROM reward_claims WHERE match_id=? AND token=?)').bind(JSON.stringify(builds),now,userId,serverId,save.revision,row.id,token),
-   db.prepare('UPDATE turn_battles SET claimed_at=?,version=version+1,updated_at=? WHERE id=? AND user_id=? AND server_id=? AND version=? AND claimed_at IS NULL AND EXISTS(SELECT 1 FROM reward_claims WHERE match_id=? AND token=?)').bind(now,now,row.id,userId,serverId,row.version,row.id,token)
+   db.prepare('UPDATE turn_battles SET claimed_at=?,version=version+1,updated_at=? WHERE id=? AND user_id=? AND server_id=? AND version=? AND claimed_at IS NULL AND EXISTS(SELECT 1 FROM reward_claims WHERE match_id=? AND token=?)').bind(now,now,row.id,userId,serverId,row.version,row.id,token),
+   ...(item?[db.prepare(`INSERT INTO player_activity(id,user_id,category,title,detail,amount,server_id,pilot,occurred_at)
+    SELECT ?,?,'loot','Equipment found',?,NULL,?,?,? WHERE EXISTS(SELECT 1 FROM reward_claims WHERE match_id=? AND token=?)
+    ON CONFLICT(id) DO NOTHING`).bind('loot:'+row.id+':'+characterId,userId,item.name+' · Level '+item.itemLevel+' '+I.rarities[item.rarity].name,serverId,row.pilot,now,row.id,token)]:[])
   ]);
-  if(results.some((x:any)=>!x.meta.changes))return json({error:'Reward was already claimed or the save changed. Reload the battle.'},409);
+  if(results.slice(0,3).some((x:any)=>!x.meta.changes))return json({error:'Reward was already claimed or the save changed. Reload the battle.'},409);
   return json({battle:{...state,id:row.id,version:row.version+1,claimed:true},reward:{xp:reward.xp,credits:reward.credits,levelsGained:gained,item:item?{name:item.name,itemLevel:item.itemLevel,rarity:I.rarities[item.rarity].name,hiddenTrait:item.hiddenTrait||null}:null}});
  }catch(e){return json({error:e instanceof Error?e.message:'Unable to process this turn.'},(e as any)?.status||400);}
 }

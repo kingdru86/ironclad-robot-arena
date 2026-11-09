@@ -24,9 +24,10 @@ function eventDate(value: string) {
 
 function Activity({ event }: { event: NewsEvent }) {
   const isMoney = ['income', 'money', 'economy'].includes(event.category);
-  const mark = isMoney ? '◇' : '⚔';
+  const isXp=event.category==='xp',isLoot=event.category==='loot';
+  const mark = isMoney ? '◇' : isXp?'✦':isLoot?'⬡':'⚔';
   return <li className="news-event">
-    <span className={`news-event-mark ${isMoney ? 'income' : 'fight'}`} aria-hidden="true">{mark}</span>
+    <span className={`news-event-mark ${isMoney ? 'income' : isXp?'xp':isLoot?'loot':'fight'}`} aria-hidden="true">{mark}</span>
     <div className="news-event-content">
       <div className="news-event-meta">
         <span>{event.category}</span>
@@ -34,7 +35,7 @@ function Activity({ event }: { event: NewsEvent }) {
       </div>
       <h3>{event.title}</h3>
       <p>{event.detail}</p>
-      {event.amount !== null && event.amount !== 0 && <span className={`news-event-amount ${event.amount < 0 ? 'loss' : ''}`}>{event.amount > 0 ? '+' : ''}{event.amount.toLocaleString()} silver</span>}
+      {event.amount !== null && event.amount !== 0 && <span className={`news-event-amount ${isXp?'xp':''} ${event.amount < 0 ? 'loss' : ''}`}>{event.amount > 0 ? '+' : ''}{event.amount.toLocaleString()} {event.unit||'silver'}</span>}
     </div>
   </li>;
 }
@@ -88,7 +89,7 @@ export default async function Newspaper() {
         <div>
           <p className="news-eyebrow">IRONCLAD / PERSONAL DISPATCH</p>
           <h1 id="news-title">THE IRONCLAD<br /><em>GAZETTE.</em></h1>
-          <p className="news-description">Recent server updates beside {characterName}’s battle outcomes and silver changes. Other characters’ activity stays in their own editions.</p>
+          <p className="news-description">Recent server updates beside {characterName}’s battles, XP, silver and equipment rewards. Other characters’ activity stays in their own editions.</p>
           <a className="news-enter" href="/garage">ENTER THE GARAGE <span aria-hidden="true">↗</span></a>
         </div>
         <div className="news-hero-seal" aria-hidden="true"><span>I</span><small>YOUR WORLD<br />YOUR RECORD</small></div>
@@ -112,8 +113,8 @@ export default async function Newspaper() {
           <div className="news-section-heading"><div><span>CHARACTER LEDGER / {characterName.toUpperCase()}</span><h2 id="ledger-title">YOUR RECENT ACTIVITY</h2></div></div>
           {events.length
             ? <ol className="news-event-list">{events.map(event => <Activity key={event.id} event={event} />)}</ol>
-            : <div className="news-empty"><strong>NO COMBAT OR SILVER ACTIVITY YET</strong><p>Finish a battle or earn silver to start this character’s activity record.</p><a href="/garage">ENTER THE GARAGE →</a></div>}
-          <p className="news-ledger-note">Only {characterName}’s battle outcomes and recorded silver gains or losses appear here. Equipment management stays in the administrative activity log.</p>
+            : <div className="news-empty"><strong>NO RECENT ACTIVITY YET</strong><p>Finish a battle or claim rewards to start this character’s activity record.</p><a href="/garage">ENTER THE GARAGE →</a></div>}
+          <p className="news-ledger-note">Only {characterName}’s battle outcomes, claimed XP and equipment, and recorded silver changes appear here. Equipment management stays in the administrative activity log.</p>
         </section>
       </div>
     </main>

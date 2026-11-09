@@ -1,7 +1,7 @@
 import { env } from 'cloudflare:workers';
 import { getServer } from './servers';
 
-export type NewsEvent = { id: string; category: string; title: string; detail: string; amount: number | null; occurredAt: string };
+export type NewsEvent = { id: string; category: string; title: string; detail: string; amount: number | null; unit?: 'xp' | 'silver'; occurredAt: string };
 export type ServerAnnouncement = { id: string; serverId: string | null; title: string; body: string; publishedAt: string };
 type ActivityRow = { id: string; category: string; title: string; detail: string; amount: number | null; occurred_at: string };
 type AnnouncementRow = { id: string; server_id: string | null; title: string; body: string; published_at: string };
@@ -45,9 +45,11 @@ function turnEvent(row: TurnRow, serverName: string | null): NewsEvent | null {
   return { id: `turn-${row.id}`, category: 'fight', title, detail, amount: null, occurredAt: row.updated_at };
 }
 
-function rewardEvent(row: RewardRow): NewsEvent | null {
-  if (!Number.isSafeInteger(row.credits) || row.credits <= 0) return null;
-  return { id: `reward-${row.match_id}`, category: 'income', title: 'Battle credits earned', detail: `Claimed encounter rewards${row.xp > 0 ? ` · ${row.xp.toLocaleString()} XP` : ''}`, amount: row.credits, occurredAt: row.created_at };
+function rewardEvents(row: RewardRow): NewsEvent[] {
+  const events: NewsEvent[]=[];
+  if(Number.isSafeInteger(row.xp)&&row.xp>0)events.push({id:`reward-xp-${row.match_id}`,category:'xp',title:'Experience earned',detail:'Claimed encounter rewards',amount:row.xp,unit:'xp',occurredAt:row.created_at});
+  if(Number.isSafeInteger(row.credits)&&row.credits>0)events.push({id:`reward-silver-${row.match_id}`,category:'income',title:'Battle credits earned',detail:'Claimed encounter rewards',amount:row.credits,unit:'silver',occurredAt:row.created_at});
+  return events;
 }
 
 export async function getServerAnnouncements(serverId: string): Promise<ServerAnnouncement[]> {
@@ -73,15 +75,20 @@ export async function getNewspaperActivity(userId: string, serverId: string, pil
   if (!env.DB) throw new Error('Newspaper unavailable.');
   if (![0, 1, 2].includes(pilot)) throw new Error('Select a character before reading activity.');
   const [activity, matches, turns, rewards, server] = await Promise.all([
-    env.DB.prepare("SELECT id,category,title,detail,amount,occurred_at FROM player_activity WHERE user_id=? AND server_id=? AND pilot=? AND (? IS NULL OR occurred_at>=?) AND (category IN ('fight','combat','attack','defense','theft') OR (category IN ('income','money','economy') AND amount IS NOT NULL AND amount<>0)) ORDER BY occurred_at DESC LIMIT 30").bind(userId, serverId, pilot, since, since).all<ActivityRow>(),
-    env.DB.prepare("SELECT id,server_id,summary,created_at,loot_claimed_at FROM match_history WHERE user_id=? AND server_id=? AND json_extract(summary,'$.pilot')=? AND (? IS NULL OR created_at>=?) ORDER BY created_at DESC LIMIT 20").bind(userId, serverId, pilot, since, since).all<MatchRow>(),
+    env.DB.prepare("SELECT id,category,title,detail,amount,occurred_at FROM player_activity WHERE user_id=? AND server_id=? AND pilot=? AND (? IS NULL OR occurred_at>=?) AND (category IN ('fight','combat','attack','defense','theft') OR (category IN ('income','money','economy') AND amount IS NOT NULL AND amount<>0) OR (category='loot' AND (? IS NULL OR substr(id,-length(?))=?))) ORDER BY occurred_at DESC LIMIT 30").bind(userId, serverId, pilot, since, since,characterId,characterId,characterId).all<ActivityRow>(),
+    env.DB.prepare("SELECT id,server_id,summary,created_at,loot_claimed_at FROM match_history WHERE user_id=? AND server_id=? AND json_extract(summary,'$.pilot')=? AND (? IS NULL OR created_at>=?) AND (? IS NULL OR json_extract(summary,'$.characterId') IS NULL OR json_extract(summary,'$.characterId')=?) ORDER BY created_at DESC LIMIT 20").bind(userId, serverId, pilot, since, since,characterId,characterId).all<MatchRow>(),
     env.DB.prepare("SELECT id,state,updated_at FROM turn_battles WHERE user_id=? AND server_id=? AND pilot=? AND status='finished' AND (? IS NULL OR updated_at>=?) AND (? IS NULL OR json_extract(state,'$.characterId')=?) ORDER BY updated_at DESC LIMIT 20").bind(userId, serverId, pilot, since, since, characterId, characterId).all<TurnRow>(),
-    env.DB.prepare('SELECT match_id,xp,credits,created_at FROM reward_claims WHERE user_id=? AND server_id=? AND pilot=? AND (? IS NULL OR created_at>=?) AND credits>0 ORDER BY created_at DESC LIMIT 20').bind(userId, serverId, pilot, since, since).all<RewardRow>(),
+    env.DB.prepare(`SELECT r.match_id,r.xp,r.credits,r.created_at FROM reward_claims r
+      LEFT JOIN turn_battles t ON t.id=r.match_id LEFT JOIN match_history m ON m.id=r.match_id
+      WHERE r.user_id=? AND r.server_id=? AND r.pilot=? AND (? IS NULL OR r.created_at>=?)
+      AND (? IS NULL OR t.id IS NULL OR json_extract(t.state,'$.characterId')=?)
+      AND (? IS NULL OR m.id IS NULL OR json_extract(m.summary,'$.characterId') IS NULL OR json_extract(m.summary,'$.characterId')=?)
+      ORDER BY r.created_at DESC LIMIT 20`).bind(userId,serverId,pilot,since,since,characterId,characterId,characterId,characterId).all<RewardRow>(),
     getServer(serverId),
   ]);
   const written = (activity.results || []).map(row => ({ id: row.id, category: row.category, title: row.title, detail: row.detail, amount: row.amount, occurredAt: row.occurred_at }));
   const fights = [...(matches.results || []).map(row => matchEvent(row, server?.name ?? null)), ...(turns.results || []).map(row => turnEvent(row, server?.name ?? null))].filter((event): event is NewsEvent => event !== null);
-  const earned = (rewards.results || []).map(rewardEvent).filter((event): event is NewsEvent => event !== null);
+  const earned = (rewards.results || []).flatMap(rewardEvents);
   const events = [...written, ...fights, ...earned].sort((a, b) => b.occurredAt.localeCompare(a.occurredAt)).slice(0, 20);
-  return { events, fightCount: fights.length, income: [...written, ...earned].reduce((sum, event) => sum + (event.amount || 0), 0) };
+  return { events, fightCount: fights.length, income: [...written, ...earned].filter(event=>event.category!=='xp'&&event.category!=='loot').reduce((sum, event) => sum + (event.amount || 0), 0) };
 }

@@ -25,7 +25,7 @@ export async function POST(request:Request){
   if(body.serverId!==undefined&&body.serverId!==serverId)return json({error:'Your server changed in another tab. Return to server selection.'},409);
   if(!row)return json({error:'Load your robots before managing gear.'},404);
   if(row.revision!==body.revision)return json({error:'Your save changed on another device. Reload the cloud version.'},409);
-  const builds=JSON.parse(row.payload),b=builds[body.pilot];if(!Array.isArray(builds)||builds.length<1||builds.length>3||!b)return json({error:'Load your character save first.'},409);ensurePublicCharacterIds(builds);let outcome:string|null=null,claimedMatchId:string|null=null,itemName:string|null=null,saleAmount:number|null=null,rewards:any=null,mission:any=null,materialsEarned:any=null,materialsSpent:any=null;
+  const builds=JSON.parse(row.payload),b=builds[body.pilot];if(!Array.isArray(builds)||builds.length<1||builds.length>3||!b)return json({error:'Load your character save first.'},409);ensurePublicCharacterIds(builds);let outcome:string|null=null,claimedMatchId:string|null=null,itemName:string|null=null,itemDetail:string|null=null,saleAmount:number|null=null,rewards:any=null,mission:any=null,materialsEarned:any=null,materialsSpent:any=null;
   if(body.action==='init'){builds.forEach((build:any,index:number)=>{if(build){I.migrate(build,index,body.names,{fresh:body.fresh===true||index===2});I.backfillStarterKit(build,()=>crypto.randomUUID());}});}
   else if(body.action==='consume'){
    if(!['repair','energy'].includes(body.consumable))return json({error:'Select a repair kit or energy cell.'},400);
@@ -103,7 +103,7 @@ export async function POST(request:Request){
     const plan=PVE.dropPlan(rewards?.tier||'regular',random),slot=plan.slot,rarity=I.progression.rollRarity(plan.tier,random),model=Math.floor(random()*3);
     const earnedLevel=Math.min(I.progression.rules.levelCap,Math.max(1,Math.trunc(summary.progressionSnapshot?.level||b.progression?.level||1)));
     const itemLevel=earnedLevel===I.progression.rules.levelCap?earnedLevel:Math.max(1,Math.min(I.progression.rules.levelCap,earnedLevel+Math.floor(random()*15)-7));
-    const item=I.makeItem({id:crypto.randomUUID(),slot,model,rarity,origin:'found',itemLevel},random);item.acquired={source:'encounter',tier:plan.tier,matchId:body.matchId,at:new Date().toISOString()};inv.items.push(item);const bank=builds.find(Boolean).inventoryV2;bank.materials??={scrap:0};bank.materials.scrap=Math.min(I.materialCap,(bank.materials.scrap||0)+plan.scrap);materialsEarned={scrap:plan.scrap};body.itemId=item.id;itemName=item.name;claimedMatchId=body.matchId;outcome='loot-claimed';
+    const item=I.makeItem({id:crypto.randomUUID(),slot,model,rarity,origin:'found',itemLevel},random);item.acquired={source:'encounter',tier:plan.tier,matchId:body.matchId,at:new Date().toISOString()};inv.items.push(item);const bank=builds.find(Boolean).inventoryV2;bank.materials??={scrap:0};bank.materials.scrap=Math.min(I.materialCap,(bank.materials.scrap||0)+plan.scrap);materialsEarned={scrap:plan.scrap};body.itemId=item.id;itemName=item.name;itemDetail=item.name+' · Level '+item.itemLevel+' '+I.rarities[item.rarity].name;claimedMatchId=body.matchId;outcome='loot-claimed';
    }else if(body.action==='found'||body.action==='craft'){
     return json({error:'Equipment is earned from completed matches.'},422);
    }else{
@@ -126,6 +126,9 @@ export async function POST(request:Request){
     env.DB.prepare('INSERT INTO reward_claims (match_id,user_id,server_id,pilot,token,xp,credits,created_at) SELECT ?,?,?,?,?,?,?,? WHERE EXISTS (SELECT 1 FROM server_robot_saves WHERE user_id=? AND server_id=? AND revision=?) AND NOT EXISTS (SELECT 1 FROM reward_claims WHERE match_id=?)').bind(claimedMatchId,userId,serverId,body.pilot,token,rewards?.xp||0,rewards?.credits||0,updatedAt,userId,serverId,body.revision,claimedMatchId),
     env.DB.prepare('UPDATE server_robot_saves SET payload=?,revision=revision+1,updated_at=? WHERE user_id=? AND server_id=? AND revision=? AND EXISTS (SELECT 1 FROM reward_claims WHERE match_id=? AND token=?)').bind(JSON.stringify(builds),updatedAt,userId,serverId,body.revision,claimedMatchId,token),
     env.DB.prepare('UPDATE match_history SET loot_claimed_at=? WHERE id=? AND user_id=? AND server_id=? AND EXISTS (SELECT 1 FROM reward_claims WHERE match_id=? AND token=?)').bind(updatedAt,claimedMatchId,userId,serverId,claimedMatchId,token),
+    env.DB.prepare(`INSERT INTO player_activity(id,user_id,category,title,detail,amount,server_id,pilot,occurred_at)
+      SELECT ?,?,'loot','Equipment found',?,NULL,?,?,? WHERE EXISTS(SELECT 1 FROM reward_claims WHERE match_id=? AND token=?)
+      ON CONFLICT(id) DO NOTHING`).bind('loot:'+claimedMatchId+':'+b.publicCharacterId,userId,itemDetail,serverId,body.pilot,updatedAt,claimedMatchId,token),
    ]);changed=results[1].meta.changes;
   }else{
    const result=await env.DB.prepare('UPDATE server_robot_saves SET payload = ?, revision = revision + 1, updated_at = ? WHERE user_id = ? AND server_id = ? AND revision = ?').bind(JSON.stringify(builds),updatedAt,userId,serverId,body.revision).run();changed=result.meta.changes;

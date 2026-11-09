@@ -57,6 +57,7 @@ export async function POST(request:Request){
    const build=save?JSON.parse(save.payload)[savedSummary.pilot]:null;
    if(!build||build.name!==savedSummary.robots[0].name)return json({error:'Character save does not match this encounter.'},409);
    savedSummary.progressionSnapshot={level:build.progression.level,rebirth:build.progression.rebirth||0,cycle:build.progression.cycle||'legacy'};
+   if(typeof build.publicCharacterId==='string')savedSummary.characterId=build.publicCharacterId;
   }
   const matchId=crypto.randomUUID(),createdAt=new Date().toISOString();
   const statements=[
