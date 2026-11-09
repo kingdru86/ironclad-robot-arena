@@ -31,14 +31,16 @@ try {
   const now = new Date().toISOString();
   db.prepare('INSERT INTO turn_battles (id,user_id,server_id,pilot,state,version,status,created_at,updated_at) VALUES (?,?,?,?,?,1,?,?,?)').run('turn-1', 'pilot-a', 'vanguard', 0, JSON.stringify(turnState), 'finished', now, now);
   db.prepare('INSERT INTO turn_battles (id,user_id,server_id,pilot,state,version,status,created_at,updated_at) VALUES (?,?,?,?,?,1,?,?,?)').run('turn-old', 'pilot-a', 'vanguard', 0, JSON.stringify({ ...turnState, characterId: 'old-char', player: { name: 'OLD ROBOT' } }), 'finished', now, now);
+  db.prepare('INSERT INTO turn_battles (id,user_id,server_id,pilot,state,version,status,created_at,updated_at) VALUES (?,?,?,?,?,1,?,?,?)').run('turn-draw', 'pilot-a', 'vanguard', 0, JSON.stringify({ ...turnState, outcome: 'draw' }), 'finished', now, now);
   db.prepare('INSERT INTO reward_claims (match_id,user_id,server_id,pilot,token,xp,credits,created_at) VALUES (?,?,?,?,?,?,?,?)').run('turn-1', 'pilot-a', 'vanguard', 0, 'reward-1', 90, 70, now);
   db.prepare('INSERT INTO server_announcements (id,server_id,title,body,published_at,published_by) VALUES (?,?,?,?,?,?)').run('forge-only','forge','Blitz update','Blitz-specific changes','2026-11-03T21:00:00.000Z','admin');
   const paper = await getNewspaperActivity('pilot-a', 'vanguard', 0, null, 'char-a');
-  assert.equal(paper.fightCount, 2);
+  assert.equal(paper.fightCount, 3);
   assert.equal(paper.income, 103);
-  assert.equal(paper.events.length, 6);
+  assert.equal(paper.events.length, 7);
   assert.ok(paper.events.some(event => event.title === 'ATLAS defeated SENTINEL' && event.detail.includes('WORLD')));
   assert.ok(paper.events.some(event => event.title === 'ATLAS was defeated by REAPER'));
+  assert.ok(paper.events.some(event => event.title === 'ATLAS and REAPER drew'));
   assert.ok(paper.events.some(event => event.title === 'Defended an attack'));
   assert.ok(paper.events.some(event => event.title === 'Battle credits earned' && event.amount === 70));
   assert.ok(paper.events.some(event => event.title === 'Rival stole silver' && event.amount === -12));

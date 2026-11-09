@@ -39,8 +39,8 @@ function turnEvent(row: TurnRow, serverName: string | null): NewsEvent | null {
   let state: { player?: { name?: string }; enemy?: { name?: string }; outcome?: string; tier?: string; regionName?: string };
   try { state = JSON.parse(row.state); } catch { return null; }
   const player = state.player?.name, enemy = state.enemy?.name;
-  if (!player || !enemy || !['victory', 'defeat', 'escaped'].includes(state.outcome ?? '')) return null;
-  const title = state.outcome === 'victory' ? `${player} defeated ${enemy}` : state.outcome === 'defeat' ? `${player} was defeated by ${enemy}` : `${player} escaped ${enemy}`;
+  if (!player || !enemy || !['victory', 'defeat', 'draw', 'escaped'].includes(state.outcome ?? '')) return null;
+  const title = state.outcome === 'victory' ? `${player} defeated ${enemy}` : state.outcome === 'defeat' ? `${player} was defeated by ${enemy}` : state.outcome === 'draw' ? `${player} and ${enemy} drew` : `${player} escaped ${enemy}`;
   const detail = [serverName?.toUpperCase(), state.regionName ?? 'ARENA', state.tier?.toUpperCase()].filter(Boolean).join(' · ');
   return { id: `turn-${row.id}`, category: 'fight', title, detail, amount: null, occurredAt: row.updated_at };
 }
