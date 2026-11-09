@@ -8,7 +8,7 @@ This pass connects equipment sources, actual combat and comparisons for block ch
 
 ## Active PvE status and class systems
 
-- Five creation classes are available: Juggernaut and Ravager use Strength, Arcanist uses Intelligence, Warden uses Willpower, and Stalker uses Dexterity. Existing saves map their legacy main stat to a compatible class without rerolling the character.
+- Twelve original equipment classes are selectable in two desktop rows of six. Each uses its established archetype, level-1 starter weapon, class training profile, and signature turn-combat technique. The five newer class IDs remain valid for characters created under them.
 - Vulnerable, Burning, Chilled, Shocked, Poisoned, Corrupted and Staggered have centralized definitions, durations, categories and purge rules. Burning and Poisoned deal typed damage over time; Vulnerable increases damage taken; Shocked reduces outgoing damage; Corrupted reduces healing; Chilled and Staggered expose movement multipliers for combat consumers.
 - Shock Burst applies Shocked and Vulnerable, Repair Pulse heals and purges one harmful effect, and Phase Drive purges control effects before its mobility/evasion window.
 - Fire, cold, poison and shadow are registered combat damage types and use the existing armor/resistance calculation. Named Boss, Uber and World Boss encounters now use server-configured elemental/status identities.

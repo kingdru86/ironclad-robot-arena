@@ -7,7 +7,8 @@ type Entry = { rank:number; publicCharacterId:string; name:string; archetype:str
 type Data = { world:World;worlds:World[];archives:Archive[];updatedAt:string|null;pagination:{page:number;pageSize:number;total:number;totalPages:number;maxEntries:number};entries:Entry[] };
 
 const modeLabel = (world: World) => world.type === 'eternal' ? 'ETERNAL' : `${world.type === 'seasonal' ? 'SEASONAL' : 'BLITZ'} · ROUND ${world.round}`;
-const archetypeLabel = (value:string) => value.toUpperCase();
+const archetypeNames:Record<string,string>={strength:'Juggernaut',trojan:'Ravager',dexterity:'Railgunner',assassin:'Phantom',ninja:'Specter',monk:'Lifeforge',pirate:'Bombardier',dragon_warrior:'Drakon',windwalker:'Zephyr',willpower:'Aegis',intelligence:'Pyrocore',thunderstriker:'Voltstriker'};
+const archetypeLabel = (value:string) => (archetypeNames[value]??value.replaceAll('_',' ')).toUpperCase();
 
 export default function HallOfFameClient({ worlds,initialWorldId }:{ worlds:World[];initialWorldId?:string }) {
   const [worldId,setWorldId]=useState(initialWorldId??worlds.find(world=>world.type==='seasonal')?.id??worlds[0]?.id??'');

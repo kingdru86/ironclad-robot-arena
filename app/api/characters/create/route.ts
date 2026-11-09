@@ -1,6 +1,7 @@
 import { env } from 'cloudflare:workers';
 import { getSelectedServerSave } from '../../../../lib/server-saves';
 import { buildSchema } from '../../../../lib/build-schema';
+import { creationClassById } from '../../../../lib/character-classes';
 import '../../../../public/game/items-engine.js';
 const Items=(globalThis as any).IroncladItems;
 import { createInSlot, firstFreeSlot, rosterFromPayload, type Vault } from '../../../../lib/character-mutations';
@@ -22,8 +23,8 @@ export async function POST(request: Request) {
   const chassis=String(data.get('chassis')??'0'),legacyArchetype=data.get('archetype');
   const legacyClasses:Record<string,string>={strength:'juggernaut',intelligence:'arcanist',willpower:'warden',dexterity:'stalker'};
   const classId=String(data.get('classId')??(typeof legacyArchetype==='string'?legacyClasses[legacyArchetype]:null)??'juggernaut');
-  const classes={juggernaut:{primary:'strength',passive:'reactive-armor',skill:'shock-burst'},ravager:{primary:'strength',passive:'assault-calibration',skill:'phase-drive'},arcanist:{primary:'intelligence',passive:'assault-calibration',skill:'shock-burst'},warden:{primary:'willpower',passive:'reactive-armor',skill:'repair-pulse'},stalker:{primary:'dexterity',passive:'evasion-matrix',skill:'phase-drive'}} as const;
-  const selectedClass=classes[classId as keyof typeof classes];
+  const olderClasses:Record<string,{id:string;passive:'reactive-armor'|'assault-calibration'|'evasion-matrix';skill:'shock-burst'|'repair-pulse'|'phase-drive'}>={juggernaut:{id:'strength',passive:'reactive-armor',skill:'shock-burst'},ravager:{id:'strength',passive:'assault-calibration',skill:'phase-drive'},arcanist:{id:'intelligence',passive:'assault-calibration',skill:'shock-burst'},warden:{id:'willpower',passive:'reactive-armor',skill:'repair-pulse'},stalker:{id:'dexterity',passive:'evasion-matrix',skill:'phase-drive'}};
+  const selectedClass=Object.hasOwn(creationClassById,classId)?creationClassById[classId]:Object.hasOwn(olderClasses,classId)?olderClasses[classId]:null;
   const color=String(data.get('color')??'#d8c7a0'),accent=String(data.get('accent')??'#ff6b2d');
   if(chassis!=='0'||!selectedClass||(data.has('archetype')&&!legacyClasses[String(legacyArchetype)])||!/^#[\da-f]{6}$/i.test(color)||!/^#[\da-f]{6}$/i.test(accent))return new Response('Choose a valid class and paint colors.',{status:400});
   const { serverId, save } = await getSelectedServerSave(userId);
@@ -39,7 +40,7 @@ export async function POST(request: Request) {
     publicCharacterId: crypto.randomUUID(),
     createdAt: new Date().toISOString(),
     name, chassis: 0, head: 0, weapon: 0, drive: 0, color, accent, classId,
-    attributes: { strength: 10, intelligence: 10, willpower: 10, dexterity: 10 }, archetype:selectedClass.primary,
+    attributes: { strength: 10, intelligence: 10, willpower: 10, dexterity: 10 }, archetype:selectedClass.id,
     combat:{passive:selectedClass.passive,skill:selectedClass.skill,consumables:{repairKits:3,energyCells:3}},
     gear: { shoulders: -1, arms: -1, hands: -1, legs: -1, reactor: -1, module: -1 },
     progression: { level: 1, rebirth: 0, xp: 0, lifetimeXp: 0, cycle: 'initial', attributeBudget: 0 },

@@ -127,7 +127,7 @@ const publicSkillNames: Record<string,string> = {
   'repair-pulse':'Repair Pulse',
   'phase-drive':'Phase Drive',
 };
-const publicClassNames: Record<string,string> = {juggernaut:'Juggernaut',ravager:'Ravager',arcanist:'Arcanist',warden:'Warden',stalker:'Stalker'};
+const publicClassNames: Record<string,string> = {juggernaut:'Juggernaut',ravager:'Ravager',arcanist:'Arcanist',warden:'Warden',stalker:'Stalker',strength:'Juggernaut',trojan:'Ravager',dexterity:'Railgunner',assassin:'Phantom',ninja:'Specter',monk:'Lifeforge',pirate:'Bombardier',dragon_warrior:'Drakon',windwalker:'Zephyr',willpower:'Aegis',intelligence:'Pyrocore',thunderstriker:'Voltstriker'};
 function finite(value:unknown,maximum=1000000):number|null {
   return typeof value==='number' && Number.isFinite(value) && value>=0 && value<=maximum ? value : null;
 }
@@ -193,7 +193,7 @@ function publicRobotDetails(build:any) {
   } catch {
     // Invalid legacy derived data does not prevent the safe loadout from showing.
   }
-  const legacyClass:Record<string,string>={strength:'Juggernaut',intelligence:'Arcanist',willpower:'Warden',dexterity:'Stalker'};
+  const legacyClass:Record<string,string>={strength:'Juggernaut',trojan:'Ravager',dexterity:'Railgunner',assassin:'Phantom',ninja:'Specter',monk:'Lifeforge',pirate:'Bombardier',dragon_warrior:'Drakon',windwalker:'Zephyr',willpower:'Aegis',intelligence:'Pyrocore',thunderstriker:'Voltstriker'};
   return {className:publicClassNames[build?.classId]??legacyClass[build?.archetype]??'Unclassified',attributes,equipment,stats,powerBreakdown,
     combat:{passive:publicPassiveNames[passive]??'Not configured',skill:publicSkillNames[skill]??'Not configured'},
   };

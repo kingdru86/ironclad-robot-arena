@@ -45,7 +45,7 @@ export default async function Home() {
         <div className="portal-eyebrow">FREE ONLINE ROBOT COMBAT RPG</div>
         <h1>FORGE YOUR<br /><em>WAR MACHINE.</em></h1>
         <p className="welcome-description"><strong>Ironclad Robot Arena</strong> is a world-based combat RPG where every component, attribute, and tactical decision shapes your machine.</p>
-        <p className="welcome-subcopy">Build one of five combat classes, recover powerful equipment, fight hostile machines, and climb the Hall of Fame across Seasonal, Blitz, and Eternal worlds.</p>
+        <p className="welcome-subcopy">Build one of twelve combat classes, recover powerful equipment, fight hostile machines, and climb the Hall of Fame across Seasonal, Blitz, and Eternal worlds.</p>
 
         {accountError && <p className="portal-error">Account service is unavailable. Reload to try again.</p>}
 
