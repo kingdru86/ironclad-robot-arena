@@ -30,7 +30,7 @@ async function context(){
  return {userId:user.userId,account,db:env.DB};
 }
 async function resolveRecipient(db:any,callsign:string){
- return db.prepare('SELECT user_id,callsign FROM player_accounts WHERE callsign=? COLLATE NOCASE').bind(callsign).first<{user_id:string;callsign:string}>();
+ return db.prepare('SELECT user_id,callsign FROM player_accounts WHERE callsign=? COLLATE NOCASE').bind(callsign).first() as Promise<{user_id:string;callsign:string}|null>;
 }
 const cols=`m.id,m.scope,m.server_id,m.sender_id,m.recipient_id,m.body,m.created_at,p.callsign,
  p2.callsign AS recipient_callsign`;
