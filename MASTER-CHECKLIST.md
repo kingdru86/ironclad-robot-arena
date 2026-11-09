@@ -1,5 +1,45 @@
 # IRONCLAD Master Development Checklist
 
+## ACTIVE DEVELOPMENT DIRECTIVE — WASTELANDS FIRST (2026-11-09)
+
+**Owner decision:** Start building the Wastelands as Ironclad's next playable milestone now. The core loop is **Explore (Town) → Wastelands (Hunt / Discover) → server-owned turn-based PvE → XP, credits and item drops → Garage upgrades → Arena**. This section supersedes the previous "finish every foundation task before any expansion" *work ordering* without discarding necessary class, save, inventory, security and reward-integrity requirements.
+
+### Current branches and release status
+- PR #7 (`feature/wastelands-world-discovery-20261108` → `main`): draft; world discovery, admin hidden locations, server-first records, Gazette and Hall of First Discoverers.
+- PR #9 (`feature/wastelands-hunting-combat-20261109` → PR #7 branch): draft; playable regional hunting, existing turn-combat actions, XP/credit/item rewards and 35% ordinary equipment drops, guaranteed boss equipment, recorded loot eligibility. Automated tests and TypeScript check have passed on this branch; **hosted integration and deployment remain unverified**.
+- PR #8 (`feature/global-authenticated-social-dock-20261109` → PR #7 branch): draft, separate parallel social work. **Do not let it block Wastelands.** It contains the canonical visual-reference document `docs/IRONCLAD-VISUAL-DESIGN-REFERENCE.md`, which must be included when integrating design work.
+- Existing battle/database migration `0027_turn_based_battles.sql` and discovery migration `0029_wasteland_world_discoveries.sql` must be verified/applied in deployment order before releasing their respective endpoints. PR #8 introduces social migration `0030_authenticated_social_dock.sql` separately.
+- GitHub commits, automated checks and pull requests **do not mean the hosted Site has been deployed**.
+
+### Approved visual mockups — official design reference (five screens)
+**These five owner-approved images are the canonical visual end goal** for new and existing Ironclad screens, subject to real game capabilities. They were provided in the development conversation and **are not yet image assets committed to the repository**. The detailed textual design specification is saved on the social feature branch at `docs/IRONCLAD-VISUAL-DESIGN-REFERENCE.md`; carry that specification into the eventual integrated release.
+
+1. **Login:** Cinematic industrial robot landscape, dark mechanical sign-in panel and bold Ironclad branding. Public information remains accessible. **Never show the global social dock to a guest or expired session.** Use the actual working login providers, not fabricated login controls.
+2. **Garage:** Large hero robot on an illuminated workshop platform, equipment on the sides, readable combat stats, inventory, level and upgrades. Bind actual equipped items, inventory and stats; mockup gear names/numbers are placeholders.
+3. **Explore / Wastelands:** Town hub for Bank, Blacksmith, Shop, Market and daily functions; prominent Wastelands entry; four regions, hidden sites, first-discovery broadcasts, current server history and event panels. The dark industrial, ember-orange dashboard is our target for new Wastelands UI.
+4. **Chatroom and global dock:** Compact fixed bottom dock with Messages, Chatroom, Friends and Alerts; expandable messaging panel with Global, Server and Private channels. **Logged-in accounts only**, server scope where appropriate; visible unread counts must be real. Guild/Party/Trade channels, moderation and rich announcements must not be claimed playable before implementation.
+5. **Turn-based Battle:** Cinematic two-robot encounter view with real player/enemy HP and Energy, status effects, turn counter, action/skill/item buttons, combat log and victory/rewards; PVE-only Run/Retreat. Render the existing server-authoritative combat mechanics, not imagined skills, cooldowns or fictitious rewards.
+
+**Shared design:** gunmetal/black layered panels, orange highlights for active selections and primary actions, red for danger/world threats, cyan for energy, green for success, bold legible headers, large touch targets, dark industrial scene art. The real game must stay readable and responsive on Android mobile as well as desktop. Consolidate redundant header/navigation, and keep the authenticated-only dock compact and clear of battle actions. Use small incremental styling changes alongside real feature development rather than delaying all visuals until the very end.
+
+### Wastelands implementation order (priority queue)
+- [x] Create discoverable hidden locations, admin Draft/Publish/Disable controls and server-first historical records in PR #7. Code prepared; pending hosted validation.
+- [x] Create regional randomized hunts using the existing turn-combat endpoint in PR #9. Code prepared; pending hosted validation.
+- [x] Enforce region gates and server-owned enemy rolls. Use the same selected character and save.
+- [x] Apply ordinary-enemy equipment-drop chance (35%) and guaranteed boss equipment; persist the victory loot decision against claim rerolls.
+- [ ] Deploy and verify migrations 0027 and 0029 against the actual hosted D1 database; keep a rollback procedure.
+- [ ] Validate player journey: login → select world/character → enter Wastelands → hunt → turn actions → victory → claim XP/credits/(possible) equipment → Garage stat change, including Android.
+- [ ] Test no exploit through multi-tab encounters, repeated claims, server changes, rebirth changes, no gear drops and full backpack.
+- [ ] Add richer text events: scavenging, noncombat discoveries, salvage, ambushes and environmental consequences.
+- [ ] Make admin-created discovered Raider Camps playable with multi-stage encounters, safe clear/replay state and meaningful rewards.
+- [ ] Build persistent multi-room dungeons with room objectives, bosses and real cooldown/reset implementation; first-clear recognition distinct from first discovery.
+- [ ] Add live world boss awakening, dungeon breaks and global consequences only after the encounter/event scheduler is real.
+- [ ] Bring the existing Garage, Explore, Battle and public login surfaces toward the five approved mockups as the gameplay stabilizes.
+
+**Release gate:** Do not merge or deploy based solely on green CI. Verify completed real authenticated gameplay, persistence, privacy, idempotent rewards and mobile usability on the hosted Site. Avoid assigning a new major subsystem until the first Wastelands hunt/upgrade loop passes.
+
+---
+
 ## ACTIVE COMBAT INTEGRATION — TURN-BASED ARENA (2026-11-06)
 
 The turn-based command interface, combat engine, and `/api/turn-battle` route already exist. They are the **intended PvE Arena experience**, not a new speculative design. Complete this implementation before adding more modes or world features, while keeping the class/item foundation priority.
