@@ -1,5 +1,41 @@
 # IRONCLAD Master Development Checklist
 
+## WASTELANDS WORLD DISCOVERY — IMPLEMENTATION TRACK (2026-11-08)
+
+Wastelands is the PvE expedition layer outside the Explore town. Arena, Garage,
+and Wastelands share the selected world/character, equipment, and progression.
+
+### Discovery foundation (in feature branch; deployment unverified)
+- [x] Server-specific admin-owned locations: dungeons, raider camps, world-boss
+  signals, hidden facilities and special events; Draft → Publish → Disable.
+- [x] Secure 15-second account/world scan gate, server-side chance and level checks;
+  hidden location contents never appear in undiscovered clients.
+- [x] One immutable first-discoverer per location; per-account discovery records.
+- [x] Secret, rumor and full-public reveal policies; global first-discovery
+  transmissions in the Wastelands feed and Gazette.
+- [x] Hall of First Discoverers and admin Wastelands location editor.
+- [ ] Apply migration `0029_wasteland_world_discoveries.sql` to the hosted database.
+- [ ] Run all regression tests, TypeScript check, production build and actual browser QA.
+- [ ] Verify cross-tab discovery race, per-server isolation, privacy and newspaper
+  announcements with real authenticated players.
+
+### Expedition gameplay and living world (future milestones)
+- [ ] Server-owned random enemy encounters and text-based combat integration,
+  shared XP, credits, items and no double claims.
+- [ ] Multi-room dungeons, traps, bosses, daily/weekly/manual reset mechanics.
+- [ ] Raider camps, multi-stage objectives and persistent clear status.
+- [ ] World boss awakening, timed dungeon breaks and lost convoys with **actual**
+  gameplay consequences, not merely decorative notices.
+- [ ] First boss clears, first guild clears, clear-time leaderboards and Hall records.
+- [ ] Optional discoverer-controlled sharing, guild intel, and location secrecy.
+- [ ] Seasonal-history archiving and long-term event scheduling.
+
+**Release gate:** administrators can create and publish a location; a valid player
+can discover it only through authorized server-side scanning; exactly one server
+first is recorded under concurrency; secret location content remains private;
+the matching announcement appears in the intended server Gazette. Do not call
+world bosses or dungeons playable until their encounter/clear mechanics pass.
+
 ## ACTIVE COMBAT INTEGRATION — TURN-BASED ARENA (2026-11-06)
 
 The turn-based command interface, combat engine, and `/api/turn-battle` route already exist. They are the **intended PvE Arena experience**, not a new speculative design. Complete this implementation before adding more modes or world features, while keeping the class/item foundation priority.
