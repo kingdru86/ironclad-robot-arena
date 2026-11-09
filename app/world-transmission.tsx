@@ -14,7 +14,8 @@ export default function WorldTransmission({serverId}:{serverId:string}){
     const v=await r.json() as {serverId:string;event:Transmission|null};
     if(!mounted||v.serverId!==serverId||!v.event)return;
     const last=sessionStorage.getItem(key);
-    if(last!==null&&last!==v.event.id)setVisible(v.event);
+    const recent=Date.now()-new Date(v.event.occurredAt).getTime()<120000;
+    if((last!==null&&last!==v.event.id)||(last===null&&recent))setVisible(v.event);
     sessionStorage.setItem(key,v.event.id);
    }catch{/* Notifications are supplemental; never block playing. */}
   }
