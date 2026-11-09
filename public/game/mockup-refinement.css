@@ -1,0 +1,76 @@
+/* Garage and turn combat share the approved industrial command-center finish. */
+:root{--iron-void:#0b1119;--iron-panel:#151f2d;--iron-line:#4b5b6b;--iron-ember:#eaa34b;--iron-energy:#45b8e8;--iron-success:#64d98d}
+#garage{background:radial-gradient(ellipse at 50% 10%,#3d2a1a55,transparent 50%),#0a1119}
+#garage .garage>.panel,#garage .garage .stage{
+  border-color:#665b4c;border-radius:5px;
+  box-shadow:inset 0 1px #ffffff21,inset 0 0 0 5px #ffffff05,0 18px 35px #0009;
+}
+#garage .garage>.panel{background:linear-gradient(145deg,#202c39,#111b26 68%,#0c151f)}
+#garage .garage .stage{
+  background:radial-gradient(ellipse at 50% 78%,#de7b365c 0%,#25404a49 20%,transparent 48%),
+    radial-gradient(ellipse at 50% 42%,#314754 0%,#182632 52%,#0a121b 90%);
+}
+#garage .garage-heading h1,#garage .gear-system>header h2{font-family:Impact,'Arial Narrow',sans-serif;letter-spacing:.05em}
+#garage .stage-bottom{background:linear-gradient(90deg,#0c151cd9,#0c151c88);padding:12px 14px;border-color:#c0884d66}
+#garage .robot-equip-box{
+  border-radius:4px;border-color:#967757;border-left:3px solid #e59b4d;
+  background:linear-gradient(150deg,#26384aef,#0c1623f4 76%);
+  box-shadow:inset 0 1px #ffffff2b,0 9px 20px #000b;
+}
+#garage .robot-equip-box.active{box-shadow:inset 0 1px #ffffff38,0 0 17px #ed9f4f66}
+#garage .garage-toolbar,#garage .loadout-panel,#garage .gear-browser{border-radius:5px;border-color:#655a49}
+#battle.turn-active{color:#e8eef7;font-family:Barlow,Arial,sans-serif}
+#turnBattle{max-width:1530px}
+.tb-title{
+  border:1px solid #b17a46;border-radius:4px;
+  background:linear-gradient(110deg,#273748,#0c151f 44%,#1d2b39);
+  color:#f5e7d2;font:900 clamp(18px,2vw,27px)/1.2 Impact,'Arial Narrow',sans-serif;
+  letter-spacing:.07em;box-shadow:inset 0 1px #ffffff33,0 12px 30px #0009;
+}
+.tb-turn{font:800 11px ui-monospace,Consolas,monospace;color:var(--iron-ember);letter-spacing:.08em}
+.tb-panel,.tb-center{
+  border:1px solid #5b6b7b;border-radius:5px;
+  background:linear-gradient(155deg,#1d2a39,#0b1521 75%);
+  box-shadow:inset 0 1px #ffffff20,inset 0 0 0 5px #ffffff05,0 15px 30px #0008;
+}
+.tb-center{background:radial-gradient(ellipse at 50% 18%,#9b5f332f,transparent 45%),linear-gradient(160deg,#182534,#0a1420)}
+.tb-panel-title,.tb-battle-head{font:900 12px ui-monospace,Consolas,monospace;letter-spacing:.12em;color:var(--iron-ember);border-bottom-color:#725941}
+.tb-enemy .tb-panel-title{color:#ed827b}
+.tb-panel h2{font-family:Impact,'Arial Narrow',sans-serif;letter-spacing:.05em;font-weight:800}
+.tb-level,.tb-meter-label{font-family:Barlow,Arial,sans-serif}
+.tb-meter{height:13px;border-color:#738395;border-radius:2px}
+.tb-hp i{background:linear-gradient(90deg,#9d393a,#ed6c60)}
+.tb-energy i{background:linear-gradient(90deg,#196b9b,#49c6e8)}
+.tb-robot-art{filter:drop-shadow(0 0 13px #e59a4b88)}
+.tb-enemy .tb-robot-art{filter:drop-shadow(0 0 13px #e35d5966)}
+.tb-weapon,.tb-effects{border-color:#56677a;background:#0c1724}
+.tb-weapon small,.tb-effects small{color:#9fb8cb}
+.tb-tag{border-color:#467d92;color:#a9e6f0;background:#123140}
+.tb-battle-head{color:#f5bf73}
+.tb-log{background:#07111b;border-color:#566a7b;border-radius:3px;scrollbar-color:#b17e4a #0a1420}
+.tb-action-head{border-top-color:#d38f49;color:#ffd08d;font:900 13px ui-monospace,Consolas,monospace;letter-spacing:.13em}
+.tb-actions button{
+  border-color:#8a765d;border-radius:4px;background:linear-gradient(#37414a,#182431);
+  color:#f0e6d8;font-family:Barlow,Arial,sans-serif;box-shadow:inset 0 1px #ffffff1c;
+}
+.tb-actions button:first-child,.tb-actions button:nth-child(2){background:linear-gradient(#5c3d29,#29231f);border-color:#cb9555}
+.tb-actions button:not(:disabled):hover,.tb-submenu button:not(:disabled):hover{
+  border-color:#ffc482;box-shadow:0 0 16px #d7813c66;
+}
+.tb-submenu button{background:#182a3a;color:#e9eef4;border-color:#6b8292;border-radius:4px}
+.tb-submenu small{font-family:Barlow,Arial,sans-serif;color:#b5c5d4}
+.tb-setup{border-color:#836844;background:linear-gradient(120deg,#192737,#101923)}
+.tb-actions button:focus-visible,.tb-submenu button:focus-visible,.tb-setup button:focus-visible{
+  outline:2px solid #ffb45f;outline-offset:2px;
+}
+@media(max-width:600px){
+  .tb-layout{grid-template-columns:minmax(0,1fr);gap:10px}
+  .tb-panel,.tb-center{grid-column:1;grid-row:auto;padding:13px}
+  .tb-player{grid-row:1}.tb-enemy{grid-row:2}.tb-center{grid-row:3}
+  .tb-panel h2{font-size:21px}.tb-panel-title{font-size:11px}
+  .tb-robot-art{height:100px}.tb-character-stats p{font-size:12px}
+  .tb-actions button{min-height:58px;font-size:18px}.tb-actions button span{font-size:12px}
+  .tb-log{height:240px;font-size:12px}
+  #garage .garage>.panel,#garage .garage .stage{border-radius:4px}
+}
+@media(prefers-reduced-motion:reduce){.tb-meter i,.tb-actions button{transition:none}}

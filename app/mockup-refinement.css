@@ -1,0 +1,100 @@
+/* Shared industrial shell from the approved Ironclad visual reference. */
+:root{
+  --iron-void:#0b1119;--iron-panel:#151f2d;--iron-line:#4b5b6b;
+  --iron-ember:#eaa34b;--iron-ember-bright:#ffb45f;
+  --iron-danger:#e3534d;--iron-energy:#45b8e8;--iron-success:#64d98d;
+}
+.public-site-header.welcome-header{
+  border-top:2px solid #6b4730;
+  border-bottom:1px solid #5b503f;
+  background:linear-gradient(180deg,#101820f5,#090e14f7);
+  box-shadow:0 12px 32px #0008,inset 0 1px #f6c58012;
+}
+.public-site-header .welcome-nav{
+  border-color:#655947;background:linear-gradient(180deg,#1c2732,#111920);
+  box-shadow:inset 0 1px #ffffff14,0 8px 22px #0008;
+}
+.public-site-header .welcome-nav a{color:#cad1d8}
+.public-site-header .welcome-nav a.is-current{
+  color:#21150b;background:linear-gradient(180deg,#ffd08a,#cf8034);
+  box-shadow:inset 0 1px #fff8,0 0 18px #d78c4259;
+}
+.public-site-header .welcome-nav a:hover:not(.is-current){background:#d7883530;color:#fff2dd}
+.public-site-header .welcome-register{
+  background:linear-gradient(180deg,#ffd08a,#c67830);color:#1d130a;
+  border:1px solid #f9c47a;box-shadow:inset 0 1px #fff7,0 10px 22px #0008;
+}
+.public-site-header .portal-brand span{background:#f39a45}
+.welcome-shell .welcome-hero-backdrop{
+  background-image:linear-gradient(90deg,#070c12f2 0%,#0a111bc7 33%,#0a111b70 64%,#080d14e8 100%),
+    radial-gradient(circle at 63% 60%,#d2743c41,transparent 31%),
+    url('/game/assets/atlas-assault-robot.png');
+  background-size:cover,cover,min(68vw,990px) auto;
+  background-position:center,center,67% 40%;
+}
+.welcome-shell .welcome-story-panel,.welcome-shell .welcome-access-panel{
+  border:1px solid #6a6355;
+  box-shadow:inset 0 1px #fff2,0 25px 70px #000b;
+}
+.welcome-shell .welcome-story-panel{background:linear-gradient(110deg,#0a111aef,#111a24cf 70%,#111a2470)}
+.welcome-shell .welcome-access-panel{background:linear-gradient(150deg,#1b2530f9,#0b1119fc 66%)}
+.welcome-access-panel:before{
+  content:'';position:absolute;inset:6px;border:1px solid #a07a472e;pointer-events:none;
+}
+.welcome-access-heading h2{color:var(--iron-ember-bright)}
+.welcome-access-panel .credentials-form button{
+  color:#27180d;background:linear-gradient(180deg,#ffd08b,#c5742b);
+  box-shadow:inset 0 1px #fff8,0 10px 24px #0008;
+}
+.welcome-access-panel .credentials-form button:hover{filter:brightness(1.09)}
+.welcome-chatgpt-login{border-color:#8c7251;color:#f7dec0;background:#4d382340}
+.welcome-chatgpt-login:hover{border-color:var(--iron-ember-bright);background:#6c452c55}
+.welcome-countdown,.welcome-connection span:first-child,.world-preview-end{color:var(--iron-success)}
+.portal-shell.wastelands-page{background:radial-gradient(ellipse at 55% -10%,#344154 0%,#101923 42%,#080d14 85%)}
+.wastelands-page .wl-wrap{max-width:1580px;padding-top:26px}
+.wastelands-page .wl-town-nav,.wastelands-page .wl-side-panel,.wastelands-page .wl-panel{
+  border-color:#596777;border-radius:5px;
+  background:linear-gradient(145deg,#1b2837f5,#0d1723f8 62%,#0a121df8);
+  box-shadow:inset 0 1px #d7e5f21a,inset 0 0 0 5px #ffffff05,0 14px 32px #0007;
+}
+.wastelands-page .wl-landscape{
+  min-height:280px;border-color:#8a6848;border-radius:5px;
+  background:radial-gradient(ellipse at 68% 96%,#c8662f78,transparent 43%),
+    linear-gradient(95deg,#0a131f,#182432 75%,#0b121c);
+  box-shadow:inset 0 1px #ffffff28,0 16px 28px #0008;
+}
+.wastelands-page .wl-landscape:before{
+  opacity:.48;background:linear-gradient(90deg,#08111ce0 0%,#08111c42 75%),
+    url('/game/assets/atlas-assault-robot.png') 91% 42%/auto 180% no-repeat;
+}
+.wastelands-page .wl-landscape:after{opacity:.3}
+.wastelands-page .wl-hero-content h1{font-family:Impact,'Arial Narrow',sans-serif;font-size:clamp(42px,5.2vw,73px);letter-spacing:.035em}
+.wl-hero-content p{font-size:14px;color:#d9e1e8}
+.wl-panel-heading{border-bottom-color:#6a5844}
+.wl-panel-heading h2{font-family:Impact,'Arial Narrow',sans-serif;font-weight:800;letter-spacing:.035em;font-size:clamp(20px,2vw,28px)}
+.wl-tabs button{min-height:84px;border-color:#536477;background:linear-gradient(160deg,#213143,#101a26)}
+.wl-tabs button.is-active{border-color:#f0b66b;background:linear-gradient(160deg,#604028,#231b17);box-shadow:inset 0 1px #fff3,0 0 17px #d5803a3c}
+.wl-region-row:focus-visible,.wl-tabs button:focus-visible,.wl-primary:focus-visible,.wl-combat-controls button:focus-visible{
+  outline:2px solid var(--iron-ember-bright);outline-offset:2px;
+}
+.wl-region-status.unlocked{color:var(--iron-success)}
+.wl-fighters{position:relative;gap:18px;padding:18px;border:1px solid #6a5744;border-radius:5px;
+  background:radial-gradient(ellipse at 50% 90%,#d5703340,transparent 48%),
+    repeating-linear-gradient(125deg,#1a2633 0 3px,#101a26 3px 30px)}
+.wl-fighters:before{content:'VS';position:absolute;left:50%;top:50%;z-index:2;transform:translate(-50%,-50%);
+  display:grid;place-items:center;width:46px;height:46px;border:1px solid #dd9a56;border-radius:50%;
+  background:#151b23;color:#ffd291;font:900 17px Impact,'Arial Narrow',sans-serif;box-shadow:0 0 20px #d8794066}
+.wl-fighter{box-shadow:inset 0 1px #ffffff19,0 10px 22px #0006}
+.wl-combat-controls button{min-height:53px;border-color:#7b8490;background:linear-gradient(#304053,#162332);font-size:13px}
+.wl-combat-controls button:first-child,.wl-combat-controls button:nth-child(2){border-color:#d39550;background:linear-gradient(#6f4828,#2b211b)}
+.wl-combat-log{max-height:300px;font-size:13px}
+@media(max-width:850px){.wastelands-page .wl-wrap{padding-top:14px}.wastelands-page .wl-landscape{min-height:225px}}
+@media(max-width:600px){
+  .welcome-shell .welcome-hero-backdrop{background-size:cover,cover,650px auto;background-position:center,center,54% 0}
+  .welcome-story-panel,.welcome-access-panel{border-color:#5c5e60}
+  .wl-fighters{padding:10px;gap:10px}.wl-fighters:before{display:none}
+  .wastelands-page .wl-landscape{min-height:200px}.wl-tabs button{min-height:62px}
+  .wastelands-page .wl-hero-content h1{font-size:clamp(36px,11vw,55px)}
+  .wl-combat-controls button{min-height:52px;font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){.welcome-nav a,.wl-tabs button,.wl-combat-controls button{transition:none}}

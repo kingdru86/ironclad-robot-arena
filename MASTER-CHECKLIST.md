@@ -36,6 +36,8 @@
 - [ ] Add live world boss awakening, dungeon breaks and global consequences only after the encounter/event scheduler is real.
 - [ ] Bring the existing Garage, Explore, Battle and public login surfaces toward the five approved mockups as the gameplay stabilizes.
 
+Visual pass (November 9): the approved textual reference is now in `docs/IRONCLAD-VISUAL-DESIGN-REFERENCE.md`. Shared ember navigation, industrial login panels, Garage workshop framing, Wastelands command panels, and Arena/Wastelands combat styling were updated without changing gameplay data or controls. The authenticated social dock remains on its separate draft branch. Browser visual checks, especially Android and the signed-in combat screens, remain open before this item can be marked complete.
+
 **Release gate:** Do not merge or deploy based solely on green CI. Verify completed real authenticated gameplay, persistence, privacy, idempotent rewards and mobile usability on the hosted Site. Avoid assigning a new major subsystem until the first Wastelands hunt/upgrade loop passes.
 
 ---
