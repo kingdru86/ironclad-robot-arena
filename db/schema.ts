@@ -248,3 +248,35 @@ export const turnBattles = sqliteTable('turn_battles', {
  createdAt:text('created_at').notNull(),
  updatedAt:text('updated_at').notNull(),
 },table=>[index('turn_battles_user_server_idx').on(table.userId,table.serverId,table.updatedAt)]);
+
+export const wastelandLocations = sqliteTable('wasteland_locations',{
+ id:text('id').primaryKey(),serverId:text('server_id').notNull(),
+ name:text('name').notNull(),region:text('region').notNull(),kind:text('kind').notNull(),
+ description:text('description').notNull(),minimumLevel:integer('minimum_level').notNull().default(1),
+ discoveryChance:integer('discovery_chance').notNull().default(100),
+ visibility:text('visibility').notNull().default('draft'),revealMode:text('reveal_mode').notNull().default('rumor'),
+ resetMode:text('reset_mode').notNull().default('never'),
+ createdAt:text('created_at').notNull(),updatedAt:text('updated_at').notNull(),createdBy:text('created_by').notNull(),
+},t=>[index('wasteland_locations_server_visibility_idx').on(t.serverId,t.visibility,t.region)]);
+
+export const wastelandDiscoveries=sqliteTable('wasteland_discoveries',{
+ locationId:text('location_id').primaryKey().references(()=>wastelandLocations.id),
+ serverId:text('server_id').notNull(),userId:text('user_id').notNull(),
+ characterId:text('character_id').notNull(),characterName:text('character_name').notNull(),
+ callsign:text('callsign').notNull(),discoveredAt:text('discovered_at').notNull(),
+},t=>[index('wasteland_discoveries_server_time_idx').on(t.serverId,t.discoveredAt)]);
+
+export const wastelandPlayerDiscoveries=sqliteTable('wasteland_player_discoveries',{
+ userId:text('user_id').notNull(),serverId:text('server_id').notNull(),
+ locationId:text('location_id').notNull(),characterId:text('character_id').notNull(),discoveredAt:text('discovered_at').notNull(),
+},t=>[primaryKey({columns:[t.userId,t.serverId,t.locationId]})]);
+
+export const wastelandExplorationCooldowns=sqliteTable('wasteland_exploration_cooldowns',{
+ userId:text('user_id').notNull(),serverId:text('server_id').notNull(),exploredAtMs:integer('explored_at_ms').notNull(),
+},t=>[primaryKey({columns:[t.userId,t.serverId]})]);
+
+export const wastelandWorldEvents=sqliteTable('wasteland_world_events',{
+ eventKey:text('event_key').primaryKey(),serverId:text('server_id').notNull(),locationId:text('location_id'),
+ eventType:text('event_type').notNull(),title:text('title').notNull(),body:text('body').notNull(),
+ occurredAt:text('occurred_at').notNull(),
+},t=>[index('wasteland_world_events_server_time_idx').on(t.serverId,t.occurredAt)]);
