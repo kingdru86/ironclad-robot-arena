@@ -1,0 +1,32 @@
+name: Wastelands discovery checks
+on:
+  pull_request:
+    paths:
+      - 'lib/wastelands.ts'
+      - 'app/api/wastelands/**'
+      - 'app/api/admin/wastelands/**'
+      - 'app/wastelands/**'
+      - 'db/schema.ts'
+      - 'drizzle/0029_wasteland_world_discoveries.sql'
+      - 'tests/wasteland-discovery.test.mjs'
+      - '.github/workflows/wastelands-check.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'lib/wastelands.ts'
+      - 'app/api/wastelands/**'
+      - 'app/api/admin/wastelands/**'
+      - 'drizzle/0029_wasteland_world_discoveries.sql'
+      - 'tests/wasteland-discovery.test.mjs'
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check Wasteland discovery rules
+        run: node --test tests/wasteland-discovery.test.mjs
