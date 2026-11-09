@@ -3,6 +3,9 @@ on:
   pull_request:
     paths:
       - 'lib/wastelands.ts'
+      - 'lib/wasteland-encounters.ts'
+      - 'app/api/turn-battle/**'
+      - 'tests/wasteland-hunts.test.mjs'
       - 'app/api/wastelands/**'
       - 'app/api/admin/wastelands/**'
       - 'app/wastelands/**'
@@ -29,7 +32,7 @@ jobs:
         with:
           node-version: '22'
       - name: Check Wasteland discovery rules
-        run: node --test tests/wasteland-discovery.test.mjs
+        run: node --test tests/wasteland-discovery.test.mjs tests/wasteland-hunts.test.mjs
       - name: Install dependencies
         run: |
           corepack enable
