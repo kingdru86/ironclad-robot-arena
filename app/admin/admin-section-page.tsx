@@ -23,7 +23,8 @@ export default async function AdminSectionPage({ active, eyebrow, title, accent,
   return <div className="portal-shell admin-shell">
     <PresenceHeartbeat />
     <PublicSiteHeader variant="admin" current="admin" userId={user.userId} callsign={account?.callsign} />
-    <div className="admin-workspace"><AdminSidebar active={active} /><main className="admin-main admin-module-main"><div className="portal-eyebrow">IRONCLAD / ADMINISTRATION / {eyebrow}</div><div className="admin-heading admin-module-heading"><div><h1>{title}<br /><em>{accent}</em></h1><p>{description}</p></div><span>SECTION {cards[0]?.number || '00'} / {eyebrow}</span></div>{cards.length>0&&<section className="admin-module-grid">{cards.map(card => <article key={card.title} className="admin-module-card"><span>{card.number}</span><div><h2>{card.title}</h2><p>{card.description}</p></div><strong>{card.status || 'READY'}</strong></article>)}</section>}{children}</main><AdminStatusRail initialStatus={status} /></div>
+    <AdminStatusRail initialStatus={status} />
+    <div className="admin-workspace"><AdminSidebar active={active} /><main className="admin-main admin-module-main"><div className="portal-eyebrow">IRONCLAD / ADMINISTRATION / {eyebrow}</div><div className="admin-heading admin-module-heading"><div><h1>{title}<br /><em>{accent}</em></h1><p>{description}</p></div><span>SECTION {cards[0]?.number || '00'} / {eyebrow}</span></div>{cards.length>0&&<section className="admin-module-grid">{cards.map(card => <article key={card.title} className="admin-module-card"><span>{card.number}</span><div><h2>{card.title}</h2><p>{card.description}</p></div><strong>{card.status || 'READY'}</strong></article>)}</section>}{children}</main></div>
     <footer className="portal-footer"><span>IRONCLAD / ADMINISTRATION</span><span>AUTHORIZED OPERATORS ONLY</span></footer>
   </div>;
 }

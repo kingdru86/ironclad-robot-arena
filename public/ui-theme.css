@@ -66,9 +66,9 @@
 .ui-theme.game-ui #armory .gear-browser{background:#101821;border-color:var(--edge)}
 .ui-theme.game-ui #armory .backpack-filters label{font-size:11px;line-height:1.6;color:#b8c5d2}
 .ui-theme.game-ui .inventory-hover{border-color:#aa815a;box-shadow:0 24px 80px #000c}
-/* Administration keeps its left navigation and right server status rail. */
+/* Administration keeps its left navigation and top live server status. */
 .ui-theme .admin-shell{background:#10151c;color:#e4ebf3;font:13px/1.5 Arial,sans-serif}
-.ui-theme .admin-workspace{background:transparent;border:0;box-shadow:none;gap:16px;width:min(1600px,calc(100% - 32px));grid-template-columns:210px minmax(0,1fr) 224px;margin:24px auto}
+.ui-theme .admin-workspace{background:transparent;border:0;box-shadow:none;gap:16px;width:min(1600px,calc(100% - 32px));grid-template-columns:210px minmax(0,1fr);margin:24px auto}
 .ui-theme :is(.admin-sidebar,.admin-status-rail){background:#171f29;color:#e3eaf1;border:1px solid var(--edge);border-radius:12px;overflow:hidden}
 .ui-theme :is(.admin-sidebar-heading,.admin-status-rail>header){background:#242f3c;border-color:var(--edge);padding-block:18px}
 .ui-theme .admin-main{background:#171f29;border:1px solid var(--edge);border-radius:12px;padding:24px;color:#e4ebf3}
