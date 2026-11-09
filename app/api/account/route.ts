@@ -38,11 +38,11 @@ export async function POST(request: Request) {
     const used = await env.DB.prepare('SELECT user_id FROM player_accounts WHERE ip_hash=?').bind(ipHash).first<{ user_id: string }>();
     if (used) return json({ error: 'Only one game account can be registered from this IP address.' }, 409);
     const createdAt = new Date().toISOString();
-    const result = await env.DB.prepare('INSERT INTO player_accounts (user_id, callsign, ip_hash, created_at) VALUES (?, ?, ?, ?) ON CONFLICT(user_id) DO NOTHING')
+    const result = await env.DB.prepare('INSERT INTO player_accounts (user_id, callsign, ip_hash, created_at, cell_number) VALUES (?, ?, ?, ?, (SELECT COALESCE(MAX(cell_number) + 1, 1000000) FROM player_accounts)) ON CONFLICT(user_id) DO NOTHING')
       .bind(user.userId, callsign, ipHash, createdAt).run();
     if (!result.meta.changes) return json({ account: await getPlayerAccount(user.userId) });
     await recordActivity(user.userId, 'account', 'Pilot account registered', `${callsign} entered IRONCLAD`);
-    return json({ account: { callsign, serverId: null, createdAt } }, 201);
+    return json({ account: await getPlayerAccount(user.userId) }, 201);
   } catch (error) {
     if (error instanceof Error && /unique|constraint/i.test(error.message)) return json({ error: /ip_hash/i.test(error.message) ? 'Only one game account can be registered from this IP address.' : 'That callsign is taken. Choose another.' }, 409);
     return json({ error: 'Could not create your game account. Try again.' }, 503);

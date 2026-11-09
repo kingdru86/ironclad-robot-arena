@@ -200,8 +200,9 @@ Planning update (November 4, 2026). This is a long-term design backlog appended 
 - [x] Repeatable administrator backfill endpoint with bounded batches and revision checks.
 - [x] Protected Hall of Fame operations page with projection coverage, per-world status, pause-safe batched reconciliation, and a direct public-ranking link.
 - [x] Public and logged-in Hall of Fame navigation.
-- [x] Session-aware Hall/profile navigation: guests see login/registration while authenticated players keep Newspaper, Garage, permission-gated Admin, and Sign Out access without reauthentication.
+- [x] Shared session-aware public navigation across the index, login, signup, recovery, Hall, Actives, and robot profiles; authenticated players keep Enter Arena, permission-gated Admin, and Sign Out access without reauthentication.
 - [x] Safe guest-accessible public robot profiles linked from ranked character names; the server resolves only the matched save and returns an explicit allowlist of deterministic world rank, canonical Battle Power components, equipped items, server-derived combat statistics, allocated attributes, and selected combat abilities.
+- [x] Seven digit public pilot cell numbers are stable across that account's characters; internal authentication and save keys remain private. Migration 0028 backfills existing accounts and both registration paths allocate new numbers.
 - [x] Automated Hall of Fame security/ranking regression coverage.
 - [x] Deploy migration `0021_skinny_speed_demon.sql` — live public API verified on Site version 89.
 - [ ] Run the authenticated production backfill to completion; active players self-index when their saves next load.
@@ -218,6 +219,7 @@ Planning update (November 4, 2026). This is a long-term design backlog appended 
 - [x] Explain non-destructive competitive rounds and distinguish live current rankings from planned historical archives.
 - [x] Link guests to the working Hall of Fame, login, and registration routes.
 - [x] Keep `/login` visually continuous with the public index hero, navigation, robot backdrop, responsive access card, and registration action while preserving both sign-in providers.
+- [x] Shorten the lower homepage by consolidating repeated rounds and Hall of Fame sections into the world and gameplay cards; retain guest ranking and registration paths.
 - [x] Add the public `ACTIVES` destination backed by the five-minute presence window; expose only callsign and active-world identity, never account IDs or authentication data.
 - [x] Add responsive two/three-column desktop layouts and stacked mobile layouts without changing game interfaces.
 - [x] Complete local and published desktop/390px phone-width visual verification; live version 112 preserves the responsive login, navigation, world status and public content flow.

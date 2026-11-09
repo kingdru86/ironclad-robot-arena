@@ -47,6 +47,7 @@ export const playerPresence = sqliteTable('player_presence', {
 }, table => [index('player_presence_server_seen_idx').on(table.serverId, table.lastSeen)]);
 export const playerAccounts = sqliteTable('player_accounts', {
   userId: text('user_id').primaryKey(),
+  cellNumber: integer('cell_number').unique(),
   callsign: text('callsign').notNull().unique(),
   ipHash: text('ip_hash').unique(),
   serverId: text('server_id'),

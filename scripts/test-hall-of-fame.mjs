@@ -30,6 +30,13 @@ try{
   await writeFile(path.join(temp,'admin-route.mjs'),compile(adminRoute));
   db=new DatabaseSync(path.join(temp,'hall.sqlite'));
   for(const file of (await readdir('drizzle')).filter(file=>file.endsWith('.sql')).sort())db.exec(await readFile(path.join('drizzle',file),'utf8'));
+  const migrationDb=new DatabaseSync(':memory:');
+  for(const file of (await readdir('drizzle')).filter(file=>file.endsWith('.sql')&&!file.startsWith('0028_')).sort())migrationDb.exec(await readFile(path.join('drizzle',file),'utf8'));
+  migrationDb.prepare('INSERT INTO player_accounts(user_id,callsign,created_at) VALUES (?,?,?)').run('older','OLDER','2026-01-01');
+  migrationDb.prepare('INSERT INTO player_accounts(user_id,callsign,created_at) VALUES (?,?,?)').run('newer','NEWER','2026-02-01');
+  migrationDb.exec(await readFile('drizzle/0028_windy_the_watchers.sql','utf8'));
+  assert.deepEqual(migrationDb.prepare('SELECT cell_number FROM player_accounts ORDER BY created_at').all().map(row=>row.cell_number),[1000000,1000001]);
+  migrationDb.close();
   const D1={prepare(query){return{query,values:[],bind(...values){return statement(query,values);},async first(){return db.prepare(query).get()??null;},async all(){return{results:db.prepare(query).all()};}};},async batch(statements){db.exec('BEGIN');try{const results=statements.map(item=>({meta:{changes:Number(db.prepare(item.query).run(...item.values).changes)}}));db.exec('COMMIT');return results;}catch(error){db.exec('ROLLBACK');throw error;}}};
   function statement(query,values){return{query,values,async first(){return db.prepare(query).get(...values)??null;},async all(){return{results:db.prepare(query).all(...values)};},async run(){const result=db.prepare(query).run(...values);return{meta:{changes:Number(result.changes)}};}};}
   globalThis.__ironcladTestEnv={DB:D1};
@@ -54,9 +61,12 @@ try{
   await syncHallOfFame(D1,'account-b',worlds.eternal,[makeBuild('FOREVER','00000000-0000-4000-8000-000000000040',60,2)],iso);
   await syncHallOfFame(D1,'archive-account',{id:'seasonal-old',mode:'seasonal',roundNumber:1},[makeBuild('PAST-LEGEND','00000000-0000-4000-8000-000000000041',70,3)],iso);
   db.prepare('INSERT INTO player_accounts(user_id,callsign,server_id,created_at) VALUES (?,?,?,?)').run('account-a','IRONWOLF','vanguard',iso);
+  db.prepare('UPDATE player_accounts SET cell_number=? WHERE user_id=?').run(1000000,'account-a');
+  db.prepare('INSERT INTO player_accounts(user_id,callsign,server_id,created_at,cell_number) VALUES (?,?,?,?,?)').run('archive-account','PASTPILOT','seasonal-old',iso,1000001);
   db.prepare('INSERT INTO player_credentials(user_id,username,email,password_salt,password_hash,password_iterations,created_at) VALUES (?,?,?,?,?,?,?)').run('account-a','ironwolf86','private@example.test','private-salt','private-hash',100000,iso);
   db.prepare('INSERT INTO player_presence(user_id,server_id,last_seen) VALUES (?,?,?)').run('account-a','vanguard',iso);
   let directory=await searchAdminUsers('atlas-prime');assert.equal(directory.users.length,1);assert.equal(directory.users[0].callsign,'IRONWOLF');assert.equal(directory.users[0].characters.length,2);
+  assert.equal((await searchAdminUsers('1000000')).users[0].cellNumber,'1000000');
   assert.equal((await searchAdminUsers('ironwolf86')).users[0].userId,'account-a');assert.equal((await searchAdminUsers('account-a')).users[0].username,'ironwolf86');assert.equal((await searchAdminUsers('%')).users.length,0);
   const directoryJson=JSON.stringify(directory);assert.equal(directoryJson.includes('private@example.test'),false);assert.equal(directoryJson.includes('private-salt'),false);assert.equal(directoryJson.includes('private-hash'),false);
   await assert.rejects(()=>searchAdminUsers('bad\u0000query'),/invalid characters/);
@@ -75,7 +85,7 @@ try{
   body=await (await GET(new Request('https://arena.example/api/hall-of-fame?world=forge'))).json();assert.deepEqual(body.entries.map(entry=>entry.name),['BLITZ-ONE']);
   body=await (await GET(new Request('https://arena.example/api/hall-of-fame?world=horizon'))).json();assert.deepEqual(body.entries.map(entry=>entry.name),['FOREVER']);
   body=await (await GET(new Request('https://arena.example/api/hall-of-fame?world=seasonal-old'))).json();assert.equal(body.world.archived,true);assert.deepEqual(body.entries.map(entry=>entry.name),['PAST-LEGEND']);assert.equal(body.archives[0].id,'seasonal-old');
-  const profile=await readPublicRobotProfile(D1,'00000000-0000-4000-8000-000000000041');assert.equal(profile.name,'PAST-LEGEND');assert.equal(profile.world.archived,true);assert.equal(JSON.stringify(profile).includes('archive-account'),false);assert.equal(await readPublicRobotProfile(D1,'not-a-public-id'),null);
+  const profile=await readPublicRobotProfile(D1,'00000000-0000-4000-8000-000000000041');assert.equal(profile.name,'PAST-LEGEND');assert.equal(profile.cellNumber,'1000001');assert.equal(profile.world.archived,true);assert.equal(JSON.stringify(profile).includes('archive-account'),false);assert.equal(await readPublicRobotProfile(D1,'not-a-public-id'),null);
   // Deterministic final tie breaker uses the opaque public ID.
   const tieA=makeBuild('TIE-A','00000000-0000-4000-8000-000000000050',20,1),tieB=makeBuild('TIE-B','00000000-0000-4000-8000-000000000049',20,1);
   await syncHallOfFame(D1,'account-c',worlds.seasonal,[tieA,tieB],iso);
@@ -126,12 +136,14 @@ try{
   profiled.inventoryV2.silver=998877;
   db.prepare('INSERT INTO server_robot_saves(user_id,server_id,payload,revision,updated_at) VALUES (?,?,?,?,?)')
     .run('profile-account','vanguard',JSON.stringify([profiled]),1,iso);
+  db.prepare('INSERT INTO player_accounts(user_id,callsign,server_id,created_at,cell_number) VALUES (?,?,?,?,?)').run('profile-account','PROFILEPILOT','vanguard',iso,1000002);
   await syncHallOfFame(D1,'profile-account',worlds.seasonal,[profiled],iso);
   db.prepare('INSERT INTO character_combat_records(user_id,server_id,pilot,encounters,wins,losses,draws,regular_kills,elite_kills,enhanced_kills,boss_kills,uber_kills,world_kills,total_damage,fastest_victory,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run('profile-account','vanguard',0,12,9,2,1,3,2,1,1,1,1,45678,18.5,iso);
   const publicProfile=await readPublicRobotProfile(D1,profiled.publicCharacterId);
   const expectedRank=db.prepare(`SELECT 1+COUNT(*) AS rank FROM hall_of_fame_entries ranked WHERE ranked.world_id=? AND ranked.category='battle_power' AND ranked.eligible=1 AND (ranked.battle_power>? OR (ranked.battle_power=? AND ranked.level>?) OR (ranked.battle_power=? AND ranked.level=? AND ranked.rebirth>?) OR (ranked.battle_power=? AND ranked.level=? AND ranked.rebirth=? AND ranked.public_character_id<?))`)
     .get(worlds.seasonal.id,publicProfile.battlePower,publicProfile.battlePower,publicProfile.level,publicProfile.battlePower,publicProfile.level,publicProfile.rebirth,publicProfile.battlePower,publicProfile.level,publicProfile.rebirth,profiled.publicCharacterId).rank;
   assert.equal(publicProfile.worldRank,expectedRank);
+  assert.equal(publicProfile.cellNumber,'1000002');
   assert.equal(publicProfile.details.attributes.strength,30);
   assert.equal(publicProfile.details.combat.skill,'Shock Burst');
   assert.equal(publicProfile.details.combat.passive,'Reactive Armor');

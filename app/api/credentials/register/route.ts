@@ -33,7 +33,7 @@ export async function POST(request: Request) {
     const passwordRecord = await hashPassword(password);
     const session = identity ? null : await newPasswordSession(new URL(request.url).protocol === 'https:');
     const statements = [];
-    if (!existing) statements.push(env.DB.prepare('INSERT INTO player_accounts (user_id,callsign,ip_hash,created_at) VALUES (?,?,?,?)').bind(userId, username.toUpperCase(), ipHash, createdAt));
+    if (!existing) statements.push(env.DB.prepare('INSERT INTO player_accounts (user_id,callsign,ip_hash,created_at,cell_number) VALUES (?,?,?,?,(SELECT COALESCE(MAX(cell_number) + 1, 1000000) FROM player_accounts))').bind(userId, username.toUpperCase(), ipHash, createdAt));
     statements.push(env.DB.prepare('INSERT INTO player_credentials (user_id,username,email,password_salt,password_hash,password_iterations,created_at) VALUES (?,?,?,?,?,?,?)').bind(userId, username, email, passwordRecord.salt, passwordRecord.hash, passwordRecord.iterations, createdAt));
     if (session) statements.push(env.DB.prepare("INSERT INTO player_sessions (token_hash,user_id,last_activity,created_at,revoked,auth_method) VALUES (?,?,?,?,0,'password')").bind(session.tokenHash, userId, now, now));
     await env.DB.batch(statements);

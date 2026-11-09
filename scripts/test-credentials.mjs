@@ -10,7 +10,7 @@ import { sessionGate, IDLE_MS } from '../lib/idle-session.js';
 const temp = await mkdtemp(path.join(os.tmpdir(), 'ironclad-credentials-'));
 const sql = new DatabaseSync(':memory:');
 sql.exec(`
- CREATE TABLE player_accounts(user_id TEXT PRIMARY KEY,callsign TEXT NOT NULL UNIQUE,ip_hash TEXT UNIQUE,server_id TEXT,created_at TEXT NOT NULL);
+ CREATE TABLE player_accounts(user_id TEXT PRIMARY KEY,callsign TEXT NOT NULL UNIQUE,ip_hash TEXT UNIQUE,server_id TEXT,created_at TEXT NOT NULL,cell_number INTEGER UNIQUE);
  CREATE TABLE player_sessions(token_hash TEXT PRIMARY KEY,user_id TEXT,last_activity INTEGER NOT NULL,created_at INTEGER NOT NULL,revoked INTEGER NOT NULL DEFAULT 0,auth_method TEXT NOT NULL DEFAULT 'chatgpt');
  CREATE TABLE player_credentials(user_id TEXT PRIMARY KEY,username TEXT NOT NULL UNIQUE,email TEXT NOT NULL UNIQUE,password_salt TEXT NOT NULL,password_hash TEXT NOT NULL,password_iterations INTEGER NOT NULL,created_at TEXT NOT NULL);
  CREATE TABLE credential_attempts(key TEXT PRIMARY KEY,attempts INTEGER NOT NULL,window_started INTEGER NOT NULL);
@@ -42,7 +42,7 @@ try {
   const registerModule = await compile('app/api/credentials/register/route.ts', 'register.mjs', [
     ...shared,
     ["import { getChatGPTUser } from '../../../chatgpt-auth';", 'const getChatGPTUser = async () => globalThis.__credentialTestUser;'],
-    ["import { getPlayerAccount } from '../../../../lib/player-account';", "const getPlayerAccount = async userId => { const row = sql.prepare('SELECT callsign,server_id,created_at FROM player_accounts WHERE user_id=?').get(userId); return row ? { callsign:row.callsign,serverId:row.server_id,createdAt:row.created_at } : null; };".replace('sql.prepare', 'globalThis.__credentialSql.prepare')],
+    ["import { getPlayerAccount } from '../../../../lib/player-account';", "const getPlayerAccount = async userId => { const row = sql.prepare('SELECT callsign,cell_number,server_id,created_at FROM player_accounts WHERE user_id=?').get(userId); return row ? { callsign:row.callsign,cellNumber:String(row.cell_number),serverId:row.server_id,createdAt:row.created_at } : null; };".replace('sql.prepare', 'globalThis.__credentialSql.prepare')],
     ["import { recordActivity } from '../../../../lib/newspaper';", 'const recordActivity = async () => {};'],
   ]);
   const loginModule = await compile('app/api/credentials/login/route.ts', 'login.mjs', shared);
@@ -56,8 +56,9 @@ try {
   const created = await register(request('register', { username: 'Atlas_01', email: 'atlas@example.com', password }));
   assert.equal(created.status, 201);
   const createdCookie = created.headers.get('set-cookie').split(';')[0];
-  const player = sql.prepare('SELECT user_id,callsign FROM player_accounts').get();
+  const player = sql.prepare('SELECT user_id,callsign,cell_number FROM player_accounts').get();
   assert.equal(player.callsign, 'ATLAS_01');
+  assert.equal(player.cell_number, 1000000);
   assert.ok(player.user_id.startsWith('local:'));
   assert.notEqual(sql.prepare('SELECT password_hash FROM player_credentials').get().password_hash, password);
   assert.equal((await register(request('register', { username: 'Other', email: 'atlas@example.com', password }, '198.51.100.20'))).status, 409);

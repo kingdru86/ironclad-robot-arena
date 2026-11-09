@@ -7,7 +7,7 @@ export type AdminCharacterSummary = {
 export type AdminAccountNote = {id:string;authorUserId:string;authorCallsign:string|null;body:string;createdAt:string};
 
 export type AdminUserSummary = {
-  userId:string; callsign:string; username:string|null; selectedWorld:string|null;
+  userId:string; cellNumber:string|null; callsign:string; username:string|null; selectedWorld:string|null;
   createdAt:string; lastSeen:string|null; saveCount:number; characters:AdminCharacterSummary[]; notes:AdminAccountNote[];
 };
 
@@ -20,10 +20,10 @@ export async function searchAdminUsers(rawQuery:string):Promise<{query:string;us
   const query=rawQuery.trim().slice(0,64);
   if(/[\u0000-\u001f\u007f]/.test(query))throw new Error('Search contains invalid characters.');
   const like=escapedLike(query);
-  const filter=query?`WHERE a.user_id=? OR a.callsign LIKE ? ESCAPE '\\' COLLATE NOCASE OR c.username LIKE ? ESCAPE '\\' COLLATE NOCASE
+  const filter=query?`WHERE a.user_id=? OR CAST(a.cell_number AS TEXT)=? OR a.callsign LIKE ? ESCAPE '\\' COLLATE NOCASE OR c.username LIKE ? ESCAPE '\\' COLLATE NOCASE
     OR EXISTS (SELECT 1 FROM hall_of_fame_entries h WHERE h.user_id=a.user_id AND h.character_name LIKE ? ESCAPE '\\' COLLATE NOCASE)`:'';
-  const values=query?[query,like,like,like]:[];
-  const rows=await env.DB.prepare(`SELECT a.user_id,a.callsign,a.created_at,c.username,s.name AS selected_world,p.last_seen,
+  const values=query?[query,query,like,like,like]:[];
+  const rows=await env.DB.prepare(`SELECT a.user_id,a.cell_number,a.callsign,a.created_at,c.username,s.name AS selected_world,p.last_seen,
       (SELECT COUNT(*) FROM server_robot_saves saves WHERE saves.user_id=a.user_id) AS save_count
     FROM player_accounts a
     LEFT JOIN player_credentials c ON c.user_id=a.user_id
@@ -54,7 +54,7 @@ export async function searchAdminUsers(rawQuery:string):Promise<{query:string;us
     notes.set(row.target_user_id,list);
   }
   return {query,limited:(rows.results??[]).length>50,users:base.map((row:any)=>({
-    userId:String(row.user_id),callsign:String(row.callsign),username:row.username===null?null:String(row.username),selectedWorld:row.selected_world===null?null:String(row.selected_world),
+    userId:String(row.user_id),cellNumber:row.cell_number===null?null:String(row.cell_number).padStart(7,'0'),callsign:String(row.callsign),username:row.username===null?null:String(row.username),selectedWorld:row.selected_world===null?null:String(row.selected_world),
     createdAt:String(row.created_at),lastSeen:row.last_seen===null?null:String(row.last_seen),saveCount:Number(row.save_count)||0,characters:characters.get(row.user_id)??[],notes:notes.get(row.user_id)??[],
   }))};
 }

@@ -4,17 +4,19 @@ Status: **PARTIAL — functional beta implementation and production migration de
 
 ## Public surface
 
-- `GET /hall-of-fame` is a guest-accessible responsive leaderboard. It does not read session, account, inventory, or full save data.
-- Hall and robot-profile navigation is session-aware without making either page private: guests see public login/registration actions, while a valid ChatGPT or password session keeps player navigation and does not prompt for another sign-in.
+- `GET /hall-of-fame` is a guest-accessible responsive leaderboard. Its header reads session state for navigation, while rankings use only public projection data.
+- The homepage, login, signup, recovery, Hall, Actives, and robot profiles share one session-aware public header. Guests see registration; signed-in pilots see Enter Arena and account actions without another sign-in.
 - `GET /api/hall-of-fame` is a public read-only JSON API. Supported parameters are `world`, `category=battle_power`, `page` (1–20), `pageSize` (25 or 50), and an optional `search` of at most 18 characters.
 - Results are capped at the Top 500 for the selected active world and ordered by Battle Power descending, level descending, rebirth descending, then opaque public character ID ascending.
 - Responses contain only the public robot identity, name, archetype, frame, level, rebirth, Battle Power, rank, and public world metadata. They are CDN-cacheable for a short period and never vary on authentication.
-- Ranked robot names open `/robots/[publicCharacterId]`. The guest profile reads the public ranking projection, then privately resolves its matched character save to show an explicit allowlist of currently equipped components, item affixes/gems/upgrades, canonical derived combat statistics, allocated attributes and selected active/passive combat abilities. Account identity, unequipped inventory, banks, currency balances, saved alternate loadouts, and raw save payloads are never returned to the page.
+- Ranked robot names open `/robots/[publicCharacterId]`. The guest profile displays the pilot's seven digit public cell number and an allowlist of equipped components, item affixes/gems/upgrades, canonical derived combat statistics, allocated attributes and selected active/passive combat abilities. Internal authentication IDs, unequipped inventory, banks, currency balances, saved alternate loadouts, and raw save payloads are never returned to the page.
 - Public equipment cards derive base armor/damage and effective affix values through the canonical item engine, expose player-facing affix/gem names instead of internal keys, and retain Greater Affix, Tempered, rarity, durability, and upgrade context.
 
 ## Projection architecture
 
 `server_robot_saves` remains authoritative. The `hall_of_fame_entries` table is a read-optimized projection keyed internally by world, account, and character slot. Internal account IDs are never returned publicly.
+
+`player_accounts.cell_number` is the stable, unique, seven digit public pilot ID shared by every character on the account. Migration `0028_windy_the_watchers.sql` numbers existing accounts in creation order; both registration paths allocate the next number. The existing `user_id` remains the internal authentication and relationship key, so saved characters and sessions retain their owners. Admin account search accepts cell numbers.
 
 Every character has a persisted `publicCharacterId` UUID. New characters receive it at creation. Legacy saves receive it during load or backfill. Deleting a slot removes that projection; a replacement character receives a different UUID and cannot inherit the deleted identity.
 
