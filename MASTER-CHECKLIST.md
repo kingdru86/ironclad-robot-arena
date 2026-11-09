@@ -53,7 +53,7 @@ The turn-based command interface, combat engine, and `/api/turn-battle` route al
 - [x] Verify Attack, class Skills, other Skills, Items, Run, automatic enemy turns, win/lose states, refresh/resume, and revision conflicts in automated tests.
 - [x] Verify server-owned XP/credits/item reward claims are single-use and saved safely, including full backpack, server switching, rebirth-cycle changes, and concurrent requests in the local route/database integration test.
 - [x] Ensure unsupported battle modes (e.g., Royale, competitive PvP) are clearly labeled unavailable, never misrepresented as their own working match type.
-- [ ] Deploy and verify in the hosted Site separately; commits to GitHub do not automatically deploy it.
+- [x] Deploy and verify in the hosted Site separately; version 121 succeeded November 9, and public route smoke checks returned 200 for `/`, `/login`, and `/hall-of-fame`, plus the expected 401 for an unauthenticated `/api/turn-battle` request.
 
 **Completion gate:** a signed-in player can use the approved turn-based battle template to fight an enemy end-to-end with their own class and equipment, receive valid rewards, then see the resulting saved progress in Garage. Do not mark fully complete until real browser and API checks pass.
 
