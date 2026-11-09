@@ -64,7 +64,12 @@
     link.innerHTML = '<span class="district-icon">'+icon+'</span><strong>'+title+'</strong><small>'+subtitle+'</small>';
     $('explore').querySelector('.district-map').append(link);
   }
-  $('explore').querySelector('.map-topline span:last-child').textContent = '12 LOCATIONS';
+  const wastelandsLink=document.createElement('a');
+  wastelandsLink.className='district-node';
+  wastelandsLink.href='/wastelands';
+  wastelandsLink.innerHTML='<span class="district-icon">☢</span><strong>WASTELANDS</strong><small>Secret locations & first discoveries</small>';
+  $('explore').querySelector('.district-map').append(wastelandsLink);
+  $('explore').querySelector('.map-topline span:last-child').textContent = '13 LOCATIONS';
   garage.querySelector('.garage-shortcuts').innerHTML = '<a href="#characterOverview">Character</a><a href="#armory">Inventory</a><a href="/explore" data-district="explore">Explore</a>';
   armory.querySelector('header h2').textContent = 'INVENTORY';
   armory.querySelector('header p').textContent = 'Select equipment to inspect and compare it.';

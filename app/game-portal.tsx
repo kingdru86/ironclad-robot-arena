@@ -4,6 +4,7 @@ import PublicSiteHeader from './public-site-header';
 import { getPlayerAccount } from '../lib/player-account';
 import { getPlayableServer as getServer } from '../lib/servers';
 import PresenceHeartbeat from './presence-heartbeat';
+import WorldTransmission from './world-transmission';
 import { getPlayContext } from '../lib/play-context';
 import GameFrame from './game-frame';
 import './portal.css';
@@ -20,5 +21,5 @@ export default async function GamePortal({ view }: { view: string }) {
   if (!server) redirect('/servers');
   const context=await getPlayContext(user.userId,server.id);if(!context)redirect('/characters');
   const current: 'garage' | 'explore' | 'arena' | 'manual' | undefined = view === 'garage' ? 'garage' : view === 'explore' ? 'explore' : view === 'arena-hub' ? 'arena' : view === 'help' ? 'manual' : undefined;
-  return <div className="garage-shell"><PresenceHeartbeat /><PublicSiteHeader variant="game" current={current} userId={user.userId} callsign={account.callsign} /><div className="game-context-bar"><span>SERVER / <a href="/servers">{server.name.toUpperCase()}</a></span><span>ACTIVE CHARACTER / SLOT {context.pilot + 1}</span></div><GameFrame pilot={context.pilot} serverId={server.id} view={view} title={`IRONCLAD ${server.name} Robot Arena`} /></div>;
+  return <div className="garage-shell"><PresenceHeartbeat /><WorldTransmission serverId={server.id} /><PublicSiteHeader variant="game" current={current} userId={user.userId} callsign={account.callsign} /><div className="game-context-bar"><span>SERVER / <a href="/servers">{server.name.toUpperCase()}</a></span><span>ACTIVE CHARACTER / SLOT {context.pilot + 1}</span></div><GameFrame pilot={context.pilot} serverId={server.id} view={view} title={`IRONCLAD ${server.name} Robot Arena`} /></div>;
 }
