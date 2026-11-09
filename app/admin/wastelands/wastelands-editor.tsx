@@ -3,7 +3,7 @@ import { useCallback,useEffect,useState,type FormEvent } from 'react';
 type Location={id:string;serverId:string;name:string;description:string;region:string;kind:string;minimumLevel:number;discoveryChance:number;revealMode:string;resetMode:string;visibility:string;firstCallsign:string|null;firstCharacter:string|null};
 const kinds=['dungeon','world-boss','raider-camp','hidden-facility','event'];
 const regions=['outskirts','scrapyard','dead-highway','forbidden-wastes'];
-const readJson=async(response:Response)=>{const body=await response.json();if(!response.ok)throw Error(body.error||'Request failed.');return body;};
+const readJson=async(response:Response)=>{const body=await response.json() as {error?:string;locations?:Location[]};if(!response.ok)throw Error(body.error||'Request failed.');return body;};
 export default function WastelandsEditor({servers}:{servers:{id:string;name:string}[]}){
  const [locations,setLocations]=useState<Location[]>([]);
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState('');
