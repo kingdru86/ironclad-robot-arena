@@ -3,6 +3,8 @@ import {z} from 'zod';
 import {getSelectedServerSave} from '../../../lib/server-saves';
 import {getPlayableServer} from '../../../lib/servers';
 import {applyServerRate} from '../../../lib/server-rates';
+import {wastelandRegions,wastelandRegionFor} from '../../../lib/wastelands';
+import {rollWastelandEncounter} from '../../../lib/wasteland-encounters';
 import '../../../public/game/items-engine.js';
 import '../../../public/game/turn-combat.js';
 
@@ -13,7 +15,8 @@ const json=(data:unknown,status=200)=>Response.json(data,{status,headers});
 const idSchema=z.string().uuid();
 const start=z.object({action:z.literal('start'),pilot:z.number().int().min(0).max(2),serverId:z.string().min(1).max(80).optional(),
  tier:z.enum(['regular','elite','enhanced','boss','uber','world']).default('regular'),
- difficulty:z.enum(['rookie','veteran','elite']).default('veteran')}).strict();
+ difficulty:z.enum(['rookie','veteran','elite']).default('veteran'),
+ source:z.literal('wastelands').optional(),region:z.enum(wastelandRegions).optional()}).strict();
 const turn=z.object({action:z.literal('turn'),battleId:idSchema,version:z.number().int().min(1),serverId:z.string().min(1).max(80).optional(),
  command:z.enum(['attack','skill','item','run']),choice:z.string().max(32).optional()}).strict();
 const claim=z.object({action:z.literal('claim'),battleId:idSchema,version:z.number().int().min(1),serverId:z.string().min(1).max(80).optional()}).strict();
@@ -59,7 +62,23 @@ export async function POST(request:Request){
    if(active)return json({battle:present(active),resumed:true});
    const builds=JSON.parse(save.payload),build=builds[body.pilot];
    if(!build?.inventoryV2)return json({error:'Initialize this character’s equipment first.'},409);
-   const state=C.create(build,{pilot:body.pilot,tier:body.tier,difficulty:body.difficulty},makeRandom);
+   if(body.source!=='wastelands'&&body.region)return json({error:'Region is only valid for a Wastelands encounter.'},400);
+   let encounter:ReturnType<typeof rollWastelandEncounter>=null;
+   if(body.source==='wastelands'){
+    if(!body.region)return json({error:'Select a Wastelands region.'},400);
+    const region=wastelandRegionFor(body.region);
+    if(!region||(build.progression?.level||1)<region.level)return json({error:'Your character cannot enter this region.'},403);
+    encounter=rollWastelandEncounter(body.region,build.progression?.level||1,makeRandom);
+    if(!encounter)return json({error:'No encounter is available in this region.'},409);
+   }
+   const state=C.create(build,{pilot:body.pilot,tier:encounter?.tier||body.tier,difficulty:encounter?.difficulty||body.difficulty},makeRandom);
+   if(encounter){
+    state.mode='wastelands';
+    state.region=encounter.region;
+    state.regionName=encounter.regionName;
+    state.enemy.name=encounter.enemyName;
+    state.log[0].text='Wastelands encounter: '+state.player.name+' encounters '+encounter.enemyName+' in '+encounter.regionName+'.';
+   }
    state.characterId=characterId;
    state.saveCycle=build.progression?.cycle||'initial';
    state.startLevel=build.progression?.level||1;
