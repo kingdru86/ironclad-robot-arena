@@ -5,8 +5,8 @@
 **Owner decision:** Start building the Wastelands as Ironclad's next playable milestone now. The core loop is **Explore (Town) → Wastelands (Hunt / Discover) → server-owned turn-based PvE → XP, credits and item drops → Garage upgrades → Arena**. This section supersedes the previous "finish every foundation task before any expansion" *work ordering* without discarding necessary class, save, inventory, security and reward-integrity requirements.
 
 ### Current branches and release status
-- PR #7 (`feature/wastelands-world-discovery-20261108` → `main`): draft; world discovery, admin hidden locations, server-first records, Gazette and Hall of First Discoverers.
-- PR #9 (`feature/wastelands-hunting-combat-20261109` → PR #7 branch): draft; playable regional hunting, existing turn-combat actions, XP/credit/item rewards and 35% ordinary equipment drops, guaranteed boss equipment, recorded loot eligibility. Automated tests and TypeScript check have passed on this branch; **hosted integration and deployment remain unverified**.
+- PR #10 merged discovery and hunting into `main` on November 9. The combined Wastelands base is published as Site version 123 with hosted migration `0029` applied. Authenticated live hunt and Android checks remain open.
+- PRs #7 and #9 were the draft source branches for discovery and hunting. Their combined implementation now lives on `main`.
 - PR #8 (`feature/global-authenticated-social-dock-20261109` → PR #7 branch): draft, separate parallel social work. **Do not let it block Wastelands.** It contains the canonical visual-reference document `docs/IRONCLAD-VISUAL-DESIGN-REFERENCE.md`, which must be included when integrating design work.
 - Existing battle/database migration `0027_turn_based_battles.sql` and discovery migration `0029_wasteland_world_discoveries.sql` must be verified/applied in deployment order before releasing their respective endpoints. PR #8 introduces social migration `0030_authenticated_social_dock.sql` separately.
 - GitHub commits, automated checks and pull requests **do not mean the hosted Site has been deployed**.
@@ -27,7 +27,7 @@
 - [x] Create regional randomized hunts using the existing turn-combat endpoint in PR #9. Code prepared; pending hosted validation.
 - [x] Enforce region gates and server-owned enemy rolls. Use the same selected character and save.
 - [x] Apply ordinary-enemy equipment-drop chance (35%) and guaranteed boss equipment; persist the victory loot decision against claim rerolls.
-- [ ] Deploy and verify migrations 0027 and 0029 against the actual hosted D1 database; keep a rollback procedure.
+- [x] Verify migrations 0027 and 0029 against hosted D1: the turn-battle tables and all five Wastelands tables are present after Site version 122 deployment. Schema rollback would require restoring a database backup; no destructive rollback was attempted.
 - [ ] Validate player journey: login → select world/character → enter Wastelands → hunt → turn actions → victory → claim XP/credits/(possible) equipment → Garage stat change, including Android.
 - [ ] Test no exploit through multi-tab encounters, repeated claims, server changes, rebirth changes, no gear drops and full backpack.
 - [ ] Add richer text events: scavenging, noncombat discoveries, salvage, ambushes and environmental consequences.
@@ -54,12 +54,12 @@ and Wastelands share the selected world/character, equipment, and progression.
 - [x] Secret, rumor and full-public reveal policies; global first-discovery
   transmissions in the Wastelands feed and Gazette.
 - [x] Hall of First Discoverers and admin Wastelands location editor.
-- [ ] Apply migration `0029_wasteland_world_discoveries.sql` to the hosted database.
+- [x] Apply migration `0029_wasteland_world_discoveries.sql` to the hosted database; all five tables were verified November 9.
 - [ ] Run all regression tests, TypeScript check, production build and actual browser QA.
 - [ ] Verify cross-tab discovery race, per-server isolation, privacy and newspaper
   announcements with real authenticated players.
 
-November 9 integration branch: discovery and regional hunting are combined with the current Arena combat fixes. Migrated SQLite route tests cover level/server gates, personal discovery privacy, cooldown, world-first uniqueness, and a single transmission. Combat route tests cover a saved level-one Outskirts hunt, trusted enemy selection, class-skill victory, XP/credit claims without equipment, full backpacks, and duplicate claims. The 39 relevant unit tests, database regressions, TypeScript, and production build pass locally. Migration `0027` is present in hosted D1; `0029` is not. The hosted authenticated Wastelands journey and Android layout remain unverified, so this branch is not a production release.
+November 9 release: discovery and regional hunting are combined with the current Arena combat fixes. Migrated SQLite route tests cover level/server gates, personal discovery privacy, cooldown, world-first uniqueness, and a single transmission. Combat route tests cover a saved level-one Outskirts hunt, trusted enemy selection, class-skill victory, XP/credit claims without equipment, full backpacks, and duplicate claims. The 39 relevant unit tests, database regressions, TypeScript, and production build pass locally. Site version 123 is live; hosted D1 has both `0027` and `0029`. Public discovery Hall returned 200, while guest Wastelands access redirected to login and its API returned 401. The authenticated live hunt and Android layout remain unverified.
 
 ### Expedition gameplay and living world (future milestones)
 - [x] Initial **random regional enemy hunts**: server-generated enemy tiers/names,
