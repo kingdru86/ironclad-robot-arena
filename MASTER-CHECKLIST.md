@@ -28,8 +28,8 @@
 - [x] Enforce region gates and server-owned enemy rolls. Use the same selected character and save.
 - [x] Apply ordinary-enemy equipment-drop chance (35%) and guaranteed boss equipment; persist the victory loot decision against claim rerolls.
 - [x] Verify migrations 0027 and 0029 against hosted D1: the turn-battle tables and all five Wastelands tables are present after Site version 122 deployment. Schema rollback would require restoring a database backup; no destructive rollback was attempted.
-- [ ] Validate player journey: login → select world/character → enter Wastelands → hunt → turn actions → victory → claim XP/credits/(possible) equipment → Garage stat change, including Android.
-- [ ] Test no exploit through multi-tab encounters, repeated claims, server changes, rebirth changes, no gear drops and full backpack.
+- [x] Validate player journey: login → select world/character → enter Wastelands → hunt → turn actions → victory → claim XP/credits/(possible) equipment → Garage stat change, including Android. The owner reported verifying the live journey November 9; this is player verification, not an agent-run authenticated browser test.
+- [x] Test no exploit through multi-tab encounters, repeated claims, server changes, rebirth changes, no gear drops and full backpack. Local route tests cover these cases, including concurrent same-version turns and claims; the owner reported completing the live checks November 9.
 - [ ] Add richer text events: scavenging, noncombat discoveries, salvage, ambushes and environmental consequences.
 - [ ] Make admin-created discovered Raider Camps playable with multi-stage encounters, safe clear/replay state and meaningful rewards.
 - [ ] Build persistent multi-room dungeons with room objectives, bosses and real cooldown/reset implementation; first-clear recognition distinct from first discovery.
@@ -40,7 +40,9 @@ Visual pass (November 9): the approved textual reference is now in `docs/IRONCLA
 
 Public entry follow-up (November 9): homepage, login, signup, ChatGPT callsign registration, and recovery now share the public header and industrial entry layout. Guest desktop and phone browser checks cover the homepage, login, signup, and recovery without horizontal overflow; the authenticated callsign form and full hosted sign-in journey still need user-session verification. Password-only reset remains unavailable and is labeled accordingly.
 
-Wastelands combat follow-up (November 9): concurrent same-version turn requests now have an explicit regression check alongside duplicate starts and claims. The hunt UI reads each robot's class technique name and Energy cost from the canonical turn-combat state; the button disables when current Energy is insufficient. The route tests, TypeScript, and production build pass locally. A real hosted signed-in hunt, reward claim, Garage reload, and phone layout remain the release gate.
+Wastelands combat follow-up (November 9): concurrent same-version turn requests now have an explicit regression check alongside duplicate starts and claims. The hunt UI reads each robot's class technique name and Energy cost from the canonical turn-combat state; the button disables when current Energy is insufficient. The route tests, TypeScript, and production build pass locally. The signed-in hunt, reward claim, Garage reload, and phone layout were the outstanding live release gate until the owner reported verification below.
+
+Owner verification (November 9): the owner reported verifying the complete live Wastelands flow and mobile checks. The agent has not independently reproduced that signed-in session. The next content increment adds server-selected, region-specific field reports to scans that find no location; reports award no loot, reveal no hidden site, and do not change discovery probabilities. Scavenging rewards, ambush encounters, persistent objectives, and environmental consequences remain planned.
 
 **Release gate:** Do not merge or deploy based solely on green CI. Verify completed real authenticated gameplay, persistence, privacy, idempotent rewards and mobile usability on the hosted Site. Avoid assigning a new major subsystem until the first Wastelands hunt/upgrade loop passes.
 

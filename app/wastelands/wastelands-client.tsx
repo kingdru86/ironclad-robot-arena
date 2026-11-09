@@ -8,7 +8,7 @@ type First={locationId:string;name:string;region:string;kind:string;callsign:str
 type Event={type:string;title:string;body:string;occurredAt:string};
 type Region={id:string;name:string;level:number;range:string;description:string;tone:string};
 type View={serverId:string;pilot:number;character:{name:string;level:number};regions:Region[];discoveries:Discovered[];worldFirsts:First[];events:Event[];nextExploreAt:number};
-type Outcome={outcome?:string;first?:boolean;message?:string;error?:string;announcement?:{title:string;body:string}|null;location?:Discovered;nextExploreAt?:number};
+type Outcome={outcome?:string;first?:boolean;message?:string;error?:string;announcement?:{title:string;body:string}|null;location?:Discovered;report?:{category:string;title:string;message:string}|null;nextExploreAt?:number};
 type Tab='scan'|'hunt'|'locations'|'intel'|'events'|'firsts';
 const fallbackRegions:Region[]=[
  {id:'outskirts',name:'Rustbelt Outskirts',range:'1–15',level:1,description:'The broken factory perimeter.',tone:'low'},
@@ -105,8 +105,9 @@ export default function WastelandsClient({serverId}:{serverId:string}){
      <p className="wl-disclaimer">Scans reveal hidden sites. To fight random enemies and earn rewards, open the Hunt tab. Multi-room dungeons and world bosses are coming later.</p>
      <button className="wl-secondary-link wl-hunt-switch" onClick={()=>setTab('hunt')}>⚔ HUNT ENEMIES FOR XP & LOOT →</button>
      {result&&<div className="wl-result" role="status">{result.first&&<span className="wl-first">★ WORLD FIRST DISCOVERY ★</span>}
-      <h3>{result.location?.name||(result.outcome==='quiet'?'NO SIGNAL DETECTED':'EXPLORATION COMPLETE')}</h3>
-      <p>{result.location?.description||result.message}</p>
+      <h3>{result.location?.name||result.report?.title||(result.outcome==='quiet'?'NO SIGNAL DETECTED':'EXPLORATION COMPLETE')}</h3>
+      <p>{result.location?.description||result.report?.message||result.message}</p>
+      {result.report&&<small>{result.report.category} · {result.message} No rewards were awarded.</small>}
       {result.location&&<small>{titleCase(result.location.kind)} · {titleCase(result.location.region)}</small>}
       {result.announcement&&<p className="wl-notice">{result.announcement.body}</p>}
      </div>}

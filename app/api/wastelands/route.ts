@@ -2,7 +2,7 @@ import { env } from 'cloudflare:workers';
 import { getSelectedServerSave } from '../../../lib/server-saves';
 import { getPlayContext } from '../../../lib/play-context';
 import { getPlayableServer } from '../../../lib/servers';
-import { rollDiscovery,canExploreLocation,discoveryNotice,exploreCooldownMs,wastelandRegions,wastelandRegionDetails,wastelandRegionFor,type WastelandLocation } from '../../../lib/wastelands';
+import { rollDiscovery,canExploreLocation,discoveryNotice,exploreCooldownMs,fieldReportFor,wastelandRegions,wastelandRegionDetails,wastelandRegionFor,type WastelandLocation } from '../../../lib/wastelands';
 
 export const dynamic='force-dynamic';
 const headers={'Cache-Control':'private, no-store','Vary':'oai-authenticated-user-id'};
@@ -74,10 +74,10 @@ export async function POST(request:Request){
    AND NOT EXISTS(SELECT 1 FROM wasteland_player_discoveries p
       WHERE p.user_id=? AND p.server_id=? AND p.location_id=l.id)
    ORDER BY l.id LIMIT 200`).bind(serverId,regionId,character.progression?.level||1,userId,serverId).all<WastelandLocation>()).results;
-  if(!candidates.length)return json({outcome:'quiet',message:'The scanner found no undiscovered locations in this region at your current level.',nextExploreAt:nowMs+exploreCooldownMs});
+  if(!candidates.length)return json({outcome:'quiet',report:fieldReportFor(regionId,random()),message:'No undiscovered location is available in this region at your current level.',nextExploreAt:nowMs+exploreCooldownMs});
   const location=candidates[Math.floor(random()*candidates.length)];
   if(!canExploreLocation(location,character.progression?.level||1)||!rollDiscovery(location.discovery_chance,random()))
-   return json({outcome:'quiet',message:'You search the shattered landscape but detect only distant signals.',nextExploreAt:nowMs+exploreCooldownMs});
+   return json({outcome:'quiet',report:fieldReportFor(regionId,random()),message:'No hidden location was discovered during this scan.',nextExploreAt:nowMs+exploreCooldownMs});
   const call=(await env.DB!.prepare('SELECT callsign FROM player_accounts WHERE user_id=?').bind(userId).first<{callsign:string}>())?.callsign||'Unknown Pilot';
   const notice=discoveryNotice(location,call);
   const results=await env.DB!.batch([

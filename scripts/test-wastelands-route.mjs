@@ -53,6 +53,13 @@ try{
  assert.equal(first.data.first,true);
  assert.equal(first.data.location.name,'Old Relay');
  assert.equal((await post('scout-a',{action:'explore',region:'outskirts'})).status,429,'Cooldown prevents immediate reroll.');
+ sql.prepare('UPDATE wasteland_exploration_cooldowns SET explored_at_ms=0 WHERE user_id=? AND server_id=?').run('scout-a','vanguard');
+ const quiet=await post('scout-a',{action:'explore',region:'outskirts'});
+ assert.equal(quiet.status,200);
+ assert.equal(quiet.data.outcome,'quiet');
+ assert.ok(quiet.data.report?.title&&quiet.data.report?.message,'A non-discovery scan returns a regional field report.');
+ assert.equal(quiet.data.location,undefined,'A field report cannot reveal an unpublished location.');
+ assert.equal(quiet.data.reward,undefined,'A field report cannot invent loot.');
  assert.equal((await get('scout-a')).data.discoveries.length,1);
  assert.equal((await get('scout-b')).data.discoveries.length,0,'Another player cannot see private discoveries.');
  assert.equal((await get('scout-a','forge')).status,409);
@@ -61,5 +68,5 @@ try{
  assert.equal(second.data.first,false);
  assert.equal(sql.prepare('SELECT COUNT(*) AS count FROM wasteland_discoveries').get().count,1);
  assert.equal(sql.prepare('SELECT COUNT(*) AS count FROM wasteland_world_events').get().count,1);
- console.log('PASS: migrated Wastelands route, level/server gates, discovery, cooldown, private records, immutable world first and one public transmission.');
+ console.log('PASS: migrated Wastelands route, level/server gates, discovery, cooldown, regional non-reward field reports, private records, immutable world first and one public transmission.');
 }finally{sql?.close();await rm(temp,{recursive:true,force:true});}
