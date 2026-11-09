@@ -75,8 +75,8 @@ try{
   .run('camp-record','vanguard','Old Raider Camp','outskirts','raider-camp','A discovered camp.',1,10000,'published','global','never',now,now,'owner');
  sql.prepare('INSERT INTO wasteland_player_discoveries(user_id,server_id,location_id,character_id,discovered_at) VALUES(?,?,?,?,?)')
   .run('scout-a','vanguard','camp-record',characterA.publicCharacterId,now);
- const recordBattle=(id,characterId,outcome,claimedAt,world='vanguard',campStage=null,campCycle=null)=>sql.prepare('INSERT INTO turn_battles(id,user_id,server_id,pilot,state,version,status,claimed_at,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)')
-  .run(id,'scout-a',world,0,JSON.stringify({locationId:'camp-record',characterId,outcome,campStage,campCycle}),2,'finished',claimedAt,now,now);
+ const recordBattle=(id,characterId,outcome,claimedAt,world='vanguard',campStage=null,campCycle=null,locationId='camp-record',dungeonStage=null,dungeonCycle=null)=>sql.prepare('INSERT INTO turn_battles(id,user_id,server_id,pilot,state,version,status,claimed_at,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)')
+  .run(id,'scout-a',world,0,JSON.stringify({locationId,characterId,outcome,campStage,campCycle,dungeonStage,dungeonCycle}),2,'finished',claimedAt,now,now);
  recordBattle('claimed-camp',characterA.publicCharacterId,'victory',now,'vanguard',1);
  recordBattle('unclaimed-camp',characterA.publicCharacterId,'victory',null);
  recordBattle('lost-camp',characterA.publicCharacterId,'defeat',now);
@@ -98,10 +98,20 @@ try{
  assert.equal(dailyRecord.nextCampResetAt,cycle.nextResetAt);
  assert.equal(campResetWindow('weekly',Date.parse('2026-11-11T12:00:00Z')).cycle,'2026-11-09T00:00:00.000Z','Weekly replays begin Monday UTC.');
  assert.equal(campResetWindow('manual',Date.now()).cycle,null,'Manual mode remains inactive.');
+ sql.prepare('INSERT INTO wasteland_locations(id,server_id,name,region,kind,description,minimum_level,discovery_chance,visibility,reveal_mode,reset_mode,created_at,updated_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+  .run('dungeon-record','vanguard','Old Vault','outskirts','dungeon','A discovered dungeon.',1,10000,'published','global','weekly',now,now,'owner');
+ sql.prepare('INSERT INTO wasteland_player_discoveries(user_id,server_id,location_id,character_id,discovered_at) VALUES(?,?,?,?,?)')
+  .run('scout-a','vanguard','dungeon-record',characterA.publicCharacterId,now);
+ const weeklyCycle=campResetWindow('weekly',Date.now());
+ recordBattle('old-dungeon',characterA.publicCharacterId,'victory',now,'vanguard',null,null,'dungeon-record',2,'2026-01-05T00:00:00.000Z');
+ recordBattle('new-dungeon',characterA.publicCharacterId,'victory',now,'vanguard',null,null,'dungeon-record',1,weeklyCycle.cycle);
+ const dungeonRecord=(await get('scout-a')).data.discoveries.find(location=>location.id==='dungeon-record');
+ assert.equal(dungeonRecord.dungeonRoomsCleared,1,'Dungeon rooms are scoped to the current weekly window.');
+ assert.equal(dungeonRecord.nextCampResetAt,weeklyCycle.nextResetAt);
  assert.equal((await get('scout-b')).data.discoveries.some(location=>location.id==='camp-record'),false,'Other accounts cannot see camp progress.');
  const secondCharacter={publicCharacterId:crypto.randomUUID(),name:'scout-a-alt',progression:{level:1}};
  sql.prepare('UPDATE server_robot_saves SET payload=? WHERE user_id=? AND server_id=?').run(JSON.stringify([characterA,secondCharacter]),'scout-a','vanguard');
  sql.prepare('UPDATE player_play_context SET pilot=1 WHERE user_id=? AND server_id=?').run('scout-a','vanguard');
  assert.equal((await get('scout-a')).data.discoveries.find(location=>location.id==='camp-record').patrolsCleared,0,'Another character cannot inherit camp patrol progress.');
- console.log('PASS: migrated Wastelands route, level/server gates, discovery, cooldown, regional non-reward field reports, private and character-scoped camp stage history, immutable world first and one public transmission.');
+ console.log('PASS: migrated Wastelands route, level/server gates, discovery, cooldown, regional non-reward field reports, private and character-scoped camp and dungeon progress, replay windows, immutable world first and one public transmission.');
 }finally{sql?.close();await rm(temp,{recursive:true,force:true});}

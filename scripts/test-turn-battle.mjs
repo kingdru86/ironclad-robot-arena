@@ -263,8 +263,30 @@ try {
   assert.match(result.data.battle.campCycle, /^\d{4}-\d\d-\d\dT00:00:00.000Z$/);
   assert.equal((await post({ action: 'turn', battleId: result.data.battle.id, version: 1, command: 'run' })).data.battle.outcome, 'escaped');
   assert.equal(sql.prepare("SELECT COUNT(*) AS count FROM turn_battles WHERE json_extract(state,'$.locationId')='camp-open' AND claimed_at IS NOT NULL").get().count, 2, 'Replay leaves historical rewards and clears untouched.');
+  addLocation('dungeon-hidden',serverId,'dungeon');
+  assert.equal((await post({action:'start',pilot:1,source:'wastelands',region:'outskirts',locationId:'dungeon-hidden'})).status,403,'Undiscovered dungeons are private.');
+  addLocation('dungeon-open',serverId,'dungeon');discover('dungeon-open');
+  for(const room of [1,2]){
+    const roomBag=save();if(roomBag[1].inventoryV2.items.length>=I.backpackCapacity)roomBag[1].inventoryV2.items.pop();
+    sql.prepare('UPDATE server_robot_saves SET payload=?,revision=revision+1 WHERE user_id=? AND server_id=?').run(JSON.stringify(roomBag),user,serverId);
+    result=await post({action:'start',pilot:1,source:'wastelands',region:'outskirts',locationId:'dungeon-open',tier:'world'});
+    assert.equal(result.status,200,JSON.stringify(result.data));
+    const dungeon=result.data.battle;
+    assert.equal(dungeon.dungeonStage,room);
+    assert.equal(dungeon.enemy.name,room===1?'Dungeon Sentinel':'Dungeon Guardian');
+    assert.equal(dungeon.tier,room===1?'regular':'boss','Dungeon tier is server controlled.');
+    const dungeonState=JSON.parse(sql.prepare('SELECT state FROM turn_battles WHERE id=?').get(dungeon.id).state);
+    dungeonState.enemy.hp=1;dungeonState.enemy.dodge=0;dungeonState.enemy.block=0;
+    sql.prepare('UPDATE turn_battles SET state=? WHERE id=?').run(JSON.stringify(dungeonState),dungeon.id);
+    result=await post({action:'turn',battleId:dungeon.id,version:1,command:'skill',choice:'class-technique'});
+    assert.equal(result.data.battle.outcome,'victory');
+    result=await post({action:'claim',battleId:dungeon.id,version:2});
+    assert.equal(result.status,200,JSON.stringify(result.data));
+    assert.equal((await post({action:'claim',battleId:dungeon.id,version:2})).status,409);
+  }
+  assert.equal((await post({action:'start',pilot:1,source:'wastelands',region:'outskirts',locationId:'dungeon-open'})).status,409,'Cleared dungeon cannot be farmed before reset.');
   assert.equal((await POST(request('POST', { action: 'start', pilot: 1 }, 'forge'))).status, 409);
-  console.log('PASS: selected-character Arena and Wastelands battles, two-stage discovered Raider Camps and access gates, trusted enemy rolls, Attack/Skills/Items/Run, victory/defeat, refresh, failed and concurrent turns, rewards/no-drop rewards, duplicate claim, full backpack, stale supply, rebirth cycle, slot reuse, and server switching.');
+  console.log('PASS: selected-character Arena and Wastelands battles, two-stage Raider Camps and dungeons, access gates, trusted enemy rolls, Attack/Skills/Items/Run, victory/defeat, refresh, failed and concurrent turns, rewards/no-drop rewards, duplicate claim, full backpack, stale supply, rebirth cycle, slot reuse, and server switching.');
 } finally {
   sql?.close();
   await rm(temp, { recursive: true, force: true });

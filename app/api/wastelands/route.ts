@@ -46,15 +46,20 @@ export async function GET(request:Request){
        WHEN l.reset_mode='daily' AND json_extract(b.state,'$.campCycle')=? THEN CAST(json_extract(b.state,'$.campStage') AS INTEGER)
        WHEN l.reset_mode='weekly' AND json_extract(b.state,'$.campCycle')=? THEN CAST(json_extract(b.state,'$.campStage') AS INTEGER)
        WHEN l.reset_mode NOT IN ('daily','weekly') THEN CAST(json_extract(b.state,'$.campStage') AS INTEGER)
-       ELSE 0 END),0) AS stageCleared FROM turn_battles b
+       ELSE 0 END),0) AS stageCleared,
+     COALESCE(MAX(CASE
+       WHEN l.reset_mode='daily' AND json_extract(b.state,'$.dungeonCycle')=? THEN CAST(json_extract(b.state,'$.dungeonStage') AS INTEGER)
+       WHEN l.reset_mode='weekly' AND json_extract(b.state,'$.dungeonCycle')=? THEN CAST(json_extract(b.state,'$.dungeonStage') AS INTEGER)
+       WHEN l.reset_mode NOT IN ('daily','weekly') THEN CAST(json_extract(b.state,'$.dungeonStage') AS INTEGER)
+       ELSE 0 END),0) AS dungeonRoomsCleared FROM turn_battles b
      JOIN wasteland_locations l ON l.id=json_extract(b.state,'$.locationId') AND l.server_id=b.server_id
      WHERE b.user_id=? AND b.server_id=? AND b.status='finished' AND b.claimed_at IS NOT NULL
       AND json_extract(b.state,'$.characterId')=? AND json_extract(b.state,'$.outcome')='victory'
-     GROUP BY json_extract(b.state,'$.locationId')`).bind(dailyCycle,weeklyCycle,userId,serverId,character.publicCharacterId).all<{locationId:string;patrolsCleared:number;lastPatrolAt:string;stageCleared:number}>(),
+     GROUP BY json_extract(b.state,'$.locationId')`).bind(dailyCycle,weeklyCycle,dailyCycle,weeklyCycle,userId,serverId,character.publicCharacterId).all<{locationId:string;patrolsCleared:number;lastPatrolAt:string;stageCleared:number;dungeonRoomsCleared:number}>(),
   ]);
   const patrolByLocation=new Map(patrols.results.map(entry=>[entry.locationId,entry]));
   return json({serverId,pilot,character:{name:character.name,level:character.progression?.level||1},regions:wastelandRegionDetails,
-   discoveries:found.results.map(location=>({...location,patrolsCleared:patrolByLocation.get(location.id)?.patrolsCleared||0,lastPatrolAt:patrolByLocation.get(location.id)?.lastPatrolAt||null,campStageCleared:patrolByLocation.get(location.id)?.stageCleared||0,nextCampResetAt:campResetWindow(location.resetMode,nowMs).nextResetAt})),worldFirsts:worldFirst.results,events:events.results,
+   discoveries:found.results.map(location=>({...location,patrolsCleared:patrolByLocation.get(location.id)?.patrolsCleared||0,lastPatrolAt:patrolByLocation.get(location.id)?.lastPatrolAt||null,campStageCleared:patrolByLocation.get(location.id)?.stageCleared||0,dungeonRoomsCleared:patrolByLocation.get(location.id)?.dungeonRoomsCleared||0,nextCampResetAt:campResetWindow(location.resetMode,nowMs).nextResetAt})),worldFirsts:worldFirst.results,events:events.results,
    nextExploreAt:cooldown?cooldown.explored_at_ms+exploreCooldownMs:0});
  }catch(e){return json({error:e instanceof Error?e.message:'Wasteland data unavailable.'},(e as any)?.status||503);}
 }

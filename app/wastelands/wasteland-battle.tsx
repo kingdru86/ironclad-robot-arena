@@ -10,19 +10,19 @@ type Fighter={
  supplies:{repair:number;energy:number};
 };
 type Battle={
- id:string;version:number;mode:string;region?:string;regionName?:string;locationId?:string;locationName?:string;campStage?:number;campStages?:number;
+ id:string;version:number;mode:string;region?:string;regionName?:string;locationId?:string;locationName?:string;campStage?:number;campStages?:number;dungeonStage?:number;dungeonRooms?:number;
  tier:string;difficulty:string;status:string;outcome:string|null;turn:number;
  claimed:boolean;player:Fighter;enemy:Fighter;log:{turn:number;type:string;text:string}[];
 };
 type Reward={xp:number;credits:number;levelsGained:number;item:{name:string;itemLevel:number;rarity:string;hiddenTrait:string|null}|null};
 type Reply={battle?:Battle;reward?:Reward;resumed?:boolean;error?:string};
-type Props={pilot:number;serverId:string;regionId:string;regionName:string;locked:boolean;camp?:{id:string;name:string;stageCleared:number}|null;onCancelCamp:()=>void;onRewards:()=>void};
+type Props={pilot:number;serverId:string;regionId:string;regionName:string;locked:boolean;site?:{id:string;name:string;kind:string;stageCleared:number}|null;onCancelSite:()=>void;onRewards:()=>void};
 function pct(v:number,max:number){return Math.max(0,Math.min(100,Math.round(v/(max||1)*100)));}
 function meter(value:number,max:number,label:string,tone:string){
  return <div className="wl-fighter-meter"><div><span>{label}</span><strong>{Math.round(value).toLocaleString()} / {Math.round(max).toLocaleString()}</strong></div>
   <div className={'wl-fighter-bar '+tone}><span style={{width:pct(value,max)+'%'}}/></div></div>;
 }
-export default function WastelandBattle({pilot,serverId,regionId,regionName,locked,camp,onCancelCamp,onRewards}:Props){
+export default function WastelandBattle({pilot,serverId,regionId,regionName,locked,site,onCancelSite,onRewards}:Props){
  const [battle,setBattle]=useState<Battle|null>(null),[loading,setLoading]=useState(true);
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[reward,setReward]=useState<Reward|null>(null);
  const read=useCallback(async()=>{
@@ -54,7 +54,7 @@ export default function WastelandBattle({pilot,serverId,regionId,regionName,lock
   }catch(e){setError(e instanceof Error?e.message:'Combat command failed.');}
   finally{setBusy(false);}
  }
- const start=()=>{setReward(null);void command({action:'start',source:'wastelands',region:regionId,pilot,...(camp?{locationId:camp.id}:{})});};
+ const start=()=>{setReward(null);void command({action:'start',source:'wastelands',region:regionId,pilot,...(site?{locationId:site.id}:{})});};
  const act=(action:'attack'|'skill'|'item'|'run',choice?:string)=>{
   if(!active||!battle||busy)return;
   if(action==='run'&&!window.confirm('Retreat from the Wastelands encounter? No rewards will be earned.'))return;
@@ -62,16 +62,16 @@ export default function WastelandBattle({pilot,serverId,regionId,regionName,lock
  };
  return <section className="wl-panel wl-hunt-panel" aria-label="Wastelands hunting and combat">
   <div className="wl-panel-heading"><span>FIELD OPERATIONS / TURN-BASED PvE</span><h2>Wastelands Hunt</h2></div>
-  <p className="wl-hunt-intro">{camp?`Raid the discovered camp at ${camp.name}. Defeat the patrol, then its commander to secure the site.`:`Patrol ${regionName} for rogue machines and raiders.`} Combat awards experience, credits and equipment to your existing character, with the same server-side claim protections as Arena PvE.</p>
-  {camp&&<div className="wl-camp-target"><span>{camp.stageCleared>=2?'CAMP SECURED':`RAIDER CAMP · STAGE ${camp.stageCleared+1} OF 2`} · {camp.name}</span><button type="button" onClick={onCancelCamp}>RETURN TO RANDOM HUNTS</button></div>}
+  <p className="wl-hunt-intro">{site?(site.kind==='dungeon'?`Enter ${site.name}. Clear the sentinel room, then defeat the guardian to complete the dungeon.`:`Raid ${site.name}. Defeat the patrol, then its commander to secure the camp.`):`Patrol ${regionName} for rogue machines and raiders.`} Combat awards experience, credits and equipment to your existing character, with the same server-side claim protections as Arena PvE.</p>
+  {site&&<div className="wl-camp-target"><span>{site.stageCleared>=2?(site.kind==='dungeon'?'DUNGEON CLEARED':'CAMP SECURED'):`${site.kind==='dungeon'?'DUNGEON · ROOM':'RAIDER CAMP · STAGE'} ${site.stageCleared+1} OF 2`} · {site.name}</span><button type="button" onClick={onCancelSite}>RETURN TO RANDOM HUNTS</button></div>}
   {error&&<p className="wl-error" role="alert">{error}</p>}
   {existing?<p className="wl-hunt-blocked">You have an unfinished Arena encounter. <Link href="/arena">Return to Arena</Link> to complete it before hunting.</p>:
    <>
-    {(!battle||battle.mode!=='wastelands'||battle.status==='finished')&&<button className="wl-primary" disabled={loading||busy||locked||Boolean(claimable)||Boolean(camp&&camp.stageCleared>=2)} onClick={start}>
-     {loading?'LOADING ENCOUNTER…':locked?'REGION LOCKED':claimable?'CLAIM REWARDS TO CONTINUE':busy?'DEPLOYING…':(camp?.stageCleared||0)>=2?'CAMP SECURED':camp?.stageCleared===1?'⚔ CHALLENGE CAMP COMMANDER':camp?'⚔ FIGHT CAMP PATROL':'⚔ HUNT RANDOM ENEMY'}
+    {(!battle||battle.mode!=='wastelands'||battle.status==='finished')&&<button className="wl-primary" disabled={loading||busy||locked||Boolean(claimable)||Boolean(site&&site.stageCleared>=2)} onClick={start}>
+     {loading?'LOADING ENCOUNTER…':locked?'REGION LOCKED':claimable?'CLAIM REWARDS TO CONTINUE':busy?'DEPLOYING…':(site?.stageCleared||0)>=2?(site?.kind==='dungeon'?'DUNGEON CLEARED':'CAMP SECURED'):site?.kind==='dungeon'?(site.stageCleared?'⚔ CHALLENGE DUNGEON GUARDIAN':'⚔ ENTER DUNGEON'):site?.stageCleared===1?'⚔ CHALLENGE CAMP COMMANDER':site?'⚔ FIGHT CAMP PATROL':'⚔ HUNT RANDOM ENEMY'}
     </button>}
     {battle?.mode==='wastelands'&&<div className="wl-combat-area">
-     <div className="wl-hunt-meta"><span>{battle.locationName?`RAIDER CAMP · ${battle.locationName} · STAGE ${battle.campStage||1}/${battle.campStages||2}`:'REGION · '+(battle.regionName||regionName)}</span><span>{battle.tier.toUpperCase()} / TURN {battle.turn}</span></div>
+     <div className="wl-hunt-meta"><span>{battle.locationName?battle.dungeonStage?`DUNGEON · ${battle.locationName} · ROOM ${battle.dungeonStage}/${battle.dungeonRooms||2}`:`RAIDER CAMP · ${battle.locationName} · STAGE ${battle.campStage||1}/${battle.campStages||2}`:'REGION · '+(battle.regionName||regionName)}</span><span>{battle.tier.toUpperCase()} / TURN {battle.turn}</span></div>
      <div className="wl-fighters">
       {[battle.player,battle.enemy].map((unit,index)=><article className={'wl-fighter '+(index?'is-enemy':'is-player')} key={index}>
        <div className="wl-fighter-symbol" aria-hidden="true">{index?'☠':'⬡'}</div>
@@ -106,6 +106,6 @@ export default function WastelandBattle({pilot,serverId,regionId,regionName,lock
      <Link href="/garage">Inspect your equipment in Garage →</Link>
     </div>}
    </>}
-  <p className="wl-disclaimer">This hunt uses the existing PvE combat and equipment reward engine. Camp clears are one-time per character; scheduled resets, multi-room dungeons, and world bosses are upcoming features.</p>
+  <p className="wl-disclaimer">These encounters use the existing PvE combat and reward engine. Site clears follow each location’s configured replay window. Traps, manual resets, and world bosses are planned.</p>
  </section>;
 }
