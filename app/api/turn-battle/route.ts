@@ -106,6 +106,10 @@ export async function POST(request:Request){
     if((build.combat?.consumables?.[key]??3)<1)return json({error:'No supplies left in your inventory.'},409);
    }
    C.act(state,{action:body.command,choice:body.choice},makeRandom);
+   // Lock the Wastelands loot roll into the victorious battle state before
+   // persistence. Repeated claim attempts can never reroll item eligibility.
+   if(state.mode==='wastelands'&&state.status==='finished'&&state.outcome==='victory')
+    state.equipmentDrop=['boss','uber','world'].includes(state.tier)||makeRandom()<.35;
    const steps:any[]=[];
    const actionId=isItem?crypto.randomUUID():null;
    if(actionId)state.actionId=actionId;
@@ -123,7 +127,7 @@ export async function POST(request:Request){
   const builds=JSON.parse(save.payload),build=builds[row.pilot];
   if(!build||build.progression?.cycle!==state.saveCycle)return json({error:'This character has already rebirthed. Rewards cannot be claimed.'},409);
   const tier=state.tier;
-  const dropsItem=state.mode!=='wastelands'||['boss','uber','world'].includes(tier)||makeRandom()<.35;
+  const dropsItem=state.mode!=='wastelands'||['boss','uber','world'].includes(tier)||state.equipmentDrop===true;
   if(dropsItem&&build.inventoryV2.items.length>=I.backpackCapacity)return json({error:'Backpack is full. Free one slot before claiming.'},409);
   const reward=applyServerRate(I.progression.matchRewards({winner:0,mode:'hunt',enemyTier:tier,pilot:row.pilot,difficulty:state.difficulty,progressionSnapshot:{level:state.startLevel,rebirth:build.progression.rebirth||0,cycle:state.saveCycle}}),server.rateMultiplier);
   const gained=I.progression.addExperience(build,reward.xp);
