@@ -43,6 +43,8 @@ try{
  const request=(user,method,body,serverId='vanguard')=>new Request('https://arena.example/api/wastelands?serverId='+serverId,{method,headers:{'oai-authenticated-user-id':user,...(method==='POST'?{Origin:'https://arena.example','Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify({...body,serverId})}:{})});
  const post=async(user,body,serverId)=>{const response=await POST(request(user,'POST',body,serverId));return{status:response.status,data:await response.json()};};
  const get=async(user,serverId)=>{const response=await GET(request(user,'GET',null,serverId));return{status:response.status,data:await response.json()};};
+ assert.equal((await get('')).status,401,'Guests cannot read private expedition records.');
+ assert.equal((await post('',{action:'explore',region:'outskirts'})).status,401,'Guests cannot record discoveries.');
  assert.equal((await get('scout-a')).data.discoveries.length,0);
  assert.equal((await post('scout-a',{action:'explore',region:'scrapyard'})).status,403,'Region gate must use saved level.');
  assert.equal((await post('scout-a',{action:'explore',region:'outskirts'},'forge')).status,409,'Stale server tab cannot explore another world.');
