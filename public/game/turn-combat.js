@@ -22,6 +22,7 @@
   const hp=Math.max(1,Math.round(s.hp*(enemyTier?tier.hp:1)));
   const energy=Math.max(1,s.maxEnergy||100);
   const equipped=I.itemForSlot(build,'weapon'),offhand=I.offhandWeapon(build);
+  const classId=build.classId||build.archetype||'strength';
   const mainBase=Math.max(1,equipped?.baseValue||1),offhandPower=offhand?Math.min(.75,Math.max(.3,.55*(offhand.baseValue||1)/mainBase)):0;
   const hidden=equipped?.slot==='weapon'&&equipped.origin==='found'&&traits[equipped.hiddenTrait]?equipped.hiddenTrait:null;
   return {name:build.name,level:build.progression?.level||1,bp:I.power(build).total,
@@ -29,7 +30,7 @@
    critical:bound(s.crit||0,0,.75),critDamage:s.critDamage||1.5,dodge:bound(s.dodge||0,0,.5),
    block:bound(s.blockChance||0,0,.5),armor:bound(s.armorReduction||0,0,.85),
    resistances:s.resistances||{},damageReduction:s.damageReductions||{},
-   weapon:equipped?.name||'Standard Weapon',hiddenTrait:hidden,classId:build.classId||build.archetype||'strength',className:(globalThis.IroncladClasses?.resolve(build)?.name||(I.classProfiles[build.archetype]||I.classProfiles.strength).name),offhand:offhand?{name:offhand.name,power:offhandPower,hiddenTrait:offhand.origin==='found'&&traits[offhand.hiddenTrait]?offhand.hiddenTrait:null}:null,
+   weapon:equipped?.name||'Standard Weapon',hiddenTrait:hidden,classId,className:(globalThis.IroncladClasses?.resolve(build)?.name||(I.classProfiles[build.archetype]||I.classProfiles.strength).name),classTechnique:classTechniques[classId]||null,offhand:offhand?{name:offhand.name,power:offhandPower,hiddenTrait:offhand.origin==='found'&&traits[offhand.hiddenTrait]?offhand.hiddenTrait:null}:null,
    shield:0,statuses:[],guard:0,phase:0,ability:'shock-burst',supplies:{repair:3,energy:3}};
  }
  function create(build,options={},random=Math.random){

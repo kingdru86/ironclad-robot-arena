@@ -6,6 +6,7 @@ import {useCallback,useEffect,useState} from 'react';
 type Fighter={
  name:string;level:number;hp:number;maxHp:number;energy:number;maxEnergy:number;
  classId:string;className:string;statuses:{name:string;remaining:number}[];
+ classTechnique?:{name:string;cost:number}|null;
  supplies:{repair:number;energy:number};
 };
 type Battle={
@@ -82,7 +83,7 @@ export default function WastelandBattle({pilot,serverId,regionId,regionName,lock
      <div className="wl-combat-log" role="log" aria-label="Combat events" aria-live="polite">{(battle.log||[]).slice(-14).map((entry,index)=><p key={index}><span>T{entry.turn}</span>{entry.text}</p>)}</div>
      {active&&<div className="wl-combat-controls">
       <button disabled={busy} onClick={()=>act('attack')}>⚔ Attack</button>
-      <button disabled={busy} onClick={()=>act('skill','class-technique')}>✦ Class Skill</button>
+      <button disabled={busy||Boolean(battle.player.classTechnique&&battle.player.energy<battle.player.classTechnique.cost)} onClick={()=>act('skill','class-technique')}>✦ {battle.player.classTechnique?.name||'Class Skill'}{battle.player.classTechnique?` · ${battle.player.classTechnique.cost} Energy`:''}</button>
       <button disabled={busy||battle.player.energy<25} onClick={()=>act('skill','shock-burst')}>ϟ Shock Burst</button>
       <button disabled={busy||battle.player.energy<20} onClick={()=>act('skill','repair-pulse')}>✚ Repair Pulse</button>
       <button disabled={busy||battle.player.energy<15} onClick={()=>act('skill','phase-drive')}>◇ Phase Drive</button>

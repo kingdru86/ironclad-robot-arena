@@ -40,6 +40,8 @@ Visual pass (November 9): the approved textual reference is now in `docs/IRONCLA
 
 Public entry follow-up (November 9): homepage, login, signup, ChatGPT callsign registration, and recovery now share the public header and industrial entry layout. Guest desktop and phone browser checks cover the homepage, login, signup, and recovery without horizontal overflow; the authenticated callsign form and full hosted sign-in journey still need user-session verification. Password-only reset remains unavailable and is labeled accordingly.
 
+Wastelands combat follow-up (November 9): concurrent same-version turn requests now have an explicit regression check alongside duplicate starts and claims. The hunt UI reads each robot's class technique name and Energy cost from the canonical turn-combat state; the button disables when current Energy is insufficient. The route tests, TypeScript, and production build pass locally. A real hosted signed-in hunt, reward claim, Garage reload, and phone layout remain the release gate.
+
 **Release gate:** Do not merge or deploy based solely on green CI. Verify completed real authenticated gameplay, persistence, privacy, idempotent rewards and mobile usability on the hosted Site. Avoid assigning a new major subsystem until the first Wastelands hunt/upgrade loop passes.
 
 ---

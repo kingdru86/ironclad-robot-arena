@@ -61,6 +61,7 @@ try {
   assert.equal(sql.prepare("SELECT COUNT(*) AS count FROM turn_battles WHERE user_id=? AND server_id=? AND status='active'").get(user, serverId).count, 1);
   assert.equal(battle.characterId, builds[0].publicCharacterId);
   assert.equal(battle.player.classId, 'dexterity');
+  assert.deepEqual(battle.player.classTechnique, { name: 'Precision Volley', cost: 25 }, 'Battle state exposes the canonical class skill for the combat UI.');
   assert.equal(battle.player.weapon, I.itemForSlot(builds[0], 'weapon').name);
   assert.equal(battle.player.bp, I.power(builds[0]).total);
   assert.equal(battle.player.maxHp, I.combatStats(builds[0]).hp);
@@ -153,9 +154,14 @@ try {
   result = await post({ action: 'start', pilot: 1 });
   assert.equal(result.status, 200);
   const freshBattle = result.data.battle;
-  result = await post({ action: 'turn', battleId: freshBattle.id, version: 1, command: 'attack' });
-  assert.equal(result.status, 200);
+  const concurrentTurns = await Promise.all([
+    post({ action: 'turn', battleId: freshBattle.id, version: 1, command: 'attack' }),
+    post({ action: 'turn', battleId: freshBattle.id, version: 1, command: 'attack' }),
+  ]);
+  assert.deepEqual(concurrentTurns.map(entry => entry.status).sort(), [200, 409], 'Two tabs cannot submit the same turn twice.');
+  result = concurrentTurns.find(entry => entry.status === 200);
   assert.equal(result.data.battle.version, 2);
+  assert.equal((await get()).data.battle.version, 2, 'Only one turn survives a concurrent request.');
   assert.ok(result.data.battle.log.some(entry => entry.type === 'attack' || entry.type === 'critical'));
   result = await post({ action: 'turn', battleId: freshBattle.id, version: 2, command: 'run' });
   assert.equal(result.data.battle.outcome, 'escaped');
@@ -196,7 +202,7 @@ try {
   assert.ok(save()[1].progression.lifetimeXp > huntXpBefore);
   assert.equal((await post({ action: 'claim', battleId: hunt.id, version: 2 })).status, 409);
   assert.equal((await POST(request('POST', { action: 'start', pilot: 1 }, 'forge'))).status, 409);
-  console.log('PASS: selected-character Arena and Wastelands battles, region gates, trusted enemy rolls, Attack/Skills/Items/Run, victory/defeat, refresh, failed action, rewards/no-drop rewards, duplicate claim, full backpack, stale supply, rebirth cycle, slot reuse, and server switching.');
+  console.log('PASS: selected-character Arena and Wastelands battles, region gates, trusted enemy rolls, Attack/Skills/Items/Run, victory/defeat, refresh, failed and concurrent turns, rewards/no-drop rewards, duplicate claim, full backpack, stale supply, rebirth cycle, slot reuse, and server switching.');
 } finally {
   sql?.close();
   await rm(temp, { recursive: true, force: true });
