@@ -38,6 +38,7 @@ export default function WastelandsClient(){
  },[]);
  useEffect(()=>{void refresh().catch(e=>setError(e.message)).finally(()=>setLoading(false));},[refresh]);
  useEffect(()=>{const t=window.setInterval(()=>setNow(Date.now()),1000);return()=>window.clearInterval(t);},[]);
+ useEffect(()=>{const t=window.setInterval(()=>void refresh().catch(()=>{}),45000);return()=>window.clearInterval(t);},[refresh]);
  const regions=data?.regions||fallbackRegions;
  const selected=regions.find(r=>r.id===regionId)||regions[0];
  const level=data?.character.level||1;
