@@ -1,5 +1,12 @@
 // Shared Wastelands content policy. All rolls and discovery writes happen server-side.
 export const wastelandRegions=['outskirts','scrapyard','dead-highway','forbidden-wastes'] as const;
+export const wastelandRegionDetails=[
+ {id:'outskirts',name:'Rustbelt Outskirts',level:1,range:'1–15',description:'Abandoned outskirts and wrecked industrial gates.',tone:'low'},
+ {id:'scrapyard',name:'Scrapyard Expanse',level:10,range:'10–25',description:'Scrap-hauler graveyards and prowling salvage machines.',tone:'medium'},
+ {id:'dead-highway',name:'Dead Highway',level:20,range:'20–40',description:'Collapsed roads, rogue convoys and raider checkpoints.',tone:'high'},
+ {id:'forbidden-wastes',name:'Forbidden Wastes',level:35,range:'35–70',description:'Unstable anomalies and the most dangerous hidden gates.',tone:'extreme'},
+] as const;
+export function wastelandRegionFor(id:string){return wastelandRegionDetails.find(r=>r.id===id);}
 export const wastelandKinds=['dungeon','world-boss','raider-camp','hidden-facility','event'] as const;
 export const wastelandVisibility=['draft','published','disabled'] as const;
 export const wastelandRevealModes=['global','rumor','secret'] as const;
