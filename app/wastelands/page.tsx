@@ -4,6 +4,8 @@ import { getSelectedServerSave } from '../../lib/server-saves';
 import { getPlayContext } from '../../lib/play-context';
 import { getPlayerAccount } from '../../lib/player-account';
 import PublicSiteHeader from '../public-site-header';
+import PresenceHeartbeat from '../presence-heartbeat';
+import WorldTransmission from '../world-transmission';
 import WastelandsClient from './wastelands-client';
 import '../portal.css';
 import '../welcome.css';
@@ -19,10 +21,9 @@ export default async function Wastelands(){
  const build=JSON.parse(save.payload)?.[context.pilot];
  if(!build)return <div className="portal-shell portal-message"><h1>PILOT UNAVAILABLE</h1><Link href="/characters">SELECT CHARACTER</Link></div>;
  return <div className="portal-shell wastelands-page">
+  <PresenceHeartbeat /><WorldTransmission serverId={serverId}/>
   <PublicSiteHeader variant="game" current="explore" userId={user.userId} callsign={account?.callsign}/>
   <main className="wl-wrap">
-   <nav className="wl-nav"><Link href="/explore">← EXPLORE / TOWN</Link><span>{serverId.toUpperCase()} / {build.name}</span></nav>
-   <div className="wl-heading"><span>OUTSIDE THE CITY WALLS</span><h1>THE <em>WASTELANDS.</em></h1><p>Scan the ruins for hidden facilities, raider strongholds, dangerous gates and world-first discoveries. Every server has its own history.</p></div>
    <WastelandsClient/>
   </main>
  </div>;
