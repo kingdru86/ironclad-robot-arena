@@ -1,0 +1,26 @@
+name: Authenticated Social Dock
+on:
+  push:
+    branches:
+      - feature/global-authenticated-social-dock-20261109
+      - main
+  pull_request:
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Social authentication and policy checks
+        run: node --test tests/social-dock.test.mjs
+      - name: Install dependencies
+        run: |
+          corepack enable
+          corepack prepare pnpm@11.25.0 --activate
+          pnpm install --frozen-lockfile
+      - name: Typecheck
+        run: pnpm exec tsc --noEmit

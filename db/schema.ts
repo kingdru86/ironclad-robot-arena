@@ -280,3 +280,24 @@ export const wastelandWorldEvents=sqliteTable('wasteland_world_events',{
  eventType:text('event_type').notNull(),title:text('title').notNull(),body:text('body').notNull(),
  occurredAt:text('occurred_at').notNull(),
 },t=>[index('wasteland_world_events_server_time_idx').on(t.serverId,t.occurredAt)]);
+
+export const socialMessages=sqliteTable('social_messages',{
+ id:text('id').primaryKey(),scope:text('scope').notNull(),serverId:text('server_id'),
+ senderId:text('sender_id').notNull(),recipientId:text('recipient_id'),body:text('body').notNull(),
+ createdAt:text('created_at').notNull(),createdAtMs:integer('created_at_ms').notNull(),
+},t=>[
+ index('social_messages_scope_time_idx').on(t.scope,t.serverId,t.createdAtMs),
+ index('social_messages_sender_time_idx').on(t.senderId,t.createdAtMs),
+ index('social_messages_recipient_time_idx').on(t.recipientId,t.createdAtMs),
+]);
+export const socialReadState=sqliteTable('social_read_state',{
+ userId:text('user_id').notNull(),channel:text('channel').notNull(),readAtMs:integer('read_at_ms').notNull(),
+},t=>[primaryKey({columns:[t.userId,t.channel]})]);
+export const socialFriendships=sqliteTable('social_friendships',{
+ requesterId:text('requester_id').notNull(),receiverId:text('receiver_id').notNull(),
+ status:text('status').notNull().default('pending'),
+ createdAt:text('created_at').notNull(),updatedAt:text('updated_at').notNull(),
+},t=>[
+ primaryKey({columns:[t.requesterId,t.receiverId]}),
+ index('social_friendships_receiver_status_idx').on(t.receiverId,t.status),
+]);
