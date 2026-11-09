@@ -39,3 +39,13 @@ test('Wastelands UI uses actual battle state, controlled actions and rewards',()
  assert.match(wrapper,/regionId=\{regionId\}/);
  assert.match(read('app/api/wastelands/route.ts'),/return json\(\{serverId,pilot,/);
 });
+
+test('Wastelands ordinary loot chance is committed on victory, bosses always drop',()=>{
+ const route=read('app/api/turn-battle/route.ts');
+ assert.match(route,/state\.equipmentDrop=\['boss','uber','world'\]\.includes\(state\.tier\)\|\|makeRandom\(\)<\.35/);
+ assert.match(route,/state\.equipmentDrop===true/);
+ assert.match(route,/if\(item\)build\.inventoryV2\.items\.push\(item\)/);
+ assert.match(route,/item:item\?/);
+ const panel=read('app/wastelands/wasteland-battle.tsx');
+ assert.match(panel,/No equipment dropped this encounter/);
+});
