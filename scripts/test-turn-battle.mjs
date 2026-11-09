@@ -256,6 +256,13 @@ try {
   assert.ok(result.data.reward.item, 'Commander rewards use the existing boss loot rule.');
   assert.equal((await post({ action: 'claim', battleId: commander.id, version: 2 })).status, 409);
   assert.equal((await post({ action: 'start', pilot: 1, source: 'wastelands', region: 'outskirts', locationId: 'camp-open' })).status, 409, 'A secured camp cannot be restarted.');
+  sql.prepare("UPDATE wasteland_locations SET reset_mode='daily' WHERE id='camp-open'").run();
+  result = await post({ action: 'start', pilot: 1, source: 'wastelands', region: 'outskirts', locationId: 'camp-open' });
+  assert.equal(result.status, 200, JSON.stringify(result.data));
+  assert.equal(result.data.battle.campStage, 1, 'A daily camp starts a new clear window without deleting its old victories.');
+  assert.match(result.data.battle.campCycle, /^\d{4}-\d\d-\d\dT00:00:00.000Z$/);
+  assert.equal((await post({ action: 'turn', battleId: result.data.battle.id, version: 1, command: 'run' })).data.battle.outcome, 'escaped');
+  assert.equal(sql.prepare("SELECT COUNT(*) AS count FROM turn_battles WHERE json_extract(state,'$.locationId')='camp-open' AND claimed_at IS NOT NULL").get().count, 2, 'Replay leaves historical rewards and clears untouched.');
   assert.equal((await POST(request('POST', { action: 'start', pilot: 1 }, 'forge'))).status, 409);
   console.log('PASS: selected-character Arena and Wastelands battles, two-stage discovered Raider Camps and access gates, trusted enemy rolls, Attack/Skills/Items/Run, victory/defeat, refresh, failed and concurrent turns, rewards/no-drop rewards, duplicate claim, full backpack, stale supply, rebirth cycle, slot reuse, and server switching.');
 } finally {

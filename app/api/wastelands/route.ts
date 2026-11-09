@@ -2,7 +2,7 @@ import { env } from 'cloudflare:workers';
 import { getSelectedServerSave } from '../../../lib/server-saves';
 import { getPlayContext } from '../../../lib/play-context';
 import { getPlayableServer } from '../../../lib/servers';
-import { rollDiscovery,canExploreLocation,discoveryNotice,exploreCooldownMs,fieldReportFor,wastelandRegions,wastelandRegionDetails,wastelandRegionFor,type WastelandLocation } from '../../../lib/wastelands';
+import { rollDiscovery,canExploreLocation,discoveryNotice,exploreCooldownMs,fieldReportFor,wastelandRegions,wastelandRegionDetails,wastelandRegionFor,campResetWindow,type WastelandLocation } from '../../../lib/wastelands';
 
 export const dynamic='force-dynamic';
 const headers={'Cache-Control':'private, no-store','Vary':'oai-authenticated-user-id'};
@@ -27,8 +27,9 @@ async function session(request:Request,requestedServerId?:string|null){
 export async function GET(request:Request){
  try{
   const {userId,serverId,pilot,character}=await session(request,new URL(request.url).searchParams.get('serverId'));
+  const nowMs=Date.now(),dailyCycle=campResetWindow('daily',nowMs).cycle,weeklyCycle=campResetWindow('weekly',nowMs).cycle;
   const [found,worldFirst,events,cooldown,patrols]=await Promise.all([
-   env.DB!.prepare(`SELECT l.id,l.name,l.kind,l.region,l.description,l.visibility,l.minimum_level AS minimumLevel,p.discovered_at AS discoveredAt,
+   env.DB!.prepare(`SELECT l.id,l.name,l.kind,l.region,l.description,l.visibility,l.reset_mode AS resetMode,l.minimum_level AS minimumLevel,p.discovered_at AS discoveredAt,
       d.callsign AS firstCallsign,d.character_name AS firstCharacter,d.discovered_at AS firstAt
       FROM wasteland_player_discoveries p JOIN wasteland_locations l ON l.id=p.location_id
       LEFT JOIN wasteland_discoveries d ON d.location_id=l.id
@@ -40,16 +41,20 @@ export async function GET(request:Request){
       ORDER BY d.discovered_at DESC LIMIT 40`).bind(serverId).all<any>(),
    env.DB!.prepare('SELECT event_type AS type,title,body,occurred_at AS occurredAt FROM wasteland_world_events WHERE server_id=? ORDER BY occurred_at DESC LIMIT 20').bind(serverId).all<any>(),
    env.DB!.prepare('SELECT explored_at_ms FROM wasteland_exploration_cooldowns WHERE user_id=? AND server_id=?').bind(userId,serverId).first<{explored_at_ms:number}>(),
-   env.DB!.prepare(`SELECT json_extract(state,'$.locationId') AS locationId,COUNT(*) AS patrolsCleared,
-     MAX(claimed_at) AS lastPatrolAt,COALESCE(MAX(CAST(json_extract(state,'$.campStage') AS INTEGER)),0) AS stageCleared FROM turn_battles
-     WHERE user_id=? AND server_id=? AND status='finished' AND claimed_at IS NOT NULL
-      AND json_extract(state,'$.characterId')=? AND json_extract(state,'$.outcome')='victory'
-      AND json_extract(state,'$.locationId') IS NOT NULL
-     GROUP BY json_extract(state,'$.locationId')`).bind(userId,serverId,character.publicCharacterId).all<{locationId:string;patrolsCleared:number;lastPatrolAt:string;stageCleared:number}>(),
+   env.DB!.prepare(`SELECT json_extract(b.state,'$.locationId') AS locationId,COUNT(*) AS patrolsCleared,
+     MAX(b.claimed_at) AS lastPatrolAt,COALESCE(MAX(CASE
+       WHEN l.reset_mode='daily' AND json_extract(b.state,'$.campCycle')=? THEN CAST(json_extract(b.state,'$.campStage') AS INTEGER)
+       WHEN l.reset_mode='weekly' AND json_extract(b.state,'$.campCycle')=? THEN CAST(json_extract(b.state,'$.campStage') AS INTEGER)
+       WHEN l.reset_mode NOT IN ('daily','weekly') THEN CAST(json_extract(b.state,'$.campStage') AS INTEGER)
+       ELSE 0 END),0) AS stageCleared FROM turn_battles b
+     JOIN wasteland_locations l ON l.id=json_extract(b.state,'$.locationId') AND l.server_id=b.server_id
+     WHERE b.user_id=? AND b.server_id=? AND b.status='finished' AND b.claimed_at IS NOT NULL
+      AND json_extract(b.state,'$.characterId')=? AND json_extract(b.state,'$.outcome')='victory'
+     GROUP BY json_extract(b.state,'$.locationId')`).bind(dailyCycle,weeklyCycle,userId,serverId,character.publicCharacterId).all<{locationId:string;patrolsCleared:number;lastPatrolAt:string;stageCleared:number}>(),
   ]);
   const patrolByLocation=new Map(patrols.results.map(entry=>[entry.locationId,entry]));
   return json({serverId,pilot,character:{name:character.name,level:character.progression?.level||1},regions:wastelandRegionDetails,
-   discoveries:found.results.map(location=>({...location,patrolsCleared:patrolByLocation.get(location.id)?.patrolsCleared||0,lastPatrolAt:patrolByLocation.get(location.id)?.lastPatrolAt||null,campStageCleared:patrolByLocation.get(location.id)?.stageCleared||0})),worldFirsts:worldFirst.results,events:events.results,
+   discoveries:found.results.map(location=>({...location,patrolsCleared:patrolByLocation.get(location.id)?.patrolsCleared||0,lastPatrolAt:patrolByLocation.get(location.id)?.lastPatrolAt||null,campStageCleared:patrolByLocation.get(location.id)?.stageCleared||0,nextCampResetAt:campResetWindow(location.resetMode,nowMs).nextResetAt})),worldFirsts:worldFirst.results,events:events.results,
    nextExploreAt:cooldown?cooldown.explored_at_ms+exploreCooldownMs:0});
  }catch(e){return json({error:e instanceof Error?e.message:'Wasteland data unavailable.'},(e as any)?.status||503);}
 }

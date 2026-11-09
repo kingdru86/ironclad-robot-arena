@@ -75,8 +75,8 @@ try{
   .run('camp-record','vanguard','Old Raider Camp','outskirts','raider-camp','A discovered camp.',1,10000,'published','global','never',now,now,'owner');
  sql.prepare('INSERT INTO wasteland_player_discoveries(user_id,server_id,location_id,character_id,discovered_at) VALUES(?,?,?,?,?)')
   .run('scout-a','vanguard','camp-record',characterA.publicCharacterId,now);
- const recordBattle=(id,characterId,outcome,claimedAt,world='vanguard',campStage=null)=>sql.prepare('INSERT INTO turn_battles(id,user_id,server_id,pilot,state,version,status,claimed_at,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)')
-  .run(id,'scout-a',world,0,JSON.stringify({locationId:'camp-record',characterId,outcome,campStage}),2,'finished',claimedAt,now,now);
+ const recordBattle=(id,characterId,outcome,claimedAt,world='vanguard',campStage=null,campCycle=null)=>sql.prepare('INSERT INTO turn_battles(id,user_id,server_id,pilot,state,version,status,claimed_at,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)')
+  .run(id,'scout-a',world,0,JSON.stringify({locationId:'camp-record',characterId,outcome,campStage,campCycle}),2,'finished',claimedAt,now,now);
  recordBattle('claimed-camp',characterA.publicCharacterId,'victory',now,'vanguard',1);
  recordBattle('unclaimed-camp',characterA.publicCharacterId,'victory',null);
  recordBattle('lost-camp',characterA.publicCharacterId,'defeat',now);
@@ -88,6 +88,16 @@ try{
  assert.equal(campRecord.lastPatrolAt,now);
  recordBattle('claimed-commander',characterA.publicCharacterId,'victory',now,'vanguard',2);
  assert.equal((await get('scout-a')).data.discoveries.find(location=>location.id==='camp-record').campStageCleared,2,'Claimed commander victory secures the camp.');
+ sql.prepare("UPDATE wasteland_locations SET reset_mode='daily' WHERE id='camp-record'").run();
+ const {campResetWindow}=await import(pathToFileURL(path.join(temp,'wastelands.mjs')));
+ const cycle=campResetWindow('daily',Date.now());
+ assert.equal((await get('scout-a')).data.discoveries.find(location=>location.id==='camp-record').campStageCleared,0,'Historic one-time clears do not secure a new daily window.');
+ recordBattle('daily-patrol',characterA.publicCharacterId,'victory',now,'vanguard',1,cycle.cycle);
+ const dailyRecord=(await get('scout-a')).data.discoveries.find(location=>location.id==='camp-record');
+ assert.equal(dailyRecord.campStageCleared,1);
+ assert.equal(dailyRecord.nextCampResetAt,cycle.nextResetAt);
+ assert.equal(campResetWindow('weekly',Date.parse('2026-11-11T12:00:00Z')).cycle,'2026-11-09T00:00:00.000Z','Weekly replays begin Monday UTC.');
+ assert.equal(campResetWindow('manual',Date.now()).cycle,null,'Manual mode remains inactive.');
  assert.equal((await get('scout-b')).data.discoveries.some(location=>location.id==='camp-record'),false,'Other accounts cannot see camp progress.');
  const secondCharacter={publicCharacterId:crypto.randomUUID(),name:'scout-a-alt',progression:{level:1}};
  sql.prepare('UPDATE server_robot_saves SET payload=? WHERE user_id=? AND server_id=?').run(JSON.stringify([characterA,secondCharacter]),'scout-a','vanguard');

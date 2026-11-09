@@ -3,7 +3,7 @@ import {z} from 'zod';
 import {getSelectedServerSave} from '../../../lib/server-saves';
 import {getPlayableServer} from '../../../lib/servers';
 import {applyServerRate} from '../../../lib/server-rates';
-import {wastelandRegions,wastelandRegionFor} from '../../../lib/wastelands';
+import {wastelandRegions,wastelandRegionFor,campResetWindow} from '../../../lib/wastelands';
 import {rollWastelandEncounter} from '../../../lib/wasteland-encounters';
 import '../../../public/game/items-engine.js';
 import '../../../public/game/turn-combat.js';
@@ -64,22 +64,25 @@ export async function POST(request:Request){
    const builds=JSON.parse(save.payload),build=builds[body.pilot];
    if(!build?.inventoryV2)return json({error:'Initialize this character’s equipment first.'},409);
    let encounter:ReturnType<typeof rollWastelandEncounter>=null;
-   let camp:{id:string;name:string;region:string;minimum_level:number}|null=null;
+   let camp:{id:string;name:string;region:string;minimum_level:number;reset_mode:string}|null=null;
    let campStage=0;
+   let campCycle:string|null=null;
    if(body.source==='wastelands'){
     if(!body.region)return json({error:'Select a Wastelands region.'},400);
     const region=wastelandRegionFor(body.region);
     if(!region||(build.progression?.level||1)<region.level)return json({error:'Your character cannot enter this region.'},403);
     if(body.locationId){
-     camp=await db.prepare(`SELECT l.id,l.name,l.region,l.minimum_level FROM wasteland_locations l
+     camp=await db.prepare(`SELECT l.id,l.name,l.region,l.minimum_level,l.reset_mode FROM wasteland_locations l
       WHERE l.id=? AND l.server_id=? AND l.region=? AND l.kind='raider-camp' AND l.visibility='published'
       AND EXISTS(SELECT 1 FROM wasteland_player_discoveries p
-       WHERE p.location_id=l.id AND p.user_id=? AND p.server_id=?)`).bind(body.locationId,serverId,body.region,userId,serverId).first<{id:string;name:string;region:string;minimum_level:number}>();
+       WHERE p.location_id=l.id AND p.user_id=? AND p.server_id=?)`).bind(body.locationId,serverId,body.region,userId,serverId).first<{id:string;name:string;region:string;minimum_level:number;reset_mode:string}>();
      if(!camp||camp.minimum_level>(build.progression?.level||1))return json({error:'This Raider Camp is not available to your character.'},403);
+     campCycle=campResetWindow(camp.reset_mode,Date.parse(now)).cycle;
      const progress=await db.prepare(`SELECT COALESCE(MAX(CAST(json_extract(state,'$.campStage') AS INTEGER)),0) AS stageCleared
       FROM turn_battles WHERE user_id=? AND server_id=? AND status='finished' AND claimed_at IS NOT NULL
        AND json_extract(state,'$.characterId')=? AND json_extract(state,'$.locationId')=?
-       AND json_extract(state,'$.outcome')='victory'`).bind(userId,serverId,characterId,camp.id).first<{stageCleared:number}>();
+       AND json_extract(state,'$.outcome')='victory'
+       AND (? IS NULL OR json_extract(state,'$.campCycle')=?)`).bind(userId,serverId,characterId,camp.id,campCycle,campCycle).first<{stageCleared:number}>();
      if((progress?.stageCleared||0)>=2)return json({error:'This Raider Camp has already been secured by this character.'},409);
      campStage=(progress?.stageCleared||0)+1;
     }
@@ -91,7 +94,7 @@ export async function POST(request:Request){
     state.mode='wastelands';
     state.region=encounter.region;
     state.regionName=encounter.regionName;
-    if(camp){state.locationId=camp.id;state.locationName=camp.name;state.campStage=campStage;state.campStages=2;}
+    if(camp){state.locationId=camp.id;state.locationName=camp.name;state.campStage=campStage;state.campStages=2;state.campCycle=campCycle;}
     state.enemy.name=camp?(campStage===2?'Raider Commander':'Raider Patrol'):encounter.enemyName;
     state.log[0].text=camp
      ?'Raider Camp stage '+campStage+'/2: '+state.player.name+' encounters '+state.enemy.name+' at '+camp.name+'.'
