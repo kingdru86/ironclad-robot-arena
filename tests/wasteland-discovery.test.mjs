@@ -53,3 +53,24 @@ test('database enforces one world first per location and one personal find per a
  assert.match(sql,/PRIMARY KEY \(`user_id`,`server_id`,`location_id`\)/);
  assert.match(sql,/`event_key` text PRIMARY KEY NOT NULL/);
 });
+
+test('all four Wasteland regions have ascending server-side access levels',()=>{
+ const source=readFileSync(new URL('../lib/wastelands.ts',import.meta.url),'utf8');
+ assert.match(source,/id:'outskirts'.*level:1/);
+ assert.match(source,/id:'scrapyard'.*level:10/);
+ assert.match(source,/id:'dead-highway'.*level:20/);
+ assert.match(source,/id:'forbidden-wastes'.*level:35/);
+ const handler=readFileSync(new URL('../app/api/wastelands/route.ts',import.meta.url),'utf8');
+ assert.match(handler,/wastelandRegions.includes\(body\?\.region\)/);
+ assert.match(handler,/character.progression\?\.level\|\|1\)<region.level/);
+ assert.match(handler,/l.server_id=\? AND l.region=\?/);
+});
+test('discovery server owns rolls, cooldown, player identity and events',()=>{
+ const handler=readFileSync(new URL('../app/api/wastelands/route.ts',import.meta.url),'utf8');
+ assert.match(handler,/crypto.getRandomValues/);
+ assert.match(handler,/wasteland_exploration_cooldowns/);
+ assert.match(handler,/ON CONFLICT\(user_id,server_id\) DO UPDATE/);
+ assert.match(handler,/ON CONFLICT\(location_id\) DO NOTHING/);
+ assert.match(handler,/INSERT INTO wasteland_world_events/);
+ assert.match(handler,/character.publicCharacterId/);
+});
