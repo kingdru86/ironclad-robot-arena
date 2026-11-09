@@ -41,15 +41,15 @@ export async function GET(request:Request){
    env.DB!.prepare('SELECT event_type AS type,title,body,occurred_at AS occurredAt FROM wasteland_world_events WHERE server_id=? ORDER BY occurred_at DESC LIMIT 20').bind(serverId).all<any>(),
    env.DB!.prepare('SELECT explored_at_ms FROM wasteland_exploration_cooldowns WHERE user_id=? AND server_id=?').bind(userId,serverId).first<{explored_at_ms:number}>(),
    env.DB!.prepare(`SELECT json_extract(state,'$.locationId') AS locationId,COUNT(*) AS patrolsCleared,
-     MAX(claimed_at) AS lastPatrolAt FROM turn_battles
+     MAX(claimed_at) AS lastPatrolAt,COALESCE(MAX(CAST(json_extract(state,'$.campStage') AS INTEGER)),0) AS stageCleared FROM turn_battles
      WHERE user_id=? AND server_id=? AND status='finished' AND claimed_at IS NOT NULL
       AND json_extract(state,'$.characterId')=? AND json_extract(state,'$.outcome')='victory'
       AND json_extract(state,'$.locationId') IS NOT NULL
-     GROUP BY json_extract(state,'$.locationId')`).bind(userId,serverId,character.publicCharacterId).all<{locationId:string;patrolsCleared:number;lastPatrolAt:string}>(),
+     GROUP BY json_extract(state,'$.locationId')`).bind(userId,serverId,character.publicCharacterId).all<{locationId:string;patrolsCleared:number;lastPatrolAt:string;stageCleared:number}>(),
   ]);
   const patrolByLocation=new Map(patrols.results.map(entry=>[entry.locationId,entry]));
   return json({serverId,pilot,character:{name:character.name,level:character.progression?.level||1},regions:wastelandRegionDetails,
-   discoveries:found.results.map(location=>({...location,patrolsCleared:patrolByLocation.get(location.id)?.patrolsCleared||0,lastPatrolAt:patrolByLocation.get(location.id)?.lastPatrolAt||null})),worldFirsts:worldFirst.results,events:events.results,
+   discoveries:found.results.map(location=>({...location,patrolsCleared:patrolByLocation.get(location.id)?.patrolsCleared||0,lastPatrolAt:patrolByLocation.get(location.id)?.lastPatrolAt||null,campStageCleared:patrolByLocation.get(location.id)?.stageCleared||0})),worldFirsts:worldFirst.results,events:events.results,
    nextExploreAt:cooldown?cooldown.explored_at_ms+exploreCooldownMs:0});
  }catch(e){return json({error:e instanceof Error?e.message:'Wasteland data unavailable.'},(e as any)?.status||503);}
 }

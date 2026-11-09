@@ -3,7 +3,7 @@ import Link from 'next/link';
 import WastelandBattle from './wasteland-battle';
 import { useCallback,useEffect,useState } from 'react';
 
-type Discovered={id:string;name:string;kind:string;region:string;description:string;visibility?:string;minimumLevel?:number;patrolsCleared?:number;lastPatrolAt?:string|null;discoveredAt:string;firstCallsign?:string;firstCharacter?:string;firstAt?:string};
+type Discovered={id:string;name:string;kind:string;region:string;description:string;visibility?:string;minimumLevel?:number;patrolsCleared?:number;campStageCleared?:number;lastPatrolAt?:string|null;discoveredAt:string;firstCallsign?:string;firstCharacter?:string;firstAt?:string};
 type First={locationId:string;name:string;region:string;kind:string;callsign:string;characterName:string;discoveredAt:string};
 type Event={type:string;title:string;body:string;occurredAt:string};
 type Region={id:string;name:string;level:number;range:string;description:string;tone:string};
@@ -44,6 +44,7 @@ export default function WastelandsClient({serverId}:{serverId:string}){
  useEffect(()=>{const t=window.setInterval(()=>void refresh().catch(()=>{}),45000);return()=>window.clearInterval(t);},[refresh]);
  const regions=data?.regions||fallbackRegions;
  const selected=regions.find(r=>r.id===regionId)||regions[0];
+ const selectedCamp=camp?data?.discoveries.find(location=>location.id===camp.id):null;
  const level=data?.character.level||1;
  const locked=level<selected.level;
  const seconds=Math.max(0,Math.ceil(((data?.nextExploreAt||0)-now)/1000));
@@ -133,11 +134,11 @@ export default function WastelandsClient({serverId}:{serverId:string}){
      </select>
      <p className="wl-hunt-intro">{selected.description} {locked?'Your robot must reach Level '+selected.level+' to enter.':'Your robot meets the minimum level requirement.'}</p>
     </section>
-    {data&&<WastelandBattle pilot={data.pilot} serverId={data.serverId} regionId={regionId} regionName={selected.name} locked={locked} camp={camp} onCancelCamp={()=>setCamp(null)} onRewards={()=>{void refresh().catch(()=>{});}}/>}
+    {data&&<WastelandBattle pilot={data.pilot} serverId={data.serverId} regionId={regionId} regionName={selected.name} locked={locked} camp={camp?{...camp,stageCleared:selectedCamp?.campStageCleared||0}:null} onCancelCamp={()=>setCamp(null)} onRewards={()=>{void refresh().catch(()=>{});}}/>}
    </div>}
    {tab==='locations'&&<section className="wl-panel"><div className="wl-panel-heading"><span>PERSONAL EXPLORATION LOG</span><h2>Discovered Locations</h2></div>
     {!data?.discoveries.length?<p className="wl-empty">You have not discovered any hidden locations on this server.</p>:
-     <div className="wl-record-grid">{data.discoveries.map(loc=><article className="wl-record" key={loc.id}><span>{titleCase(loc.kind)} / {titleCase(loc.region)}</span><h3>{loc.name}</h3><p>{loc.description}</p><small>Discovered {fmt(loc.discoveredAt)}</small>{loc.kind==='raider-camp'&&<div className="wl-camp-progress"><strong>{loc.patrolsCleared||0} PATROLS CLEARED</strong>{loc.lastPatrolAt&&<small>Last victory {fmt(loc.lastPatrolAt)}</small>}</div>}{loc.kind==='raider-camp'&&loc.visibility==='published'&&level>=(loc.minimumLevel||1)&&<button type="button" className="wl-secondary-link" onClick={()=>patrolCamp(loc)}>⚔ PATROL CAMP →</button>}</article>)}</div>}
+     <div className="wl-record-grid">{data.discoveries.map(loc=><article className="wl-record" key={loc.id}><span>{titleCase(loc.kind)} / {titleCase(loc.region)}</span><h3>{loc.name}</h3><p>{loc.description}</p><small>Discovered {fmt(loc.discoveredAt)}</small>{loc.kind==='raider-camp'&&<div className="wl-camp-progress"><strong>{(loc.campStageCleared||0)>=2?'CAMP SECURED':`STAGE ${(loc.campStageCleared||0)+1} OF 2`}</strong><small>{loc.patrolsCleared||0} claimed camp victories{loc.lastPatrolAt?` · Last ${fmt(loc.lastPatrolAt)}`:''}</small></div>}{loc.kind==='raider-camp'&&loc.visibility==='published'&&level>=(loc.minimumLevel||1)&&(loc.campStageCleared||0)<2&&<button type="button" className="wl-secondary-link" onClick={()=>patrolCamp(loc)}>⚔ {loc.campStageCleared?'CHALLENGE COMMANDER':'FIGHT CAMP PATROL'} →</button>}</article>)}</div>}
    </section>}
    {tab==='intel'&&<section className="wl-panel"><div className="wl-panel-heading"><span>REGIONAL INTELLIGENCE</span><h2>Wasteland Threat Briefing</h2></div>
     <div className="wl-record-grid">{regions.map(r=><article className="wl-record" key={r.id}><span>THREAT LEVEL / {r.tone.toUpperCase()}</span><h3>{r.name}</h3><p>{r.description}</p><small>Recommended access: Level {r.level}+</small></article>)}</div>

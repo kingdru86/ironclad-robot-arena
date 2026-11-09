@@ -65,6 +65,7 @@ export async function POST(request:Request){
    if(!build?.inventoryV2)return json({error:'Initialize this character’s equipment first.'},409);
    let encounter:ReturnType<typeof rollWastelandEncounter>=null;
    let camp:{id:string;name:string;region:string;minimum_level:number}|null=null;
+   let campStage=0;
    if(body.source==='wastelands'){
     if(!body.region)return json({error:'Select a Wastelands region.'},400);
     const region=wastelandRegionFor(body.region);
@@ -75,19 +76,25 @@ export async function POST(request:Request){
       AND EXISTS(SELECT 1 FROM wasteland_player_discoveries p
        WHERE p.location_id=l.id AND p.user_id=? AND p.server_id=?)`).bind(body.locationId,serverId,body.region,userId,serverId).first<{id:string;name:string;region:string;minimum_level:number}>();
      if(!camp||camp.minimum_level>(build.progression?.level||1))return json({error:'This Raider Camp is not available to your character.'},403);
+     const progress=await db.prepare(`SELECT COALESCE(MAX(CAST(json_extract(state,'$.campStage') AS INTEGER)),0) AS stageCleared
+      FROM turn_battles WHERE user_id=? AND server_id=? AND status='finished' AND claimed_at IS NOT NULL
+       AND json_extract(state,'$.characterId')=? AND json_extract(state,'$.locationId')=?
+       AND json_extract(state,'$.outcome')='victory'`).bind(userId,serverId,characterId,camp.id).first<{stageCleared:number}>();
+     if((progress?.stageCleared||0)>=2)return json({error:'This Raider Camp has already been secured by this character.'},409);
+     campStage=(progress?.stageCleared||0)+1;
     }
     encounter=rollWastelandEncounter(body.region,build.progression?.level||1,makeRandom);
     if(!encounter)return json({error:'No encounter is available in this region.'},409);
    }
-   const state=C.create(build,{pilot:body.pilot,tier:encounter?.tier||body.tier,difficulty:encounter?.difficulty||body.difficulty},makeRandom);
+   const state=C.create(build,{pilot:body.pilot,tier:campStage===2?'boss':encounter?.tier||body.tier,difficulty:encounter?.difficulty||body.difficulty},makeRandom);
    if(encounter){
     state.mode='wastelands';
     state.region=encounter.region;
     state.regionName=encounter.regionName;
-    if(camp){state.locationId=camp.id;state.locationName=camp.name;}
-    state.enemy.name=camp?'Raider Patrol':encounter.enemyName;
+    if(camp){state.locationId=camp.id;state.locationName=camp.name;state.campStage=campStage;state.campStages=2;}
+    state.enemy.name=camp?(campStage===2?'Raider Commander':'Raider Patrol'):encounter.enemyName;
     state.log[0].text=camp
-     ?'Raider Camp patrol: '+state.player.name+' encounters a Raider Patrol at '+camp.name+'.'
+     ?'Raider Camp stage '+campStage+'/2: '+state.player.name+' encounters '+state.enemy.name+' at '+camp.name+'.'
      :'Wastelands encounter: '+state.player.name+' encounters '+encounter.enemyName+' in '+encounter.regionName+'.';
    }
    state.characterId=characterId;

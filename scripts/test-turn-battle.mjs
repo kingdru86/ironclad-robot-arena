@@ -224,6 +224,7 @@ try {
   const campBattle = result.data.battle;
   assert.equal(campBattle.locationId, 'camp-open');
   assert.equal(campBattle.locationName, 'CAMP-OPEN');
+  assert.equal(campBattle.campStage, 1);
   assert.equal(campBattle.enemy.name, 'Raider Patrol');
   assert.equal(campBattle.tier, 'regular', 'Camp entry cannot forge a stronger reward tier.');
   assert.equal((await get()).data.battle.locationId, 'camp-open', 'Camp identity survives refresh.');
@@ -236,8 +237,27 @@ try {
   assert.equal(result.status, 200, JSON.stringify(result.data));
   assert.equal(save()[1].progression.lifetimeXp - beforeCamp.progression.lifetimeXp, result.data.reward.xp);
   assert.equal((await post({ action: 'claim', battleId: campBattle.id, version: 2 })).status, 409);
+  const commanderBag = save(); commanderBag[1].inventoryV2.items.pop();
+  sql.prepare('UPDATE server_robot_saves SET payload=?,revision=revision+1 WHERE user_id=? AND server_id=?').run(JSON.stringify(commanderBag), user, serverId);
+  result = await post({ action: 'start', pilot: 1, source: 'wastelands', region: 'outskirts', locationId: 'camp-open', tier: 'regular' });
+  assert.equal(result.status, 200, JSON.stringify(result.data));
+  const commander = result.data.battle;
+  assert.equal(commander.campStage, 2);
+  assert.equal(commander.tier, 'boss', 'The final stage uses the existing boss reward tier.');
+  assert.equal(commander.enemy.name, 'Raider Commander');
+  const commanderState = JSON.parse(sql.prepare('SELECT state FROM turn_battles WHERE id=?').get(commander.id).state);
+  commanderState.enemy.hp = 1; commanderState.enemy.dodge = 0; commanderState.enemy.block = 0;
+  sql.prepare('UPDATE turn_battles SET state=? WHERE id=?').run(JSON.stringify(commanderState), commander.id);
+  result = await post({ action: 'turn', battleId: commander.id, version: 1, command: 'skill', choice: 'class-technique' });
+  assert.equal(result.data.battle.outcome, 'victory');
+  assert.equal(result.data.battle.equipmentDrop, true, 'Existing boss drops remain guaranteed.');
+  result = await post({ action: 'claim', battleId: commander.id, version: 2 });
+  assert.equal(result.status, 200, JSON.stringify(result.data));
+  assert.ok(result.data.reward.item, 'Commander rewards use the existing boss loot rule.');
+  assert.equal((await post({ action: 'claim', battleId: commander.id, version: 2 })).status, 409);
+  assert.equal((await post({ action: 'start', pilot: 1, source: 'wastelands', region: 'outskirts', locationId: 'camp-open' })).status, 409, 'A secured camp cannot be restarted.');
   assert.equal((await POST(request('POST', { action: 'start', pilot: 1 }, 'forge'))).status, 409);
-  console.log('PASS: selected-character Arena and Wastelands battles, discovered Raider Camp patrols and access gates, trusted enemy rolls, Attack/Skills/Items/Run, victory/defeat, refresh, failed and concurrent turns, rewards/no-drop rewards, duplicate claim, full backpack, stale supply, rebirth cycle, slot reuse, and server switching.');
+  console.log('PASS: selected-character Arena and Wastelands battles, two-stage discovered Raider Camps and access gates, trusted enemy rolls, Attack/Skills/Items/Run, victory/defeat, refresh, failed and concurrent turns, rewards/no-drop rewards, duplicate claim, full backpack, stale supply, rebirth cycle, slot reuse, and server switching.');
 } finally {
   sql?.close();
   await rm(temp, { recursive: true, force: true });
