@@ -6,9 +6,11 @@ export type ServerAnnouncement = { id: string; serverId: string | null; title: s
 type ActivityRow = { id: string; category: string; title: string; detail: string; amount: number | null; occurred_at: string };
 type AnnouncementRow = { id: string; server_id: string | null; title: string; body: string; published_at: string };
 type MatchRow = { id: string; server_id: string | null; summary: string; created_at: string; loot_claimed_at: string | null };
+type TurnRow = { id: string; state: string; updated_at: string };
+type RewardRow = { match_id: string; xp: number; credits: number; created_at: string };
 type MatchSummary = { mode?: string; enemyTier?: string; robots?: [{ name?: string }, { name?: string }]; winner?: number; score?: [number, number] };
 const releaseNotes: ServerAnnouncement[] = [
-  { id: 'release-character-ledger', serverId: null, title: 'Character-specific activity is live', body: 'The newspaper now separates official server updates from the selected character’s fights and equipment activity.', publishedAt: '2026-11-03T20:10:00.000Z' },
+  { id: 'release-character-ledger', serverId: null, title: 'Character-specific activity is live', body: 'The newspaper separates official server updates from the selected character’s battle outcomes and recorded silver changes.', publishedAt: '2026-11-03T20:10:00.000Z' },
   { id: 'release-three-worlds', serverId: null, title: 'Three world modes are available', body: 'Season runs for eight months at standard rates, Blitz runs for five months at 4.5× XP and credits, and Eternal keeps progress permanently.', publishedAt: '2026-11-03T19:00:00.000Z' },
 ];
 
@@ -33,6 +35,21 @@ function matchEvent(row: MatchRow, serverName: string | null): NewsEvent | null 
   return { id: `match-${row.id}`, category: 'fight', title, detail: `${serverName ? `${serverName.toUpperCase()} · ` : ''}${(summary.mode || 'match').toUpperCase()}${tier}${score}${row.loot_claimed_at ? ' · Loot claimed' : ''}`, amount: null, occurredAt: row.created_at };
 }
 
+function turnEvent(row: TurnRow, serverName: string | null): NewsEvent | null {
+  let state: { player?: { name?: string }; enemy?: { name?: string }; outcome?: string; tier?: string; regionName?: string };
+  try { state = JSON.parse(row.state); } catch { return null; }
+  const player = state.player?.name, enemy = state.enemy?.name;
+  if (!player || !enemy || !['victory', 'defeat', 'escaped'].includes(state.outcome ?? '')) return null;
+  const title = state.outcome === 'victory' ? `${player} defeated ${enemy}` : state.outcome === 'defeat' ? `${player} was defeated by ${enemy}` : `${player} escaped ${enemy}`;
+  const detail = [serverName?.toUpperCase(), state.regionName ?? 'ARENA', state.tier?.toUpperCase()].filter(Boolean).join(' · ');
+  return { id: `turn-${row.id}`, category: 'fight', title, detail, amount: null, occurredAt: row.updated_at };
+}
+
+function rewardEvent(row: RewardRow): NewsEvent | null {
+  if (!Number.isSafeInteger(row.credits) || row.credits <= 0) return null;
+  return { id: `reward-${row.match_id}`, category: 'income', title: 'Battle credits earned', detail: `Claimed encounter rewards${row.xp > 0 ? ` · ${row.xp.toLocaleString()} XP` : ''}`, amount: row.credits, occurredAt: row.created_at };
+}
+
 export async function getServerAnnouncements(serverId: string): Promise<ServerAnnouncement[]> {
   if (!env.DB) throw new Error('Newspaper unavailable.');
   const rows = await env.DB.prepare('SELECT id,server_id,title,body,published_at FROM server_announcements WHERE server_id IS NULL OR server_id=? ORDER BY published_at DESC LIMIT 8').bind(serverId).all<AnnouncementRow>();
@@ -52,16 +69,19 @@ export async function getAllServerAnnouncements(): Promise<ServerAnnouncement[]>
   return (rows.results || []).map(row => ({ id: row.id, serverId: row.server_id, title: row.title, body: row.body, publishedAt: row.published_at }));
 }
 
-export async function getNewspaperActivity(userId: string, serverId: string, pilot: number, since: string | null = null): Promise<{ events: NewsEvent[]; fightCount: number; income: number }> {
+export async function getNewspaperActivity(userId: string, serverId: string, pilot: number, since: string | null = null, characterId: string | null = null): Promise<{ events: NewsEvent[]; fightCount: number; income: number }> {
   if (!env.DB) throw new Error('Newspaper unavailable.');
   if (![0, 1, 2].includes(pilot)) throw new Error('Select a character before reading activity.');
-  const [activity, matches, server] = await Promise.all([
-    env.DB.prepare('SELECT id,category,title,detail,amount,occurred_at FROM player_activity WHERE user_id=? AND server_id=? AND pilot=? AND (? IS NULL OR occurred_at>=?) ORDER BY occurred_at DESC LIMIT 30').bind(userId, serverId, pilot, since, since).all<ActivityRow>(),
+  const [activity, matches, turns, rewards, server] = await Promise.all([
+    env.DB.prepare("SELECT id,category,title,detail,amount,occurred_at FROM player_activity WHERE user_id=? AND server_id=? AND pilot=? AND (? IS NULL OR occurred_at>=?) AND (category IN ('fight','combat','attack','defense','theft') OR (category IN ('income','money','economy') AND amount IS NOT NULL AND amount<>0)) ORDER BY occurred_at DESC LIMIT 30").bind(userId, serverId, pilot, since, since).all<ActivityRow>(),
     env.DB.prepare("SELECT id,server_id,summary,created_at,loot_claimed_at FROM match_history WHERE user_id=? AND server_id=? AND json_extract(summary,'$.pilot')=? AND (? IS NULL OR created_at>=?) ORDER BY created_at DESC LIMIT 20").bind(userId, serverId, pilot, since, since).all<MatchRow>(),
+    env.DB.prepare("SELECT id,state,updated_at FROM turn_battles WHERE user_id=? AND server_id=? AND pilot=? AND status='finished' AND (? IS NULL OR updated_at>=?) AND (? IS NULL OR json_extract(state,'$.characterId')=?) ORDER BY updated_at DESC LIMIT 20").bind(userId, serverId, pilot, since, since, characterId, characterId).all<TurnRow>(),
+    env.DB.prepare('SELECT match_id,xp,credits,created_at FROM reward_claims WHERE user_id=? AND server_id=? AND pilot=? AND (? IS NULL OR created_at>=?) AND credits>0 ORDER BY created_at DESC LIMIT 20').bind(userId, serverId, pilot, since, since).all<RewardRow>(),
     getServer(serverId),
   ]);
   const written = (activity.results || []).map(row => ({ id: row.id, category: row.category, title: row.title, detail: row.detail, amount: row.amount, occurredAt: row.occurred_at }));
-  const fights = (matches.results || []).map(row => matchEvent(row, server?.name ?? null)).filter((event): event is NewsEvent => event !== null);
-  const events = [...written, ...fights].sort((a, b) => b.occurredAt.localeCompare(a.occurredAt)).slice(0, 20);
-  return { events, fightCount: fights.length, income: written.filter(event => event.category === 'income').reduce((sum, event) => sum + (event.amount || 0), 0) };
+  const fights = [...(matches.results || []).map(row => matchEvent(row, server?.name ?? null)), ...(turns.results || []).map(row => turnEvent(row, server?.name ?? null))].filter((event): event is NewsEvent => event !== null);
+  const earned = (rewards.results || []).map(rewardEvent).filter((event): event is NewsEvent => event !== null);
+  const events = [...written, ...fights, ...earned].sort((a, b) => b.occurredAt.localeCompare(a.occurredAt)).slice(0, 20);
+  return { events, fightCount: fights.length, income: [...written, ...earned].reduce((sum, event) => sum + (event.amount || 0), 0) };
 }
