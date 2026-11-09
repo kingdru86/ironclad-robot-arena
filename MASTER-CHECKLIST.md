@@ -313,6 +313,9 @@ Planning update (November 4, 2026). This is a long-term design backlog appended 
 
 ## Centralized Administration — 2026-11-05
 
+- [x] Add an owner-only, audited one-time KINGDRU Mythic weapon grant. The grant preserves existing equipment, checks the 30-item backpack cap and save revision, and fixes normal attack damage at 15,000 before critical effects and defenses.
+- [ ] Execute the KINGDRU Mythic grant while signed in as the owner and verify the item in the live Garage; deploying the grant alone does not modify the live character save.
+
 - [x] Protected User Management directory with bounded lookup by account ID, callsign, username, or projected character name.
 - [x] Read-only account overview shows selected world, save count, registration/presence timestamps, and projected characters without emails, password material, sessions, IP data, or raw saves.
 - [x] Projected characters link to their safe public robot records; missing Hall reconciliation is disclosed instead of presenting incomplete data as authoritative.

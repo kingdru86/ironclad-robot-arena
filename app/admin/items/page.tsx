@@ -5,6 +5,7 @@ import { getPlayContext } from '../../../lib/play-context';
 import { getServer } from '../../../lib/servers';
 import AdminSectionPage from '../admin-section-page';
 import TestItemGrant from './test-item-grant';
+import KingdruMythicGrant from './kingdru-mythic-grant';
 import './items.css';
 
 export const dynamic = 'force-dynamic';
@@ -25,5 +26,5 @@ export default async function ItemsAdministration() {
     cards={[{ number: '03.1', title: 'Equipment Catalog', description: 'Manage equipment templates and their allowed slots.', status: 'PLANNED' },
       { number: '03.2', title: 'Affixes & Gems', description: 'Maintain affix pools, Greater Affix eligibility, sockets, and gem ranks.', status: 'PLANNED' },
       { number: '03.3', title: 'Sets & Mythics', description: 'Configure set membership, unique abilities, and Mythic origins.', status: 'PLANNED' }]}
-  >{allowed && <TestItemGrant callsign={account?.callsign ?? null} serverName={server?.name ?? null} characterSlot={context ? context.pilot + 1 : null} />}</AdminSectionPage>;
+  >{allowed && <><TestItemGrant callsign={account?.callsign ?? null} serverName={server?.name ?? null} characterSlot={context ? context.pilot + 1 : null} /><KingdruMythicGrant callsign={account?.callsign ?? null} serverName={server?.name ?? null} characterSlot={context ? context.pilot + 1 : null} /></>}</AdminSectionPage>;
 }

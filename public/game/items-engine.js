@@ -392,6 +392,7 @@
   const profile=weaponProfile(build);if(profile.category==='melee'){result.rate=profile.rate/(1+(g.attackSpeed||0));result.energyCost=profile.cost;result.bullet=0;result.meleeReach=profile.reach;}
   const p=progressionState(build),levelScale=1+(p.level-1)*.004,rebirthScale=1+p.rebirth*.01;
   result.hp=Math.round(result.hp*levelScale*rebirthScale);result.damage=Math.round(result.damage*levelScale*rebirthScale*(1+(training.profile.damageBonus||0)));
+  if(itemForSlot(build,'weapon')?.fixedHitDamage===15000)result.damage=15000;
   result.maxEnergy=Math.round(combatBase.core.energy+(g.maxEnergy||0));result.cooldownReduction=Math.min(.5,g.cooldownReduction||0);result.resourceCostReduction=Math.min(.5,g.resourceCostReduction||0);result.resourceGeneration=g.resourceGeneration||0;
   result.energyCost=Math.max(1,result.energyCost*(1-result.resourceCostReduction));result.regen*=1+result.resourceGeneration;result.blockChance=Math.min(.5,g.blockChance||0);result.blockReduction=.35;
   result.lifeOnHit=g.lifeOnHit||0;result.lifeOnKill=g.lifeOnKill||0;result.thorns=g.thorns||0;result.luckyHitBonus=Math.min(1,g.luckyHit||0);result.luckyRepairChance=Math.min(1,.1*(1+result.luckyHitBonus));result.overpowerChance=.03;result.vulnerableMultiplier=1.2+(g.vulnerable||0);
