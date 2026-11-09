@@ -67,6 +67,7 @@
   const wastelandsLink=document.createElement('a');
   wastelandsLink.className='district-node';
   wastelandsLink.href='/wastelands';
+  wastelandsLink.target='_top';
   wastelandsLink.innerHTML='<span class="district-icon">☢</span><strong>WASTELANDS</strong><small>Secret locations & first discoveries</small>';
   $('explore').querySelector('.district-map').append(wastelandsLink);
   $('explore').querySelector('.map-topline span:last-child').textContent = '13 LOCATIONS';
