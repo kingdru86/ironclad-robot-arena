@@ -12,7 +12,10 @@ export default function GameFrame({ view, title, pilot, serverId }: { view: stri
       if (event.origin !== window.location.origin || event.source !== frame.current?.contentWindow) return;
       if (event.data?.type !== 'ironclad:navigate') return;
       const slug = Object.keys(gameDestinations).find(key => gameDestinations[key] === event.data.view);
-      if (slug && window.location.pathname !== `/${slug}`) window.history.pushState(null, '', `/${slug}`);
+      if (slug && window.location.pathname !== `/${slug}`) {
+        window.history.pushState(null, '', `/${slug}`);
+        window.dispatchEvent(new Event('ironclad:site-navigation'));
+      }
     };
     const back = () => {
       const next = gameDestinations[window.location.pathname.slice(1)];

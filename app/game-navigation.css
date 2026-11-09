@@ -1,0 +1,5 @@
+.garage-shell .public-site-header{flex:none}
+.game-context-bar{min-height:29px;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:5px clamp(20px,5vw,80px);border-bottom:1px solid #2c3943;background:#101820;color:#8fa0a9;font:700 9px ui-monospace,Consolas,monospace;letter-spacing:1px}
+.game-context-bar a{color:#ff9b69;text-decoration:none}
+.game-context-bar a:hover{text-decoration:underline}
+@media(max-width:700px){.game-context-bar{flex-wrap:wrap;padding:7px 16px;font-size:8px}}

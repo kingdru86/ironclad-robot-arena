@@ -201,6 +201,7 @@ Planning update (November 4, 2026). This is a long-term design backlog appended 
 - [x] Protected Hall of Fame operations page with projection coverage, per-world status, pause-safe batched reconciliation, and a direct public-ranking link.
 - [x] Public and logged-in Hall of Fame navigation.
 - [x] Shared session-aware public navigation across the index, login, signup, recovery, Hall, Actives, and robot profiles; authenticated players keep Enter Arena, permission-gated Admin, and Sign Out access without reauthentication.
+- [x] Extend the shared header through server and character selection, the personal newspaper, game districts, and administration. Keep the game frame mounted during primary district navigation, with route highlighting and browser history synchronized.
 - [x] Safe guest-accessible public robot profiles linked from ranked character names; the server resolves only the matched save and returns an explicit allowlist of deterministic world rank, canonical Battle Power components, equipped items, server-derived combat statistics, allocated attributes, and selected combat abilities.
 - [x] Seven digit public pilot cell numbers are stable across that account's characters; internal authentication and save keys remain private. Migration 0028 backfills existing accounts and both registration paths allocate new numbers.
 - [x] Automated Hall of Fame security/ranking regression coverage.

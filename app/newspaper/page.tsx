@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
 import { requireChatGPTUser } from '../chatgpt-auth';
-import AccountActions from '../account-actions';
+import PublicSiteHeader from '../public-site-header';
 import { getPlayerAccount } from '../../lib/player-account';
 import { getPlayableServer } from '../../lib/servers';
 import { getNewspaperActivity, getServerAnnouncements, type NewsEvent } from '../../lib/newspaper';
@@ -9,6 +9,7 @@ import { getServerSave } from '../../lib/server-saves';
 import RememberLocation from '../remember-location';
 import PresenceHeartbeat from '../presence-heartbeat';
 import '../portal.css';
+import '../welcome.css';
 import './newspaper.css';
 
 export const dynamic = 'force-dynamic';
@@ -73,18 +74,7 @@ export default async function Newspaper() {
     <PresenceHeartbeat />
     <RememberLocation serverId={server.id} pilot={context.pilot} destination="newspaper" />
 
-    <header className="news-topbar">
-      <a className="portal-brand" href="/home"><span>I</span> IRONCLAD <i>™</i></a>
-      <nav aria-label="Account navigation">
-        <a href="/servers">SERVERS</a>
-        <a href="/characters">CHARACTERS</a>
-        <a className="current" href="/newspaper" aria-current="page">NEWSPAPER</a>
-        <a href="/hall-of-fame">HALL OF FAME</a>
-        <a href="/garage">GARAGE</a>
-        <a href="/faq">FAQ</a>
-        <AccountActions userId={user.userId} />
-      </nav>
-    </header>
+    <PublicSiteHeader variant="game" current="newspaper" userId={user.userId} callsign={account.callsign} />
 
     <main className="news-main">
       <div className="news-edition">
