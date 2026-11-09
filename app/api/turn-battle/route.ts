@@ -122,15 +122,16 @@ export async function POST(request:Request){
   if(row.status!=='finished'||state.outcome!=='victory'||row.claimed_at)return json({error:'Only an unclaimed victory awards equipment and experience.'},409);
   const builds=JSON.parse(save.payload),build=builds[row.pilot];
   if(!build||build.progression?.cycle!==state.saveCycle)return json({error:'This character has already rebirthed. Rewards cannot be claimed.'},409);
-  if(build.inventoryV2.items.length>=I.backpackCapacity)return json({error:'Backpack is full. Free one slot before claiming.'},409);
   const tier=state.tier;
+  const dropsItem=state.mode!=='wastelands'||['boss','uber','world'].includes(tier)||makeRandom()<.35;
+  if(dropsItem&&build.inventoryV2.items.length>=I.backpackCapacity)return json({error:'Backpack is full. Free one slot before claiming.'},409);
   const reward=applyServerRate(I.progression.matchRewards({winner:0,mode:'hunt',enemyTier:tier,pilot:row.pilot,difficulty:state.difficulty,progressionSnapshot:{level:state.startLevel,rebirth:build.progression.rebirth||0,cycle:state.saveCycle}}),server.rateMultiplier);
   const gained=I.progression.addExperience(build,reward.xp);
   build.inventoryV2.silver=(build.inventoryV2.silver||0)+reward.credits;
   const slots=Object.keys(I.slots),slot=slots[Math.floor(makeRandom()*slots.length)],rarity=I.progression.rollRarity(tier,makeRandom),model=Math.floor(makeRandom()*3);
   const itemLevel=state.startLevel===I.progression.rules.levelCap?I.progression.rules.levelCap:Math.max(1,Math.min(I.progression.rules.levelCap,state.startLevel+Math.floor(makeRandom()*15)-7));
-  const item=I.makeItem({id:crypto.randomUUID(),slot,model,rarity,origin:'found',itemLevel},makeRandom);
-  build.inventoryV2.items.push(item);
+  const item=dropsItem?I.makeItem({id:crypto.randomUUID(),slot,model,rarity,origin:'found',itemLevel},makeRandom):null;
+  if(item)build.inventoryV2.items.push(item);
   const token=crypto.randomUUID();
   const results=await db.batch([
    db.prepare('INSERT INTO reward_claims(match_id,user_id,server_id,pilot,token,xp,credits,created_at) SELECT ?,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM server_robot_saves WHERE user_id=? AND server_id=? AND revision=?) AND EXISTS(SELECT 1 FROM player_play_context WHERE user_id=? AND server_id=? AND pilot=?) AND EXISTS(SELECT 1 FROM turn_battles WHERE id=? AND version=? AND status=? AND claimed_at IS NULL) ON CONFLICT(match_id) DO NOTHING').bind(row.id,userId,serverId,row.pilot,token,reward.xp,reward.credits,now,userId,serverId,save.revision,userId,serverId,pilot,row.id,row.version,'finished'),
@@ -138,6 +139,6 @@ export async function POST(request:Request){
    db.prepare('UPDATE turn_battles SET claimed_at=?,version=version+1,updated_at=? WHERE id=? AND user_id=? AND server_id=? AND version=? AND claimed_at IS NULL AND EXISTS(SELECT 1 FROM reward_claims WHERE match_id=? AND token=?)').bind(now,now,row.id,userId,serverId,row.version,row.id,token)
   ]);
   if(results.some((x:any)=>!x.meta.changes))return json({error:'Reward was already claimed or the save changed. Reload the battle.'},409);
-  return json({battle:{...state,id:row.id,version:row.version+1,claimed:true},reward:{xp:reward.xp,credits:reward.credits,levelsGained:gained,item:{name:item.name,itemLevel:item.itemLevel,rarity:I.rarities[item.rarity].name,hiddenTrait:item.hiddenTrait||null}}});
+  return json({battle:{...state,id:row.id,version:row.version+1,claimed:true},reward:{xp:reward.xp,credits:reward.credits,levelsGained:gained,item:item?{name:item.name,itemLevel:item.itemLevel,rarity:I.rarities[item.rarity].name,hiddenTrait:item.hiddenTrait||null}:null}});
  }catch(e){return json({error:e instanceof Error?e.message:'Unable to process this turn.'},(e as any)?.status||400);}
 }
