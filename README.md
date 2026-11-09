@@ -6,7 +6,7 @@ The shorter guest homepage explains robot progression, equipment, PvE, and world
 An in-development 2D browser-based robot PvP RPG.
 
 ## Current priority
-**P0: Fix and complete playable classes, character attributes/leveling, and equipment/items before continuing new game features.** Preserve the existing 2D game; do not begin a 3D or hybrid text RPG.
+**P0: Complete the playable Wastelands expedition loop and strengthen combat progression.** The current beta includes regional hunts, discovered Raider Camps, and two-room dungeons using the existing 2D game and server-owned turn combat. Traps, world bosses, richer events, and broader dungeon content remain in development.
 
 See the full priority and acceptance gate in [MASTER-CHECKLIST.md](./MASTER-CHECKLIST.md). The login → authentication → server → character → game flow remains a required foundation, but is no longer the active first implementation task.
 
@@ -20,7 +20,7 @@ The complete existing application was imported on October 27, 2026 from deployed
 
 Live game: https://ironclad-robot-arena.drewpeters1986.chatgpt.site
 
-GitHub is the source repository for future changes. Sites remains the current hosting provider. Each completed update should include a fresh source ZIP as requested. GitHub pushes alone do not automatically deploy the live Site.
+GitHub is the source repository for future changes. Sites remains the current hosting provider. GitHub pushes alone do not automatically deploy the live Site. Include a fresh source ZIP with completed updates as previously requested. The Wastelands dungeon base is published as Site version 139; the authenticated dungeon journey still needs hosted player verification.
 
 ## Design protection
 Keep the existing approved Garage, character inventory, equipment cards, Battle Power, GA, set, gem, enhancement, seasonal and Eternal designs. Audit existing source before editing.

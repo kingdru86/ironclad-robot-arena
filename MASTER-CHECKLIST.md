@@ -5,7 +5,7 @@
 **Owner decision:** Start building the Wastelands as Ironclad's next playable milestone now. The core loop is **Explore (Town) → Wastelands (Hunt / Discover) → server-owned turn-based PvE → XP, credits and item drops → Garage upgrades → Arena**. This section supersedes the previous "finish every foundation task before any expansion" *work ordering* without discarding necessary class, save, inventory, security and reward-integrity requirements.
 
 ### Current branches and release status
-- PR #10 merged discovery and hunting into `main` on November 9. The combined Wastelands base is published as Site version 123 with hosted migration `0029` applied. Authenticated live hunt and Android checks remain open.
+- PR #10 merged discovery and hunting into `main` on November 9. The Wastelands base began at Site version 123; the current dungeon and camp build is Site version 139. Hosted migrations `0027` and `0029` are applied. The owner verified the earlier hunt and Android journey; newly added camp replay and dungeon rooms still need signed-in hosted verification.
 - PRs #7 and #9 were the draft source branches for discovery and hunting. Their combined implementation now lives on `main`.
 - PR #8 (`feature/global-authenticated-social-dock-20261109` → PR #7 branch): draft, separate parallel social work. **Do not let it block Wastelands.** It contains the canonical visual-reference document `docs/IRONCLAD-VISUAL-DESIGN-REFERENCE.md`, which must be included when integrating design work.
 - Existing battle/database migration `0027_turn_based_battles.sql` and discovery migration `0029_wasteland_world_discoveries.sql` must be verified/applied in deployment order before releasing their respective endpoints. PR #8 introduces social migration `0030_authenticated_social_dock.sql` separately.
@@ -23,8 +23,8 @@
 **Shared design:** gunmetal/black layered panels, orange highlights for active selections and primary actions, red for danger/world threats, cyan for energy, green for success, bold legible headers, large touch targets, dark industrial scene art. The real game must stay readable and responsive on Android mobile as well as desktop. Consolidate redundant header/navigation, and keep the authenticated-only dock compact and clear of battle actions. Use small incremental styling changes alongside real feature development rather than delaying all visuals until the very end.
 
 ### Wastelands implementation order (priority queue)
-- [x] Create discoverable hidden locations, admin Draft/Publish/Disable controls and server-first historical records in PR #7. Code prepared; pending hosted validation.
-- [x] Create regional randomized hunts using the existing turn-combat endpoint in PR #9. Code prepared; pending hosted validation.
+- [x] Create discoverable hidden locations, admin Draft/Publish/Disable controls and server-first historical records, originally in PR #7 and now on `main`.
+- [x] Create regional randomized hunts using the existing turn-combat endpoint, originally in PR #9 and now on `main`.
 - [x] Enforce region gates and server-owned enemy rolls. Use the same selected character and save.
 - [x] Apply ordinary-enemy equipment-drop chance (35%) and guaranteed boss equipment; persist the victory loot decision against claim rerolls.
 - [x] Verify migrations 0027 and 0029 against hosted D1: the turn-battle tables and all five Wastelands tables are present after Site version 122 deployment. Schema rollback would require restoring a database backup; no destructive rollback was attempted.
@@ -63,7 +63,7 @@ Dungeon base (November 9): a published, discovered, level-eligible dungeon can n
 Wastelands is the PvE expedition layer outside the Explore town. Arena, Garage,
 and Wastelands share the selected world/character, equipment, and progression.
 
-### Discovery foundation (in feature branch; deployment unverified)
+### Discovery foundation (on main and deployed)
 - [x] Server-specific admin-owned locations: dungeons, raider camps, world-boss
   signals, hidden facilities and special events; Draft → Publish → Disable.
 - [x] Secure 15-second account/world scan gate, server-side chance and level checks;
@@ -77,7 +77,7 @@ and Wastelands share the selected world/character, equipment, and progression.
 - [ ] Verify cross-tab discovery race, per-server isolation, privacy and newspaper
   announcements with real authenticated players.
 
-November 9 release: discovery and regional hunting are combined with the current Arena combat fixes. Migrated SQLite route tests cover level/server gates, personal discovery privacy, cooldown, world-first uniqueness, and a single transmission. Combat route tests cover a saved level-one Outskirts hunt, trusted enemy selection, class-skill victory, XP/credit claims without equipment, full backpacks, and duplicate claims. The 39 relevant unit tests, database regressions, TypeScript, and production build pass locally. Site version 123 is live; hosted D1 has both `0027` and `0029`. Public discovery Hall returned 200, while guest Wastelands access redirected to login and its API returned 401. The authenticated live hunt and Android layout remain unverified.
+Initial November 9 release (Site version 123): discovery and regional hunting were combined with Arena combat fixes. Migrated SQLite route tests covered level/server gates, personal discovery privacy, cooldown, world-first uniqueness, and a single transmission. Combat route tests covered a saved level-one Outskirts hunt, trusted enemy selection, class-skill victory, XP/credit claims without equipment, full backpacks, and duplicate claims. The 39 relevant unit tests, database regressions, TypeScript, and production build passed locally. Hosted D1 had both `0027` and `0029`. Public discovery Hall returned 200, while guest Wastelands access redirected to login and its API returned 401. The authenticated live hunt and Android layout were unverified at that release; the owner later reported verifying them.
 
 ### Expedition gameplay and living world (future milestones)
 - [x] Initial **random regional enemy hunts**: server-generated enemy tiers/names,
@@ -85,8 +85,8 @@ November 9 release: discovery and regional hunting are combined with the current
   reward claims. Pending hosted end-to-end verification, balance, and QA.
 - [ ] Rich text-based random events (noncombat finds, ambushes, NPCs, salvage)
   and long-form expeditions with persistent objectives.
-- [ ] Multi-room dungeons, traps, bosses, daily/weekly/manual reset mechanics.
-- [ ] Raider camps, multi-stage objectives and persistent clear status.
+- [ ] Expand the playable two-room dungeons with traps, varied objectives, manual resets and first-clear records.
+- [ ] Expand playable two-stage Raider Camps with audited manual resets, configurable stages and additional approved rewards.
 - [ ] World boss awakening, timed dungeon breaks and lost convoys with **actual**
   gameplay consequences, not merely decorative notices.
 - [ ] First boss clears, first guild clears, clear-time leaderboards and Hall records.
@@ -96,8 +96,8 @@ November 9 release: discovery and regional hunting are combined with the current
 **Release gate:** administrators can create and publish a location; a valid player
 can discover it only through authorized server-side scanning; exactly one server
 first is recorded under concurrency; secret location content remains private;
-the matching announcement appears in the intended server Gazette. Do not call
-world bosses or dungeons playable until their encounter/clear mechanics pass.
+the matching announcement appears in the intended server Gazette. The two-room
+dungeon base has since passed local encounter/clear tests; world bosses remain planned.
 
 ## ACTIVE COMBAT INTEGRATION — TURN-BASED ARENA (2026-11-06)
 
