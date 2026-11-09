@@ -13,7 +13,7 @@ type Battle={
  tier:string;difficulty:string;status:string;outcome:string|null;turn:number;
  claimed:boolean;player:Fighter;enemy:Fighter;log:{turn:number;type:string;text:string}[];
 };
-type Reward={xp:number;credits:number;levelsGained:number;item:{name:string;itemLevel:number;rarity:string;hiddenTrait:string|null}};
+type Reward={xp:number;credits:number;levelsGained:number;item:{name:string;itemLevel:number;rarity:string;hiddenTrait:string|null}|null};
 type Reply={battle?:Battle;reward?:Reward;resumed?:boolean;error?:string};
 type Props={pilot:number;serverId:string;regionId:string;regionName:string;locked:boolean;onRewards:()=>void};
 function pct(v:number,max:number){return Math.max(0,Math.min(100,Math.round(v/(max||1)*100)));}
@@ -100,7 +100,7 @@ export default function WastelandBattle({pilot,serverId,regionId,regionName,lock
     </div>}
     {reward&&<div className="wl-hunt-reward" role="status"><strong>REWARDS SECURED</strong>
      <p>+{reward.xp.toLocaleString()} XP · +{reward.credits.toLocaleString()} Credits · {reward.levelsGained} levels gained</p>
-     <p>{reward.item.rarity} {reward.item.name} · Item Level {reward.item.itemLevel}{reward.item.hiddenTrait?' · Hidden trait discovered!':''}</p>
+     {reward.item?<p>{reward.item.rarity} {reward.item.name} · Item Level {reward.item.itemLevel}{reward.item.hiddenTrait?' · Hidden trait discovered!':''}</p>:<p>No equipment dropped this encounter. Experience and credits were awarded.</p>}
      <Link href="/garage">Inspect your equipment in Garage →</Link>
     </div>}
    </>}
