@@ -35,7 +35,7 @@ export async function GET(request:Request){
    env.DB!.prepare(`SELECT d.location_id AS locationId,CASE WHEN l.reveal_mode='global' THEN l.name ELSE 'Uncharted anomaly' END AS name,
       l.region,l.kind,d.callsign,d.character_name AS characterName,d.discovered_at AS discoveredAt
       FROM wasteland_discoveries d JOIN wasteland_locations l ON l.id=d.location_id
-      WHERE d.server_id=? AND l.visibility='published' AND l.reveal_mode!='secret'
+      WHERE d.server_id=? AND l.reveal_mode!='secret'
       ORDER BY d.discovered_at DESC LIMIT 40`).bind(serverId).all<any>(),
    env.DB!.prepare('SELECT event_type AS type,title,body,occurred_at AS occurredAt FROM wasteland_world_events WHERE server_id=? ORDER BY occurred_at DESC LIMIT 20').bind(serverId).all<any>(),
    env.DB!.prepare('SELECT explored_at_ms FROM wasteland_exploration_cooldowns WHERE user_id=? AND server_id=?').bind(userId,serverId).first<{explored_at_ms:number}>(),
