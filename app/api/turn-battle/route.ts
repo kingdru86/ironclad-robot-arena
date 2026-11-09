@@ -3,6 +3,8 @@ import {z} from 'zod';
 import {getSelectedServerSave} from '../../../lib/server-saves';
 import {getPlayableServer} from '../../../lib/servers';
 import {applyServerRate} from '../../../lib/server-rates';
+import {wastelandRegions,wastelandRegionFor} from '../../../lib/wastelands';
+import {rollWastelandEncounter} from '../../../lib/wasteland-encounters';
 import '../../../public/game/items-engine.js';
 import '../../../public/game/turn-combat.js';
 
@@ -13,7 +15,8 @@ const json=(data:unknown,status=200)=>Response.json(data,{status,headers});
 const idSchema=z.string().uuid();
 const start=z.object({action:z.literal('start'),pilot:z.number().int().min(0).max(2),serverId:z.string().min(1).max(80).optional(),
  tier:z.enum(['regular','elite','enhanced','boss','uber','world']).default('regular'),
- difficulty:z.enum(['rookie','veteran','elite']).default('veteran')}).strict();
+ difficulty:z.enum(['rookie','veteran','elite']).default('veteran'),
+ source:z.literal('wastelands').optional(),region:z.enum(wastelandRegions).optional()}).strict();
 const turn=z.object({action:z.literal('turn'),battleId:idSchema,version:z.number().int().min(1),serverId:z.string().min(1).max(80).optional(),
  command:z.enum(['attack','skill','item','run']),choice:z.string().max(32).optional()}).strict();
 const claim=z.object({action:z.literal('claim'),battleId:idSchema,version:z.number().int().min(1),serverId:z.string().min(1).max(80).optional()}).strict();
@@ -59,7 +62,23 @@ export async function POST(request:Request){
    if(active)return json({battle:present(active),resumed:true});
    const builds=JSON.parse(save.payload),build=builds[body.pilot];
    if(!build?.inventoryV2)return json({error:'Initialize this character’s equipment first.'},409);
-   const state=C.create(build,{pilot:body.pilot,tier:body.tier,difficulty:body.difficulty},makeRandom);
+   if(body.source!=='wastelands'&&body.region)return json({error:'Region is only valid for a Wastelands encounter.'},400);
+   let encounter:ReturnType<typeof rollWastelandEncounter>=null;
+   if(body.source==='wastelands'){
+    if(!body.region)return json({error:'Select a Wastelands region.'},400);
+    const region=wastelandRegionFor(body.region);
+    if(!region||(build.progression?.level||1)<region.level)return json({error:'Your character cannot enter this region.'},403);
+    encounter=rollWastelandEncounter(body.region,build.progression?.level||1,makeRandom);
+    if(!encounter)return json({error:'No encounter is available in this region.'},409);
+   }
+   const state=C.create(build,{pilot:body.pilot,tier:encounter?.tier||body.tier,difficulty:encounter?.difficulty||body.difficulty},makeRandom);
+   if(encounter){
+    state.mode='wastelands';
+    state.region=encounter.region;
+    state.regionName=encounter.regionName;
+    state.enemy.name=encounter.enemyName;
+    state.log[0].text='Wastelands encounter: '+state.player.name+' encounters '+encounter.enemyName+' in '+encounter.regionName+'.';
+   }
    state.characterId=characterId;
    state.saveCycle=build.progression?.cycle||'initial';
    state.startLevel=build.progression?.level||1;
@@ -87,6 +106,10 @@ export async function POST(request:Request){
     if((build.combat?.consumables?.[key]??3)<1)return json({error:'No supplies left in your inventory.'},409);
    }
    C.act(state,{action:body.command,choice:body.choice},makeRandom);
+   // Lock the Wastelands loot roll into the victorious battle state before
+   // persistence. Repeated claim attempts can never reroll item eligibility.
+   if(state.mode==='wastelands'&&state.status==='finished'&&state.outcome==='victory')
+    state.equipmentDrop=['boss','uber','world'].includes(state.tier)||makeRandom()<.35;
    const steps:any[]=[];
    const actionId=isItem?crypto.randomUUID():null;
    if(actionId)state.actionId=actionId;
@@ -103,15 +126,16 @@ export async function POST(request:Request){
   if(row.status!=='finished'||state.outcome!=='victory'||row.claimed_at)return json({error:'Only an unclaimed victory awards equipment and experience.'},409);
   const builds=JSON.parse(save.payload),build=builds[row.pilot];
   if(!build||build.progression?.cycle!==state.saveCycle)return json({error:'This character has already rebirthed. Rewards cannot be claimed.'},409);
-  if(build.inventoryV2.items.length>=I.backpackCapacity)return json({error:'Backpack is full. Free one slot before claiming.'},409);
   const tier=state.tier;
+  const dropsItem=state.mode!=='wastelands'||['boss','uber','world'].includes(tier)||state.equipmentDrop===true;
+  if(dropsItem&&build.inventoryV2.items.length>=I.backpackCapacity)return json({error:'Backpack is full. Free one slot before claiming.'},409);
   const reward=applyServerRate(I.progression.matchRewards({winner:0,mode:'hunt',enemyTier:tier,pilot:row.pilot,difficulty:state.difficulty,progressionSnapshot:{level:state.startLevel,rebirth:build.progression.rebirth||0,cycle:state.saveCycle}}),server.rateMultiplier);
   const gained=I.progression.addExperience(build,reward.xp);
   build.inventoryV2.silver=(build.inventoryV2.silver||0)+reward.credits;
   const slots=Object.keys(I.slots),slot=slots[Math.floor(makeRandom()*slots.length)],rarity=I.progression.rollRarity(tier,makeRandom),model=Math.floor(makeRandom()*3);
   const itemLevel=state.startLevel===I.progression.rules.levelCap?I.progression.rules.levelCap:Math.max(1,Math.min(I.progression.rules.levelCap,state.startLevel+Math.floor(makeRandom()*15)-7));
-  const item=I.makeItem({id:crypto.randomUUID(),slot,model,rarity,origin:'found',itemLevel},makeRandom);
-  build.inventoryV2.items.push(item);
+  const item=dropsItem?I.makeItem({id:crypto.randomUUID(),slot,model,rarity,origin:'found',itemLevel},makeRandom):null;
+  if(item)build.inventoryV2.items.push(item);
   const token=crypto.randomUUID();
   const results=await db.batch([
    db.prepare('INSERT INTO reward_claims(match_id,user_id,server_id,pilot,token,xp,credits,created_at) SELECT ?,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM server_robot_saves WHERE user_id=? AND server_id=? AND revision=?) AND EXISTS(SELECT 1 FROM player_play_context WHERE user_id=? AND server_id=? AND pilot=?) AND EXISTS(SELECT 1 FROM turn_battles WHERE id=? AND version=? AND status=? AND claimed_at IS NULL) ON CONFLICT(match_id) DO NOTHING').bind(row.id,userId,serverId,row.pilot,token,reward.xp,reward.credits,now,userId,serverId,save.revision,userId,serverId,pilot,row.id,row.version,'finished'),
@@ -119,6 +143,6 @@ export async function POST(request:Request){
    db.prepare('UPDATE turn_battles SET claimed_at=?,version=version+1,updated_at=? WHERE id=? AND user_id=? AND server_id=? AND version=? AND claimed_at IS NULL AND EXISTS(SELECT 1 FROM reward_claims WHERE match_id=? AND token=?)').bind(now,now,row.id,userId,serverId,row.version,row.id,token)
   ]);
   if(results.some((x:any)=>!x.meta.changes))return json({error:'Reward was already claimed or the save changed. Reload the battle.'},409);
-  return json({battle:{...state,id:row.id,version:row.version+1,claimed:true},reward:{xp:reward.xp,credits:reward.credits,levelsGained:gained,item:{name:item.name,itemLevel:item.itemLevel,rarity:I.rarities[item.rarity].name,hiddenTrait:item.hiddenTrait||null}}});
+  return json({battle:{...state,id:row.id,version:row.version+1,claimed:true},reward:{xp:reward.xp,credits:reward.credits,levelsGained:gained,item:item?{name:item.name,itemLevel:item.itemLevel,rarity:I.rarities[item.rarity].name,hiddenTrait:item.hiddenTrait||null}:null}});
  }catch(e){return json({error:e instanceof Error?e.message:'Unable to process this turn.'},(e as any)?.status||400);}
 }

@@ -1,0 +1,106 @@
+import { env } from 'cloudflare:workers';
+import { getSelectedServerSave } from '../../../lib/server-saves';
+import { getPlayContext } from '../../../lib/play-context';
+import { getPlayableServer } from '../../../lib/servers';
+import { rollDiscovery,canExploreLocation,discoveryNotice,exploreCooldownMs,wastelandRegions,wastelandRegionDetails,wastelandRegionFor,type WastelandLocation } from '../../../lib/wastelands';
+
+export const dynamic='force-dynamic';
+const headers={'Cache-Control':'private, no-store','Vary':'oai-authenticated-user-id'};
+const json=(body:unknown,status=200)=>Response.json(body,{status,headers});
+const random=()=>{const v=new Uint32Array(1);crypto.getRandomValues(v);return v[0]/4294967296;};
+
+async function session(request:Request,requestedServerId?:string|null){
+ const userId=request.headers.get('oai-authenticated-user-id');
+ if(!userId)throw Object.assign(Error('Sign in to explore the Wastelands.'),{status:401});
+ if(!env.DB)throw Object.assign(Error('Wastelands are temporarily offline.'),{status:503});
+ const {serverId,save}=await getSelectedServerSave(userId);
+ if(!serverId||!save)throw Object.assign(Error('Choose a server and character first.'),{status:409});
+ if(requestedServerId&&requestedServerId!==serverId)throw Object.assign(Error('Your server selection changed. Reload the Wastelands.'),{status:409});
+ const server=await getPlayableServer(serverId);
+ if(!server)throw Object.assign(Error('This world is not accepting exploration.'),{status:409});
+ const context=await getPlayContext(userId,serverId);
+ if(!context)throw Object.assign(Error('Choose an active character first.'),{status:409});
+ const build=JSON.parse(save.payload)?.[context.pilot];
+ if(!build?.publicCharacterId)throw Object.assign(Error('Your character record is not ready.'),{status:409});
+ return {userId,serverId,pilot:context.pilot,character:build,server};
+}
+export async function GET(request:Request){
+ try{
+  const {userId,serverId,pilot,character}=await session(request,new URL(request.url).searchParams.get('serverId'));
+  const [found,worldFirst,events,cooldown]=await Promise.all([
+   env.DB!.prepare(`SELECT l.id,l.name,l.kind,l.region,l.description,p.discovered_at AS discoveredAt,
+      d.callsign AS firstCallsign,d.character_name AS firstCharacter,d.discovered_at AS firstAt
+      FROM wasteland_player_discoveries p JOIN wasteland_locations l ON l.id=p.location_id
+      LEFT JOIN wasteland_discoveries d ON d.location_id=l.id
+      WHERE p.user_id=? AND p.server_id=? ORDER BY p.discovered_at DESC LIMIT 50`).bind(userId,serverId).all<any>(),
+   env.DB!.prepare(`SELECT d.location_id AS locationId,CASE WHEN l.reveal_mode='global' THEN l.name ELSE 'Uncharted anomaly' END AS name,
+      l.region,l.kind,d.callsign,d.character_name AS characterName,d.discovered_at AS discoveredAt
+      FROM wasteland_discoveries d JOIN wasteland_locations l ON l.id=d.location_id
+      WHERE d.server_id=? AND l.reveal_mode!='secret'
+      ORDER BY d.discovered_at DESC LIMIT 40`).bind(serverId).all<any>(),
+   env.DB!.prepare('SELECT event_type AS type,title,body,occurred_at AS occurredAt FROM wasteland_world_events WHERE server_id=? ORDER BY occurred_at DESC LIMIT 20').bind(serverId).all<any>(),
+   env.DB!.prepare('SELECT explored_at_ms FROM wasteland_exploration_cooldowns WHERE user_id=? AND server_id=?').bind(userId,serverId).first<{explored_at_ms:number}>(),
+  ]);
+  return json({serverId,pilot,character:{name:character.name,level:character.progression?.level||1},regions:wastelandRegionDetails,
+   discoveries:found.results,worldFirsts:worldFirst.results,events:events.results,
+   nextExploreAt:cooldown?cooldown.explored_at_ms+exploreCooldownMs:0});
+ }catch(e){return json({error:e instanceof Error?e.message:'Wasteland data unavailable.'},(e as any)?.status||503);}
+}
+export async function POST(request:Request){
+ if(request.headers.get('Origin')!==new URL(request.url).origin)return json({error:'Origin mismatch.'},403);
+ if(!request.headers.get('Content-Type')?.toLowerCase().startsWith('application/json'))return json({error:'JSON required.'},415);
+ let regionId:string,requestedServerId:string|undefined;
+ try{
+  const raw=await request.text();const body=JSON.parse(raw);
+  if(raw.length>256||body?.action!=='explore'||!wastelandRegions.includes(body?.region)||
+   (body.serverId!==undefined&&(typeof body.serverId!=='string'||body.serverId.length<1||body.serverId.length>80))||
+   Object.keys(body).some(k=>!['action','region','serverId'].includes(k)))return json({error:'Choose a valid region to explore.'},400);
+  regionId=body.region;
+  requestedServerId=body.serverId;
+ }catch{return json({error:'Invalid request.'},400);}
+ try{
+  const {userId,serverId,character,pilot}=await session(request,requestedServerId);
+  const region=wastelandRegionFor(regionId)!;
+  if((character.progression?.level||1)<region.level)return json({error:'This wasteland region requires level '+region.level+'.'},403);
+  const nowMs=Date.now(),now=new Date(nowMs).toISOString();
+  // Reserve one exploration attempt per account/server, atomically. A second
+  // tab cannot use the same cooldown window to reroll discoveries.
+  const lock=await env.DB!.prepare(`INSERT INTO wasteland_exploration_cooldowns(user_id,server_id,explored_at_ms)
+   VALUES (?,?,?) ON CONFLICT(user_id,server_id) DO UPDATE SET explored_at_ms=excluded.explored_at_ms
+   WHERE wasteland_exploration_cooldowns.explored_at_ms<=?`).bind(userId,serverId,nowMs,nowMs-exploreCooldownMs).run();
+  if(!lock.meta.changes)return json({error:'Scanners are recharging. Explore again shortly.',nextExploreAt:nowMs+exploreCooldownMs},429);
+  const candidates=(await env.DB!.prepare(`SELECT l.* FROM wasteland_locations l
+   WHERE l.server_id=? AND l.region=? AND l.visibility='published' AND l.minimum_level<=?
+   AND NOT EXISTS(SELECT 1 FROM wasteland_player_discoveries p
+      WHERE p.user_id=? AND p.server_id=? AND p.location_id=l.id)
+   ORDER BY l.id LIMIT 200`).bind(serverId,regionId,character.progression?.level||1,userId,serverId).all<WastelandLocation>()).results;
+  if(!candidates.length)return json({outcome:'quiet',message:'The scanner found no undiscovered locations in this region at your current level.',nextExploreAt:nowMs+exploreCooldownMs});
+  const location=candidates[Math.floor(random()*candidates.length)];
+  if(!canExploreLocation(location,character.progression?.level||1)||!rollDiscovery(location.discovery_chance,random()))
+   return json({outcome:'quiet',message:'You search the shattered landscape but detect only distant signals.',nextExploreAt:nowMs+exploreCooldownMs});
+  const call=(await env.DB!.prepare('SELECT callsign FROM player_accounts WHERE user_id=?').bind(userId).first<{callsign:string}>())?.callsign||'Unknown Pilot';
+  const notice=discoveryNotice(location,call);
+  const results=await env.DB!.batch([
+   env.DB!.prepare(`INSERT INTO wasteland_player_discoveries(user_id,server_id,location_id,character_id,discovered_at)
+    VALUES(?,?,?,?,?) ON CONFLICT(user_id,server_id,location_id) DO NOTHING`)
+    .bind(userId,serverId,location.id,character.publicCharacterId,now),
+   env.DB!.prepare(`INSERT INTO wasteland_discoveries(location_id,server_id,user_id,character_id,character_name,callsign,discovered_at)
+    VALUES(?,?,?,?,?,?,?) ON CONFLICT(location_id) DO NOTHING`)
+    .bind(location.id,serverId,userId,character.publicCharacterId,character.name,call,now),
+   env.DB!.prepare(`INSERT INTO wasteland_world_events(event_key,server_id,location_id,event_type,title,body,occurred_at)
+    SELECT ?,?,?,'first_discovery',?,?,? WHERE ?=1
+      AND EXISTS(SELECT 1 FROM wasteland_discoveries WHERE location_id=? AND user_id=? AND discovered_at=?)
+    ON CONFLICT(event_key) DO NOTHING`)
+    .bind('first:'+location.id,serverId,location.id,notice?.title??'',notice?.body??'',now,notice?1:0,location.id,userId,now),
+  ]);
+  if(!results[0].meta.changes)return json({outcome:'already-found',message:'This location was already recorded for your account.',nextExploreAt:nowMs+exploreCooldownMs});
+  const first=Boolean(results[1].meta.changes);
+  return json({outcome:'discovered',first,location:{id:location.id,name:location.name,kind:location.kind,region:location.region,description:location.description},
+   announcement:first?notice:null,nextExploreAt:nowMs+exploreCooldownMs});
+ }catch(e){
+  const status=(e as any)?.status;
+  if(status&&status>=400&&status<500)return json({error:e instanceof Error?e.message:'Exploration unavailable.'},status);
+  console.error('Wastelands exploration error',e instanceof Error?e.message:'unknown');
+  return json({error:'Unable to finish exploration safely. Please retry.'},503);
+ }
+}

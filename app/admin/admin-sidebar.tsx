@@ -33,6 +33,7 @@ const groups = [
   { label: 'World Management', links: [
     { id: 'servers', href: '/admin#servers', label: 'Game Servers' },
     { id: 'hall-of-fame', href: '/admin/hall-of-fame', label: 'Hall Of Fame' },
+    { id: 'servers', href: '/admin/wastelands', label: 'Wastelands Management' },
     { id: 'items', href: '/admin/items#enemies', label: 'Enemies & Bosses', planned:true },
     { id: 'items', href: '/admin/items#shops', label: 'Shops & Stock', planned:true },
     { id: 'settings', href: '/admin/settings#areas', label: 'Explore Areas', planned:true },

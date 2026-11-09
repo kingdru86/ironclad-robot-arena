@@ -20,6 +20,7 @@ export default async function HallOfFamePage({searchParams}:{searchParams:Promis
       <div className="portal-eyebrow">IRONCLAD / HALL OF FAME</div>
       <h1>LEGENDS OF<br/><em>THE ARENA.</em></h1>
       <p className="hof-intro">The strongest machines. The greatest legends. Rankings are calculated from server-controlled character saves and official Battle Power.</p>
+      <p><a href="/hall-of-fame/discoveries" style={{fontWeight:800}}>EXPLORE THE HALL OF FIRST DISCOVERERS →</a></p>
       <HallOfFameClient worlds={publicWorlds} initialWorldId={initialWorldId} />
     </main>
     <footer className="portal-footer"><span>IRONCLAD / PUBLIC COMBAT RECORDS</span><span>TOP 500 · SERVER VERIFIED</span></footer>

@@ -37,7 +37,13 @@ export async function getServerAnnouncements(serverId: string): Promise<ServerAn
   if (!env.DB) throw new Error('Newspaper unavailable.');
   const rows = await env.DB.prepare('SELECT id,server_id,title,body,published_at FROM server_announcements WHERE server_id IS NULL OR server_id=? ORDER BY published_at DESC LIMIT 8').bind(serverId).all<AnnouncementRow>();
   const published = (rows.results || []).map(row => ({ id: row.id, serverId: row.server_id, title: row.title, body: row.body, publishedAt: row.published_at }));
-  return [...published, ...releaseNotes].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)).slice(0, 8);
+  // World-first discovery transmissions join the ordinary server newspaper,
+  // without revealing hidden locations to people who have not found them.
+  const worldEvents=await env.DB.prepare('SELECT event_key,title,body,occurred_at FROM wasteland_world_events WHERE server_id=? ORDER BY occurred_at DESC LIMIT 8').bind(serverId).all<{event_key:string;title:string;body:string;occurred_at:string}>();
+  const transmissions=(worldEvents.results||[]).map(event=>({
+    id:event.event_key,serverId,title:event.title,body:event.body,publishedAt:event.occurred_at
+  }));
+  return [...published,...transmissions, ...releaseNotes].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)).slice(0, 8);
 }
 
 export async function getAllServerAnnouncements(): Promise<ServerAnnouncement[]> {

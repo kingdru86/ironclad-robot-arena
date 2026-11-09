@@ -16,12 +16,16 @@ try {
     .replace("'../../../lib/server-saves'", "'./server-saves.mjs'")
     .replace("'../../../lib/servers'", "'./servers.mjs'")
     .replace("'../../../lib/server-rates'", "'./server-rates.mjs'")
+    .replace("'../../../lib/wastelands'", "'./wastelands.mjs'")
+    .replace("'../../../lib/wasteland-encounters'", "'./wasteland-encounters.mjs'")
     .replace("import '../../../public/game/items-engine.js';", '')
     .replace("import '../../../public/game/turn-combat.js';", '');
   await compile('route.mjs', routeSource);
   await writeFile(path.join(temp, 'server-saves.mjs'), `export async function getSelectedServerSave(userId){const db=globalThis.__ironcladTestEnv.DB;const account=await db.prepare('SELECT server_id FROM player_accounts WHERE user_id=?').bind(userId).first();const serverId=account?.server_id??null;return{serverId,save:serverId?await db.prepare('SELECT payload,revision FROM server_robot_saves WHERE user_id=? AND server_id=?').bind(userId,serverId).first():null};}`);
   await writeFile(path.join(temp, 'servers.mjs'), `export async function getPlayableServer(id){return ['vanguard','forge'].includes(id)?{id,rateMultiplier:id==='forge'?4.5:1}:null;}`);
   await compile('server-rates.mjs', await readFile('lib/server-rates.ts', 'utf8'));
+  await compile('wastelands.mjs', await readFile('lib/wastelands.ts', 'utf8'));
+  await compile('wasteland-encounters.mjs', (await readFile('lib/wasteland-encounters.ts', 'utf8')).replace("'./wastelands'", "'./wastelands.mjs'"));
   await import(pathToFileURL(path.resolve('public/game/items-engine.js')));
   await import(pathToFileURL(path.resolve('public/game/turn-combat.js')));
   const I = globalThis.IroncladItems;
@@ -164,8 +168,35 @@ try {
   result = await post({ action: 'turn', battleId: doomed.id, version: 1, command: 'attack' });
   assert.equal(result.data.battle.outcome, 'defeat');
   assert.equal((await post({ action: 'claim', battleId: doomed.id, version: 2 })).status, 409);
+  assert.equal((await post({ action: 'start', pilot: 1, source: 'wastelands', region: 'scrapyard' })).status, 403, 'Level gate is server enforced.');
+  result = await post({ action: 'start', pilot: 1, source: 'wastelands', region: 'outskirts', tier: 'world', difficulty: 'elite' });
+  assert.equal(result.status, 200);
+  const hunt = result.data.battle;
+  assert.equal(hunt.mode, 'wastelands');
+  assert.equal(hunt.region, 'outskirts');
+  assert.equal(hunt.tier, 'regular', 'Client cannot select a world boss.');
+  assert.equal(hunt.difficulty, 'rookie', 'Client cannot increase or forge regional difficulty.');
+  const huntState = JSON.parse(sql.prepare('SELECT state FROM turn_battles WHERE id=?').get(hunt.id).state);
+  huntState.enemy.hp = 1; huntState.enemy.dodge = 0; huntState.enemy.block = 0;
+  sql.prepare('UPDATE turn_battles SET state=? WHERE id=?').run(JSON.stringify(huntState), hunt.id);
+  result = await post({ action: 'turn', battleId: hunt.id, version: 1, command: 'skill', choice: 'class-technique' });
+  assert.equal(result.data.battle.outcome, 'victory');
+  assert.equal(typeof result.data.battle.equipmentDrop, 'boolean', 'Equipment eligibility is saved with victory.');
+  const noDropState = JSON.parse(sql.prepare('SELECT state FROM turn_battles WHERE id=?').get(hunt.id).state);
+  noDropState.equipmentDrop = false;
+  sql.prepare('UPDATE turn_battles SET state=? WHERE id=?').run(JSON.stringify(noDropState), hunt.id);
+  const fullHuntBag = save();
+  while (fullHuntBag[1].inventoryV2.items.length < I.backpackCapacity) fullHuntBag[1].inventoryV2.items.push(I.makeItem({ id: crypto.randomUUID(), slot: 'head', model: 0, rarity: 0, origin: 'found', itemLevel: 1 }, () => .5));
+  sql.prepare('UPDATE server_robot_saves SET payload=?,revision=revision+1 WHERE user_id=? AND server_id=?').run(JSON.stringify(fullHuntBag), user, serverId);
+  const huntXpBefore = save()[1].progression.lifetimeXp;
+  result = await post({ action: 'claim', battleId: hunt.id, version: 2 });
+  assert.equal(result.status, 200, JSON.stringify(result.data));
+  assert.equal(result.data.reward.item, null, 'No-drop hunt does not require backpack space.');
+  assert.equal(save()[1].inventoryV2.items.length, I.backpackCapacity);
+  assert.ok(save()[1].progression.lifetimeXp > huntXpBefore);
+  assert.equal((await post({ action: 'claim', battleId: hunt.id, version: 2 })).status, 409);
   assert.equal((await POST(request('POST', { action: 'start', pilot: 1 }, 'forge'))).status, 409);
-  console.log('PASS: selected-character battle, concurrent start, Attack/Skills/Items/Run, victory/defeat, refresh, failed action, rewards, duplicate claim, full backpack, stale supply, rebirth cycle, slot reuse, and server switching.');
+  console.log('PASS: selected-character Arena and Wastelands battles, region gates, trusted enemy rolls, Attack/Skills/Items/Run, victory/defeat, refresh, failed action, rewards/no-drop rewards, duplicate claim, full backpack, stale supply, rebirth cycle, slot reuse, and server switching.');
 } finally {
   sql?.close();
   await rm(temp, { recursive: true, force: true });

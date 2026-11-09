@@ -8,6 +8,7 @@ import { getPlayContext } from '../../lib/play-context';
 import { getServerSave } from '../../lib/server-saves';
 import RememberLocation from '../remember-location';
 import PresenceHeartbeat from '../presence-heartbeat';
+import WorldTransmission from '../world-transmission';
 import '../portal.css';
 import '../welcome.css';
 import './newspaper.css';
@@ -71,7 +72,7 @@ export default async function Newspaper() {
   const events = activity?.events ?? [];
   const editionDate = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
   return <div className="news-shell">
-    <PresenceHeartbeat />
+    <PresenceHeartbeat /><WorldTransmission serverId={server.id} />
     <RememberLocation serverId={server.id} pilot={context.pilot} destination="newspaper" />
 
     <PublicSiteHeader variant="game" current="newspaper" userId={user.userId} callsign={account.callsign} />
