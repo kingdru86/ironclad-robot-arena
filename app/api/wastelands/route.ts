@@ -28,7 +28,7 @@ export async function GET(request:Request){
  try{
   const {userId,serverId,pilot,character}=await session(request,new URL(request.url).searchParams.get('serverId'));
   const [found,worldFirst,events,cooldown]=await Promise.all([
-   env.DB!.prepare(`SELECT l.id,l.name,l.kind,l.region,l.description,p.discovered_at AS discoveredAt,
+   env.DB!.prepare(`SELECT l.id,l.name,l.kind,l.region,l.description,l.visibility,l.minimum_level AS minimumLevel,p.discovered_at AS discoveredAt,
       d.callsign AS firstCallsign,d.character_name AS firstCharacter,d.discovered_at AS firstAt
       FROM wasteland_player_discoveries p JOIN wasteland_locations l ON l.id=p.location_id
       LEFT JOIN wasteland_discoveries d ON d.location_id=l.id

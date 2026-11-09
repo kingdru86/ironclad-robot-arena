@@ -3,7 +3,7 @@ import Link from 'next/link';
 import WastelandBattle from './wasteland-battle';
 import { useCallback,useEffect,useState } from 'react';
 
-type Discovered={id:string;name:string;kind:string;region:string;description:string;discoveredAt:string;firstCallsign?:string;firstCharacter?:string;firstAt?:string};
+type Discovered={id:string;name:string;kind:string;region:string;description:string;visibility?:string;minimumLevel?:number;discoveredAt:string;firstCallsign?:string;firstCharacter?:string;firstAt?:string};
 type First={locationId:string;name:string;region:string;kind:string;callsign:string;characterName:string;discoveredAt:string};
 type Event={type:string;title:string;body:string;occurredAt:string};
 type Region={id:string;name:string;level:number;range:string;description:string;tone:string};
@@ -31,6 +31,7 @@ export default function WastelandsClient({serverId}:{serverId:string}){
  const [data,setData]=useState<View|null>(null),[result,setResult]=useState<Outcome|null>(null);
  const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const [tab,setTab]=useState<Tab>('scan'),[regionId,setRegionId]=useState('outskirts');
+ const [camp,setCamp]=useState<{id:string;name:string}|null>(null);
  const [now,setNow]=useState(Date.now());
  const refresh=useCallback(async()=>{
   const response=await fetch('/api/wastelands?serverId='+encodeURIComponent(serverId),{cache:'no-store',credentials:'same-origin'});
@@ -58,6 +59,7 @@ export default function WastelandsClient({serverId}:{serverId:string}){
   }catch(e){setError(e instanceof Error?e.message:'Exploration failed.');void refresh().catch(()=>{});}
   finally{setBusy(false);}
  }
+ function patrolCamp(location:Discovered){setRegionId(location.region);setCamp({id:location.id,name:location.name});setTab('hunt');}
  const latest=data?.events?.[0];
  return <div className="wl-dashboard">
   <aside className="wl-town-nav">
@@ -95,7 +97,7 @@ export default function WastelandsClient({serverId}:{serverId:string}){
      <div className="wl-pilot"><div className="wl-pilot-glyph" aria-hidden="true">◈</div><div><small>ACTIVE ROBOT</small><strong>{data?.character.name||'Connecting...'}</strong><span>LV. {level} · {data?.serverId?.toUpperCase()||'—'}</span></div></div>
      <p>Choose a region and scan for hidden dungeons, raider camps, world-boss signals, and lost installations. First discoverers become part of server history.</p>
      <label className="wl-region-select-label" htmlFor="wl-region-select">SELECT EXPEDITION REGION</label>
-     <select id="wl-region-select" value={regionId} onChange={e=>{setRegionId(e.target.value);setResult(null);}}>
+     <select id="wl-region-select" value={regionId} onChange={e=>{setRegionId(e.target.value);setCamp(null);setResult(null);}}>
       {regions.map(r=><option key={r.id} value={r.id}>{r.name} · Lv {r.range}</option>)}
      </select>
      <div className="wl-region-brief"><span>{selected.description}</span><strong className={locked?'wl-high-threat':''}>{locked?'LOCKED · LEVEL '+selected.level+' REQUIRED':'REGION ACCESS GRANTED'}</strong></div>
@@ -109,12 +111,13 @@ export default function WastelandsClient({serverId}:{serverId:string}){
       <p>{result.location?.description||result.report?.message||result.message}</p>
       {result.report&&<small>{result.report.category} · {result.message} No rewards were awarded.</small>}
       {result.location&&<small>{titleCase(result.location.kind)} · {titleCase(result.location.region)}</small>}
+      {result.location?.kind==='raider-camp'&&<button type="button" className="wl-secondary-link" onClick={()=>patrolCamp(result.location!)}>⚔ PATROL THIS RAIDER CAMP →</button>}
       {result.announcement&&<p className="wl-notice">{result.announcement.body}</p>}
      </div>}
     </section>
     <section className="wl-panel wl-regions">
      <div className="wl-panel-heading"><span>THREAT / SCOUTING</span><h2>Region Overview</h2></div>
-     {regions.map(r=><button type="button" key={r.id} onClick={()=>{setRegionId(r.id);setResult(null);}} className={'wl-region-row '+(regionId===r.id?'is-selected':'')}>
+     {regions.map(r=><button type="button" key={r.id} onClick={()=>{setRegionId(r.id);setCamp(null);setResult(null);}} className={'wl-region-row '+(regionId===r.id?'is-selected':'')}>
       <span className={'wl-region-icon region-'+r.id} aria-hidden="true">◆</span>
       <span className="wl-region-details"><strong>{r.name}</strong><small>Level {r.range}</small></span>
       <span className={'wl-region-status '+(level<r.level?'locked':'unlocked')}>{level<r.level?'⊘ LOCKED':'✓ OPEN'}</span>
@@ -125,16 +128,16 @@ export default function WastelandsClient({serverId}:{serverId:string}){
     <section className="wl-panel">
      <div className="wl-panel-heading"><span>FIELD DEPLOYMENT / REGION</span><h2>Choose Hunting Grounds</h2></div>
      <label className="wl-region-select-label" htmlFor="wl-hunt-region">WASTELANDS REGION</label>
-     <select className="wl-hunt-region-select" id="wl-hunt-region" value={regionId} onChange={event=>setRegionId(event.target.value)}>
+     <select className="wl-hunt-region-select" id="wl-hunt-region" value={regionId} onChange={event=>{setRegionId(event.target.value);setCamp(null);}}>
       {regions.map(r=><option key={r.id} value={r.id}>{r.name} · Levels {r.range}{level<r.level?' (Locked)':''}</option>)}
      </select>
      <p className="wl-hunt-intro">{selected.description} {locked?'Your robot must reach Level '+selected.level+' to enter.':'Your robot meets the minimum level requirement.'}</p>
     </section>
-    {data&&<WastelandBattle pilot={data.pilot} serverId={data.serverId} regionId={regionId} regionName={selected.name} locked={locked} onRewards={()=>{void refresh().catch(()=>{});}}/>}
+    {data&&<WastelandBattle pilot={data.pilot} serverId={data.serverId} regionId={regionId} regionName={selected.name} locked={locked} camp={camp} onCancelCamp={()=>setCamp(null)} onRewards={()=>{void refresh().catch(()=>{});}}/>}
    </div>}
    {tab==='locations'&&<section className="wl-panel"><div className="wl-panel-heading"><span>PERSONAL EXPLORATION LOG</span><h2>Discovered Locations</h2></div>
     {!data?.discoveries.length?<p className="wl-empty">You have not discovered any hidden locations on this server.</p>:
-     <div className="wl-record-grid">{data.discoveries.map(loc=><article className="wl-record" key={loc.id}><span>{titleCase(loc.kind)} / {titleCase(loc.region)}</span><h3>{loc.name}</h3><p>{loc.description}</p><small>Discovered {fmt(loc.discoveredAt)}</small></article>)}</div>}
+     <div className="wl-record-grid">{data.discoveries.map(loc=><article className="wl-record" key={loc.id}><span>{titleCase(loc.kind)} / {titleCase(loc.region)}</span><h3>{loc.name}</h3><p>{loc.description}</p><small>Discovered {fmt(loc.discoveredAt)}</small>{loc.kind==='raider-camp'&&loc.visibility==='published'&&level>=(loc.minimumLevel||1)&&<button type="button" className="wl-secondary-link" onClick={()=>patrolCamp(loc)}>⚔ PATROL CAMP →</button>}</article>)}</div>}
    </section>}
    {tab==='intel'&&<section className="wl-panel"><div className="wl-panel-heading"><span>REGIONAL INTELLIGENCE</span><h2>Wasteland Threat Briefing</h2></div>
     <div className="wl-record-grid">{regions.map(r=><article className="wl-record" key={r.id}><span>THREAT LEVEL / {r.tone.toUpperCase()}</span><h3>{r.name}</h3><p>{r.description}</p><small>Recommended access: Level {r.level}+</small></article>)}</div>

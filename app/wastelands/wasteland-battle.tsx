@@ -10,19 +10,19 @@ type Fighter={
  supplies:{repair:number;energy:number};
 };
 type Battle={
- id:string;version:number;mode:string;region?:string;regionName?:string;
+ id:string;version:number;mode:string;region?:string;regionName?:string;locationId?:string;locationName?:string;
  tier:string;difficulty:string;status:string;outcome:string|null;turn:number;
  claimed:boolean;player:Fighter;enemy:Fighter;log:{turn:number;type:string;text:string}[];
 };
 type Reward={xp:number;credits:number;levelsGained:number;item:{name:string;itemLevel:number;rarity:string;hiddenTrait:string|null}|null};
 type Reply={battle?:Battle;reward?:Reward;resumed?:boolean;error?:string};
-type Props={pilot:number;serverId:string;regionId:string;regionName:string;locked:boolean;onRewards:()=>void};
+type Props={pilot:number;serverId:string;regionId:string;regionName:string;locked:boolean;camp?:{id:string;name:string}|null;onCancelCamp:()=>void;onRewards:()=>void};
 function pct(v:number,max:number){return Math.max(0,Math.min(100,Math.round(v/(max||1)*100)));}
 function meter(value:number,max:number,label:string,tone:string){
  return <div className="wl-fighter-meter"><div><span>{label}</span><strong>{Math.round(value).toLocaleString()} / {Math.round(max).toLocaleString()}</strong></div>
   <div className={'wl-fighter-bar '+tone}><span style={{width:pct(value,max)+'%'}}/></div></div>;
 }
-export default function WastelandBattle({pilot,serverId,regionId,regionName,locked,onRewards}:Props){
+export default function WastelandBattle({pilot,serverId,regionId,regionName,locked,camp,onCancelCamp,onRewards}:Props){
  const [battle,setBattle]=useState<Battle|null>(null),[loading,setLoading]=useState(true);
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[reward,setReward]=useState<Reward|null>(null);
  const read=useCallback(async()=>{
@@ -54,7 +54,7 @@ export default function WastelandBattle({pilot,serverId,regionId,regionName,lock
   }catch(e){setError(e instanceof Error?e.message:'Combat command failed.');}
   finally{setBusy(false);}
  }
- const start=()=>{setReward(null);void command({action:'start',source:'wastelands',region:regionId,pilot});};
+ const start=()=>{setReward(null);void command({action:'start',source:'wastelands',region:regionId,pilot,...(camp?{locationId:camp.id}:{})});};
  const act=(action:'attack'|'skill'|'item'|'run',choice?:string)=>{
   if(!active||!battle||busy)return;
   if(action==='run'&&!window.confirm('Retreat from the Wastelands encounter? No rewards will be earned.'))return;
@@ -62,15 +62,16 @@ export default function WastelandBattle({pilot,serverId,regionId,regionName,lock
  };
  return <section className="wl-panel wl-hunt-panel" aria-label="Wastelands hunting and combat">
   <div className="wl-panel-heading"><span>FIELD OPERATIONS / TURN-BASED PvE</span><h2>Wastelands Hunt</h2></div>
-  <p className="wl-hunt-intro">Patrol {regionName} for rogue machines and raiders. Combat awards experience, credits and equipment to your existing character, with the same server-side claim protections as Arena PvE.</p>
+  <p className="wl-hunt-intro">{camp?`Patrol the discovered Raider Camp at ${camp.name}.`:`Patrol ${regionName} for rogue machines and raiders.`} Combat awards experience, credits and equipment to your existing character, with the same server-side claim protections as Arena PvE.</p>
+  {camp&&<div className="wl-camp-target"><span>DISCOVERED RAIDER CAMP · {camp.name}</span><button type="button" onClick={onCancelCamp}>RETURN TO RANDOM HUNTS</button></div>}
   {error&&<p className="wl-error" role="alert">{error}</p>}
   {existing?<p className="wl-hunt-blocked">You have an unfinished Arena encounter. <Link href="/arena">Return to Arena</Link> to complete it before hunting.</p>:
    <>
     {(!battle||battle.mode!=='wastelands'||battle.status==='finished')&&<button className="wl-primary" disabled={loading||busy||locked||Boolean(claimable)} onClick={start}>
-     {loading?'LOADING ENCOUNTER…':locked?'REGION LOCKED':claimable?'CLAIM REWARDS TO CONTINUE':busy?'DEPLOYING…':'⚔ HUNT RANDOM ENEMY'}
+     {loading?'LOADING ENCOUNTER…':locked?'REGION LOCKED':claimable?'CLAIM REWARDS TO CONTINUE':busy?'DEPLOYING…':camp?'⚔ PATROL RAIDER CAMP':'⚔ HUNT RANDOM ENEMY'}
     </button>}
     {battle?.mode==='wastelands'&&<div className="wl-combat-area">
-     <div className="wl-hunt-meta"><span>REGION · {battle.regionName||regionName}</span><span>{battle.tier.toUpperCase()} / TURN {battle.turn}</span></div>
+     <div className="wl-hunt-meta"><span>{battle.locationName?'RAIDER CAMP · '+battle.locationName:'REGION · '+(battle.regionName||regionName)}</span><span>{battle.tier.toUpperCase()} / TURN {battle.turn}</span></div>
      <div className="wl-fighters">
       {[battle.player,battle.enemy].map((unit,index)=><article className={'wl-fighter '+(index?'is-enemy':'is-player')} key={index}>
        <div className="wl-fighter-symbol" aria-hidden="true">{index?'☠':'⬡'}</div>
@@ -105,6 +106,6 @@ export default function WastelandBattle({pilot,serverId,regionId,regionName,lock
      <Link href="/garage">Inspect your equipment in Garage →</Link>
     </div>}
    </>}
-  <p className="wl-disclaimer">This hunt uses the existing PvE combat and equipment reward engine. Discoverable dungeons, raider camp objectives, and multi-player world bosses are separate future features.</p>
+  <p className="wl-disclaimer">This hunt uses the existing PvE combat and equipment reward engine. Camp patrols are playable after discovery; persistent camp objectives, multi-room dungeons, and world bosses are upcoming features.</p>
  </section>;
 }

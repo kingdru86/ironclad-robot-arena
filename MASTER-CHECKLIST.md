@@ -44,6 +44,8 @@ Wastelands combat follow-up (November 9): concurrent same-version turn requests 
 
 Owner verification (November 9): the owner reported verifying the complete live Wastelands flow and mobile checks. The agent has not independently reproduced that signed-in session. The next content increment adds server-selected, region-specific field reports to scans that find no location; reports award no loot, reveal no hidden site, and do not change discovery probabilities. Scavenging rewards, ambush encounters, persistent objectives, and environmental consequences remain planned.
 
+Raider Camp patrol base (November 9): discovered, published, level-eligible camps can start a location-linked Wastelands fight through the existing combat and reward engine. The server checks the selected world, account discovery, location kind, visibility, region, and level before creating the battle. Local migrated-route tests cover forged and inaccessible camps, victory, refresh, and single-claim rewards. This is a patrol encounter; multi-stage objectives, camp-clear records, replay rules, and extra rewards remain planned.
+
 **Release gate:** Do not merge or deploy based solely on green CI. Verify completed real authenticated gameplay, persistence, privacy, idempotent rewards and mobile usability on the hosted Site. Avoid assigning a new major subsystem until the first Wastelands hunt/upgrade loop passes.
 
 ---

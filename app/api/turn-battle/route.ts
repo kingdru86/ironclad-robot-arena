@@ -16,7 +16,7 @@ const idSchema=z.string().uuid();
 const start=z.object({action:z.literal('start'),pilot:z.number().int().min(0).max(2),serverId:z.string().min(1).max(80).optional(),
  tier:z.enum(['regular','elite','enhanced','boss','uber','world']).default('regular'),
  difficulty:z.enum(['rookie','veteran','elite']).default('veteran'),
- source:z.literal('wastelands').optional(),region:z.enum(wastelandRegions).optional()}).strict();
+ source:z.literal('wastelands').optional(),region:z.enum(wastelandRegions).optional(),locationId:z.string().min(1).max(80).optional()}).strict();
 const turn=z.object({action:z.literal('turn'),battleId:idSchema,version:z.number().int().min(1),serverId:z.string().min(1).max(80).optional(),
  command:z.enum(['attack','skill','item','run']),choice:z.string().max(32).optional()}).strict();
 const claim=z.object({action:z.literal('claim'),battleId:idSchema,version:z.number().int().min(1),serverId:z.string().min(1).max(80).optional()}).strict();
@@ -58,16 +58,24 @@ export async function POST(request:Request){
   const {userId,serverId,server,save,db,pilot,characterId}=await context(request,body.serverId),now=new Date().toISOString();
   if(body.action==='start'){
    if(body.pilot!==pilot)return json({error:'Character selection changed. Reload the game.'},409);
+   if(body.source!=='wastelands'&&(body.region||body.locationId))return json({error:'Region and location are only valid for a Wastelands encounter.'},400);
    const active=await db.prepare("SELECT id,state,version,claimed_at FROM turn_battles WHERE user_id=? AND server_id=? AND pilot=? AND json_extract(state,'$.characterId')=? AND (status='active' OR (status='finished' AND claimed_at IS NULL AND json_extract(state,'$.outcome')='victory')) ORDER BY updated_at DESC LIMIT 1").bind(userId,serverId,pilot,characterId).first<any>();
    if(active)return json({battle:present(active),resumed:true});
    const builds=JSON.parse(save.payload),build=builds[body.pilot];
    if(!build?.inventoryV2)return json({error:'Initialize this character’s equipment first.'},409);
-   if(body.source!=='wastelands'&&body.region)return json({error:'Region is only valid for a Wastelands encounter.'},400);
    let encounter:ReturnType<typeof rollWastelandEncounter>=null;
+   let camp:{id:string;name:string;region:string;minimum_level:number}|null=null;
    if(body.source==='wastelands'){
     if(!body.region)return json({error:'Select a Wastelands region.'},400);
     const region=wastelandRegionFor(body.region);
     if(!region||(build.progression?.level||1)<region.level)return json({error:'Your character cannot enter this region.'},403);
+    if(body.locationId){
+     camp=await db.prepare(`SELECT l.id,l.name,l.region,l.minimum_level FROM wasteland_locations l
+      WHERE l.id=? AND l.server_id=? AND l.region=? AND l.kind='raider-camp' AND l.visibility='published'
+      AND EXISTS(SELECT 1 FROM wasteland_player_discoveries p
+       WHERE p.location_id=l.id AND p.user_id=? AND p.server_id=?)`).bind(body.locationId,serverId,body.region,userId,serverId).first<{id:string;name:string;region:string;minimum_level:number}>();
+     if(!camp||camp.minimum_level>(build.progression?.level||1))return json({error:'This Raider Camp is not available to your character.'},403);
+    }
     encounter=rollWastelandEncounter(body.region,build.progression?.level||1,makeRandom);
     if(!encounter)return json({error:'No encounter is available in this region.'},409);
    }
@@ -76,8 +84,11 @@ export async function POST(request:Request){
     state.mode='wastelands';
     state.region=encounter.region;
     state.regionName=encounter.regionName;
-    state.enemy.name=encounter.enemyName;
-    state.log[0].text='Wastelands encounter: '+state.player.name+' encounters '+encounter.enemyName+' in '+encounter.regionName+'.';
+    if(camp){state.locationId=camp.id;state.locationName=camp.name;}
+    state.enemy.name=camp?'Raider Patrol':encounter.enemyName;
+    state.log[0].text=camp
+     ?'Raider Camp patrol: '+state.player.name+' encounters a Raider Patrol at '+camp.name+'.'
+     :'Wastelands encounter: '+state.player.name+' encounters '+encounter.enemyName+' in '+encounter.regionName+'.';
    }
    state.characterId=characterId;
    state.saveCycle=build.progression?.cycle||'initial';

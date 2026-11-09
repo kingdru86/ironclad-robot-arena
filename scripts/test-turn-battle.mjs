@@ -201,8 +201,43 @@ try {
   assert.equal(save()[1].inventoryV2.items.length, I.backpackCapacity);
   assert.ok(save()[1].progression.lifetimeXp > huntXpBefore);
   assert.equal((await post({ action: 'claim', battleId: hunt.id, version: 2 })).status, 409);
+  const addLocation = (id, world, kind = 'raider-camp', visibility = 'published', minimumLevel = 1) => sql.prepare(
+    'INSERT INTO wasteland_locations(id,server_id,name,region,kind,description,minimum_level,discovery_chance,visibility,reveal_mode,reset_mode,created_at,updated_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)'
+  ).run(id, world, id.toUpperCase(), 'outskirts', kind, 'A test field location.', minimumLevel, 10000, visibility, 'global', 'never', now, now, user);
+  const discover = id => sql.prepare(
+    'INSERT INTO wasteland_player_discoveries(user_id,server_id,location_id,character_id,discovered_at) VALUES(?,?,?,?,?)'
+  ).run(user, serverId, id, save()[1].publicCharacterId, now);
+  addLocation('camp-undiscovered', serverId);
+  addLocation('camp-disabled', serverId, 'raider-camp', 'disabled'); discover('camp-disabled');
+  addLocation('camp-locked', serverId, 'raider-camp', 'published', 10); discover('camp-locked');
+  addLocation('facility', serverId, 'hidden-facility'); discover('facility');
+  addLocation('other-world-camp', 'forge'); discover('other-world-camp');
+  assert.equal((await post({ action: 'start', pilot: 1, locationId: 'camp-undiscovered' })).status, 400, 'Camp IDs require a Wastelands source.');
+  for (const locationId of ['camp-undiscovered', 'camp-disabled', 'camp-locked', 'facility', 'other-world-camp'])
+    assert.equal((await post({ action: 'start', pilot: 1, source: 'wastelands', region: 'outskirts', locationId })).status, 403, `Reject inaccessible camp ${locationId}.`);
+  addLocation('camp-open', serverId); discover('camp-open');
+  const campBag = save(); campBag[1].inventoryV2.items.pop();
+  sql.prepare('UPDATE server_robot_saves SET payload=?,revision=revision+1 WHERE user_id=? AND server_id=?').run(JSON.stringify(campBag), user, serverId);
+  const beforeCamp = save()[1];
+  result = await post({ action: 'start', pilot: 1, source: 'wastelands', region: 'outskirts', locationId: 'camp-open', tier: 'world', difficulty: 'elite' });
+  assert.equal(result.status, 200, JSON.stringify(result.data));
+  const campBattle = result.data.battle;
+  assert.equal(campBattle.locationId, 'camp-open');
+  assert.equal(campBattle.locationName, 'CAMP-OPEN');
+  assert.equal(campBattle.enemy.name, 'Raider Patrol');
+  assert.equal(campBattle.tier, 'regular', 'Camp entry cannot forge a stronger reward tier.');
+  assert.equal((await get()).data.battle.locationId, 'camp-open', 'Camp identity survives refresh.');
+  const campState = JSON.parse(sql.prepare('SELECT state FROM turn_battles WHERE id=?').get(campBattle.id).state);
+  campState.enemy.hp = 1; campState.enemy.dodge = 0; campState.enemy.block = 0;
+  sql.prepare('UPDATE turn_battles SET state=? WHERE id=?').run(JSON.stringify(campState), campBattle.id);
+  result = await post({ action: 'turn', battleId: campBattle.id, version: 1, command: 'skill', choice: 'class-technique' });
+  assert.equal(result.data.battle.outcome, 'victory');
+  result = await post({ action: 'claim', battleId: campBattle.id, version: 2 });
+  assert.equal(result.status, 200, JSON.stringify(result.data));
+  assert.equal(save()[1].progression.lifetimeXp - beforeCamp.progression.lifetimeXp, result.data.reward.xp);
+  assert.equal((await post({ action: 'claim', battleId: campBattle.id, version: 2 })).status, 409);
   assert.equal((await POST(request('POST', { action: 'start', pilot: 1 }, 'forge'))).status, 409);
-  console.log('PASS: selected-character Arena and Wastelands battles, region gates, trusted enemy rolls, Attack/Skills/Items/Run, victory/defeat, refresh, failed and concurrent turns, rewards/no-drop rewards, duplicate claim, full backpack, stale supply, rebirth cycle, slot reuse, and server switching.');
+  console.log('PASS: selected-character Arena and Wastelands battles, discovered Raider Camp patrols and access gates, trusted enemy rolls, Attack/Skills/Items/Run, victory/defeat, refresh, failed and concurrent turns, rewards/no-drop rewards, duplicate claim, full backpack, stale supply, rebirth cycle, slot reuse, and server switching.');
 } finally {
   sql?.close();
   await rm(temp, { recursive: true, force: true });

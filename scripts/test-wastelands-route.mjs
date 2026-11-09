@@ -61,6 +61,8 @@ try{
  assert.equal(quiet.data.location,undefined,'A field report cannot reveal an unpublished location.');
  assert.equal(quiet.data.reward,undefined,'A field report cannot invent loot.');
  assert.equal((await get('scout-a')).data.discoveries.length,1);
+ assert.equal((await get('scout-a')).data.discoveries[0].visibility,'published');
+ assert.equal((await get('scout-a')).data.discoveries[0].minimumLevel,1);
  assert.equal((await get('scout-b')).data.discoveries.length,0,'Another player cannot see private discoveries.');
  assert.equal((await get('scout-a','forge')).status,409);
  const second=await post('scout-b',{action:'explore',region:'outskirts'});

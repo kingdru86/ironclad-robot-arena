@@ -43,3 +43,10 @@
 @media(max-width:600px){.wl-fighters{grid-template-columns:1fr}.wl-combat-controls{grid-template-columns:repeat(2,minmax(0,1fr))}.wl-hunt-meta{display:grid;gap:5px}.wl-fighter-detail strong{font-size:18px}}
 .wl-tabs{grid-template-columns:repeat(6,minmax(0,1fr))}
 @media(max-width:600px){.wl-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.wl-record button.wl-secondary-link,.wl-result button.wl-secondary-link{width:100%;background:#192636;cursor:pointer;font-family:inherit}
+.wl-record button.wl-secondary-link:hover,.wl-result button.wl-secondary-link:hover{border-color:#e5b76b;background:#302619}
+.wl-record button.wl-secondary-link:focus-visible,.wl-result button.wl-secondary-link:focus-visible,.wl-camp-target button:focus-visible{outline:2px solid #ffb45f;outline-offset:2px}
+.wl-camp-target{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 16px;padding:12px;background:#251d17;border:1px solid #b6844b;border-radius:5px}
+.wl-camp-target span{color:#f5cd8d;font-size:11px;font-weight:900;line-height:1.4}
+.wl-camp-target button{border:1px solid #8d765d;background:#162331;color:#e7eaf0;min-height:40px;padding:8px 10px;font-size:10px;font-weight:800;cursor:pointer}
+@media(max-width:600px){.wl-camp-target{align-items:stretch;flex-direction:column}.wl-camp-target button{width:100%}}
