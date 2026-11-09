@@ -12,7 +12,7 @@ const scripts=[
  extract('export function rollDiscovery','export function publicLocationName'),
  extract('export function publicLocationName','export function discoveryNotice').replace('Pick<WastelandLocation,\'name\'|\'reveal_mode\'>','any'),
  source.slice(source.indexOf('export function discoveryNotice')).replace('location:WastelandLocation','location').replace('callsign:string','callsign').replace(/^export /gm,''),
-].join('\n').replace('location:WastelandLocation','location').replace('level:number','level').replace('chanceBasisPoints:number','chanceBasisPoints').replace('random:number','random');
+].join('\n').replaceAll('location:WastelandLocation','location').replaceAll('location:any','location').replace('level:number','level').replace('chanceBasisPoints:number','chanceBasisPoints').replace('random:number','random');
 const vmContext={};
 runInNewContext(scripts+'\nthis.rules={canExploreLocation,rollDiscovery,publicLocationName,discoveryNotice};',vmContext);
 const {canExploreLocation,rollDiscovery,publicLocationName,discoveryNotice}=vmContext.rules;
