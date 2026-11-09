@@ -25,7 +25,7 @@ async function session(request:Request){
 }
 export async function GET(request:Request){
  try{
-  const {userId,serverId,character}=await session(request);
+  const {userId,serverId,pilot,character}=await session(request);
   const [found,worldFirst,events,cooldown]=await Promise.all([
    env.DB!.prepare(`SELECT l.id,l.name,l.kind,l.region,l.description,p.discovered_at AS discoveredAt,
       d.callsign AS firstCallsign,d.character_name AS firstCharacter,d.discovered_at AS firstAt
@@ -40,7 +40,7 @@ export async function GET(request:Request){
    env.DB!.prepare('SELECT event_type AS type,title,body,occurred_at AS occurredAt FROM wasteland_world_events WHERE server_id=? ORDER BY occurred_at DESC LIMIT 20').bind(serverId).all<any>(),
    env.DB!.prepare('SELECT explored_at_ms FROM wasteland_exploration_cooldowns WHERE user_id=? AND server_id=?').bind(userId,serverId).first<{explored_at_ms:number}>(),
   ]);
-  return json({serverId,character:{name:character.name,level:character.progression?.level||1},regions:wastelandRegionDetails,
+  return json({serverId,pilot,character:{name:character.name,level:character.progression?.level||1},regions:wastelandRegionDetails,
    discoveries:found.results,worldFirsts:worldFirst.results,events:events.results,
    nextExploreAt:cooldown?cooldown.explored_at_ms+exploreCooldownMs:0});
  }catch(e){return json({error:e instanceof Error?e.message:'Wasteland data unavailable.'},(e as any)?.status||503);}

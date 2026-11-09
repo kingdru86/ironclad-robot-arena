@@ -1,14 +1,15 @@
 'use client';
 import Link from 'next/link';
+import WastelandBattle from './wasteland-battle';
 import { useCallback,useEffect,useState } from 'react';
 
 type Discovered={id:string;name:string;kind:string;region:string;description:string;discoveredAt:string;firstCallsign?:string;firstCharacter?:string;firstAt?:string};
 type First={locationId:string;name:string;region:string;kind:string;callsign:string;characterName:string;discoveredAt:string};
 type Event={type:string;title:string;body:string;occurredAt:string};
 type Region={id:string;name:string;level:number;range:string;description:string;tone:string};
-type View={serverId:string;character:{name:string;level:number};regions:Region[];discoveries:Discovered[];worldFirsts:First[];events:Event[];nextExploreAt:number};
+type View={serverId:string;pilot:number;character:{name:string;level:number};regions:Region[];discoveries:Discovered[];worldFirsts:First[];events:Event[];nextExploreAt:number};
 type Outcome={outcome?:string;first?:boolean;message?:string;error?:string;announcement?:{title:string;body:string}|null;location?:Discovered;nextExploreAt?:number};
-type Tab='scan'|'locations'|'intel'|'events'|'firsts';
+type Tab='scan'|'hunt'|'locations'|'intel'|'events'|'firsts';
 const fallbackRegions:Region[]=[
  {id:'outskirts',name:'Rustbelt Outskirts',range:'1–15',level:1,description:'The broken factory perimeter.',tone:'low'},
  {id:'scrapyard',name:'Scrapyard Expanse',range:'10–25',level:10,description:'Lost machinery and scavenger nests.',tone:'medium'},
@@ -19,6 +20,7 @@ const fmt=(value:string)=>new Date(value).toLocaleString();
 const titleCase=(s:string)=>s.replaceAll('-',' ').replace(/\b\w/g,x=>x.toUpperCase());
 const tiles:{tab:Tab;icon:string;label:string;sub:string}[]=[
  {tab:'scan',icon:'◎',label:'Explore',sub:'Search for hidden locations'},
+ {tab:'hunt',icon:'⚔',label:'Hunt',sub:'Enemies, XP & equipment'},
  {tab:'locations',icon:'⌖',label:'Locations',sub:'Your discovered sites'},
  {tab:'intel',icon:'▤',label:'Intel',sub:'Regions & transmissions'},
  {tab:'events',icon:'♧',label:'World Events',sub:'Server-wide discoveries'},
@@ -100,7 +102,8 @@ export default function WastelandsClient(){
      <button className="wl-primary" onClick={()=>void explore()} disabled={loading||busy||!data||locked||seconds>0}>
       {busy?'SCANNING REGION…':locked?'REGION LOCKED':seconds?'SCANNER RECHARGING · '+seconds+'s':'◎ BEGIN EXPLORATION'}
      </button>
-     <p className="wl-disclaimer">Discovery scans currently reveal locations only. Battles, XP, drops and dungeon clears will be enabled when their server systems are integrated.</p>
+     <p className="wl-disclaimer">Scans reveal hidden sites. To fight random enemies and earn rewards, open the Hunt tab. Multi-room dungeons and world bosses are coming later.</p>
+     <button className="wl-secondary-link wl-hunt-switch" onClick={()=>setTab('hunt')}>⚔ HUNT ENEMIES FOR XP & LOOT →</button>
      {result&&<div className="wl-result" role="status">{result.first&&<span className="wl-first">★ WORLD FIRST DISCOVERY ★</span>}
       <h3>{result.location?.name||(result.outcome==='quiet'?'NO SIGNAL DETECTED':'EXPLORATION COMPLETE')}</h3>
       <p>{result.location?.description||result.message}</p>
@@ -116,6 +119,17 @@ export default function WastelandsClient(){
       <span className={'wl-region-status '+(level<r.level?'locked':'unlocked')}>{level<r.level?'⊘ LOCKED':'✓ OPEN'}</span>
      </button>)}
     </section>
+   </div>}
+   {tab==='hunt'&&<div className="wl-hunt-wrapper">
+    <section className="wl-panel">
+     <div className="wl-panel-heading"><span>FIELD DEPLOYMENT / REGION</span><h2>Choose Hunting Grounds</h2></div>
+     <label className="wl-region-select-label" htmlFor="wl-hunt-region">WASTELANDS REGION</label>
+     <select className="wl-hunt-region-select" id="wl-hunt-region" value={regionId} onChange={event=>setRegionId(event.target.value)}>
+      {regions.map(r=><option key={r.id} value={r.id}>{r.name} · Levels {r.range}{level<r.level?' (Locked)':''}</option>)}
+     </select>
+     <p className="wl-hunt-intro">{selected.description} {locked?'Your robot must reach Level '+selected.level+' to enter.':'Your robot meets the minimum level requirement.'}</p>
+    </section>
+    {data&&<WastelandBattle pilot={data.pilot} serverId={data.serverId} regionId={regionId} regionName={selected.name} locked={locked} onRewards={()=>{void refresh().catch(()=>{});}}/>}
    </div>}
    {tab==='locations'&&<section className="wl-panel"><div className="wl-panel-heading"><span>PERSONAL EXPLORATION LOG</span><h2>Discovered Locations</h2></div>
     {!data?.discoveries.length?<p className="wl-empty">You have not discovered any hidden locations on this server.</p>:
