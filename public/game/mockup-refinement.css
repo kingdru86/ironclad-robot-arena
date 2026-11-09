@@ -1,4 +1,5 @@
 /* Garage and turn combat share the approved industrial command-center finish. */
+.embedded body > header{display:none!important}
 :root{--iron-void:#0b1119;--iron-panel:#151f2d;--iron-line:#4b5b6b;--iron-ember:#eaa34b;--iron-energy:#45b8e8;--iron-success:#64d98d}
 #garage{background:radial-gradient(ellipse at 50% 10%,#3d2a1a55,transparent 50%),#0a1119}
 #garage .garage>.panel,#garage .garage .stage{

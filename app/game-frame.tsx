@@ -25,5 +25,5 @@ export default function GameFrame({ view, title, pilot, serverId }: { view: stri
     window.addEventListener('popstate', back);
     return () => { window.removeEventListener('message', receive); window.removeEventListener('popstate', back); };
   }, []);
-  return <iframe ref={frame} title={title} src={`/game/index.html?view=${encodeURIComponent(initialView.current)}&pilot=${pilot}&server=${encodeURIComponent(serverId)}`} className="garage-frame" />;
+  return <iframe ref={frame} title={title} src={`/game/index.html?view=${encodeURIComponent(initialView.current)}&pilot=${pilot}&server=${encodeURIComponent(serverId)}&embedded=1`} className="garage-frame" />;
 }
