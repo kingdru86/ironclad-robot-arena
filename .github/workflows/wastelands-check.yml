@@ -30,3 +30,10 @@ jobs:
           node-version: '22'
       - name: Check Wasteland discovery rules
         run: node --test tests/wasteland-discovery.test.mjs
+      - name: Install dependencies
+        run: |
+          corepack enable
+          corepack prepare pnpm@11.25.0 --activate
+          pnpm install --frozen-lockfile
+      - name: Check TypeScript
+        run: pnpm exec tsc --noEmit
