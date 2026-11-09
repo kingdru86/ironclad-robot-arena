@@ -41,7 +41,7 @@ const context={Items:I,combatFor:()=>({passive:'none'}),Math};vm.createContext(c
 const gameSource=await readFile('public/game/game.js','utf8'),copySource=await readFile('public/game/expanded-features.js','utf8'),homeSource=await readFile('app/page.tsx','utf8'),newspaperSource=await readFile('lib/newspaper.ts','utf8');
 assert.match(gameSource,/bpLevel'\)\.max=Items\.progression\.rules\.levelCap/);
 assert.match(copySource,/level up to 70/);assert.match(copySource,/up to 3 rebirths/);
-assert.doesNotMatch(homeSource,/six-month competitive ranking/);assert.match(homeSource,/durationMonths \?\? 8/);assert.match(homeSource,/durationMonths \?\? 5/);assert.match(homeSource,/ARCHIVES AVAILABLE/);
+assert.doesNotMatch(homeSource,/six-month competitive ranking/);assert.match(homeSource,/worlds\.map\(world=>/);assert.match(homeSource,/world\.durationMonths/);assert.match(homeSource,/world\.rateMultiplier/);assert.match(homeSource,/Completed competitive rounds keep their historical results/);
 assert.match(newspaperSource,/Season runs for eight months/);assert.match(newspaperSource,/Blitz runs for five months/);assert.doesNotMatch(newspaperSource,/six months|three months/);
 const base=()=>({hp:1000,damage:100,armor:300,attributes:{intelligence:25},energyCost:8,regen:20,crit:.1,dodge:.05});
 const scaled=(level,rebirth)=>context.applyCombatBalance({progression:{level,rebirth}},base(),{});

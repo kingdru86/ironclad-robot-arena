@@ -11,30 +11,36 @@ export const dynamic='force-dynamic';
 const headers={'Cache-Control':'private, no-store','Vary':'oai-authenticated-user-id'};
 const json=(data:unknown,status=200)=>Response.json(data,{status,headers});
 const idSchema=z.string().uuid();
-const start=z.object({action:z.literal('start'),pilot:z.number().int().min(0).max(2),
+const start=z.object({action:z.literal('start'),pilot:z.number().int().min(0).max(2),serverId:z.string().min(1).max(80).optional(),
  tier:z.enum(['regular','elite','enhanced','boss','uber','world']).default('regular'),
  difficulty:z.enum(['rookie','veteran','elite']).default('veteran')}).strict();
-const turn=z.object({action:z.literal('turn'),battleId:idSchema,version:z.number().int().min(1),
+const turn=z.object({action:z.literal('turn'),battleId:idSchema,version:z.number().int().min(1),serverId:z.string().min(1).max(80).optional(),
  command:z.enum(['attack','skill','item','run']),choice:z.string().max(32).optional()}).strict();
-const claim=z.object({action:z.literal('claim'),battleId:idSchema,version:z.number().int().min(1)}).strict();
+const claim=z.object({action:z.literal('claim'),battleId:idSchema,version:z.number().int().min(1),serverId:z.string().min(1).max(80).optional()}).strict();
 const requestSchema=z.discriminatedUnion('action',[start,turn,claim]);
 const makeRandom=()=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]/4294967296;};
-function present(row:any){return{id:row.id,version:row.version,claimed:Boolean(row.claimed_at),...JSON.parse(row.state)};}
-async function context(request:Request){
+function present(row:any){return{...JSON.parse(row.state),id:row.id,version:row.version,claimed:Boolean(row.claimed_at)};}
+async function context(request:Request,requestedServerId?:string|null){
  const userId=request.headers.get('oai-authenticated-user-id');
  if(!userId)throw Object.assign(Error('Sign in to fight.'),{status:401});
  if(!env.DB)throw Object.assign(Error('Combat storage unavailable.'),{status:503});
  const db=env.DB;
  const {serverId,save}=await getSelectedServerSave(userId);
  if(!serverId||!save)throw Object.assign(Error('Select a server and load a character first.'),{status:409});
+ if(requestedServerId&&requestedServerId!==serverId)throw Object.assign(Error('Your server selection changed. Reload the game.'),{status:409});
  const server=await getPlayableServer(serverId);
  if(!server)throw Object.assign(Error('This server is not accepting combat.'),{status:409});
- return{userId,serverId,server,save,db};
+ const selected=await db.prepare('SELECT pilot FROM player_play_context WHERE user_id=? AND server_id=?').bind(userId,serverId).first<{pilot:number}>();
+ const builds=JSON.parse(save.payload);
+ if(!selected||!Number.isInteger(selected.pilot)||!builds[selected.pilot])throw Object.assign(Error('Select a character before fighting.'),{status:409});
+ const characterId=builds[selected.pilot].publicCharacterId;
+ if(typeof characterId!=='string')throw Object.assign(Error('Character identity is unavailable. Reload the game.'),{status:409});
+ return{userId,serverId,server,save,db,pilot:selected.pilot,characterId};
 }
 export async function GET(request:Request){
  try{
-  const {userId,serverId,db}=await context(request);
-  const row=await db.prepare('SELECT id,state,version,claimed_at FROM turn_battles WHERE user_id=? AND server_id=? ORDER BY updated_at DESC LIMIT 1').bind(userId,serverId).first<any>();
+  const {userId,serverId,db,pilot,characterId}=await context(request,new URL(request.url).searchParams.get('serverId'));
+  const row=await db.prepare("SELECT id,state,version,claimed_at FROM turn_battles WHERE user_id=? AND server_id=? AND pilot=? AND json_extract(state,'$.characterId')=? ORDER BY updated_at DESC LIMIT 1").bind(userId,serverId,pilot,characterId).first<any>();
   return json({battle:row?present(row):null});
  }catch(e){return json({error:e instanceof Error?e.message:'Unable to fetch battle.'},(e as any)?.status||503);}
 }
@@ -46,23 +52,31 @@ export async function POST(request:Request){
   body=requestSchema.parse(JSON.parse(raw));
  }catch{return json({error:'Invalid battle command.'},400);}
  try{
-  const {userId,serverId,server,save,db}=await context(request),now=new Date().toISOString();
+  const {userId,serverId,server,save,db,pilot,characterId}=await context(request,body.serverId),now=new Date().toISOString();
   if(body.action==='start'){
-   const active=await db.prepare("SELECT id,state,version,claimed_at FROM turn_battles WHERE user_id=? AND server_id=? AND (status='active' OR (status='finished' AND claimed_at IS NULL AND json_extract(state,'$.outcome')='victory')) ORDER BY updated_at DESC LIMIT 1").bind(userId,serverId).first<any>();
+   if(body.pilot!==pilot)return json({error:'Character selection changed. Reload the game.'},409);
+   const active=await db.prepare("SELECT id,state,version,claimed_at FROM turn_battles WHERE user_id=? AND server_id=? AND pilot=? AND json_extract(state,'$.characterId')=? AND (status='active' OR (status='finished' AND claimed_at IS NULL AND json_extract(state,'$.outcome')='victory')) ORDER BY updated_at DESC LIMIT 1").bind(userId,serverId,pilot,characterId).first<any>();
    if(active)return json({battle:present(active),resumed:true});
    const builds=JSON.parse(save.payload),build=builds[body.pilot];
    if(!build?.inventoryV2)return json({error:'Initialize this character’s equipment first.'},409);
    const state=C.create(build,{pilot:body.pilot,tier:body.tier,difficulty:body.difficulty},makeRandom);
+   state.characterId=characterId;
    state.saveCycle=build.progression?.cycle||'initial';
    state.startLevel=build.progression?.level||1;
    const id=crypto.randomUUID();
-   await db.prepare('INSERT INTO turn_battles(id,user_id,server_id,pilot,state,version,status,created_at,updated_at) VALUES(?,?,?,?,?,1,?,?,?)').bind(id,userId,serverId,body.pilot,JSON.stringify(state),'active',now,now).run();
-   return json({battle:{id,version:1,claimed:false,...state}});
+   const inserted=await db.prepare("INSERT INTO turn_battles(id,user_id,server_id,pilot,state,version,status,created_at,updated_at) SELECT ?,?,?,?,?,1,?,?,? WHERE EXISTS(SELECT 1 FROM player_play_context WHERE user_id=? AND server_id=? AND pilot=?) AND NOT EXISTS(SELECT 1 FROM turn_battles WHERE user_id=? AND server_id=? AND pilot=? AND json_extract(state,'$.characterId')=? AND (status='active' OR (status='finished' AND claimed_at IS NULL AND json_extract(state,'$.outcome')='victory')))").bind(id,userId,serverId,body.pilot,JSON.stringify(state),'active',now,now,userId,serverId,pilot,userId,serverId,pilot,characterId).run();
+   if(!inserted.meta.changes){
+    const resumed=await db.prepare("SELECT id,state,version,claimed_at FROM turn_battles WHERE user_id=? AND server_id=? AND pilot=? AND json_extract(state,'$.characterId')=? AND (status='active' OR (status='finished' AND claimed_at IS NULL AND json_extract(state,'$.outcome')='victory')) ORDER BY updated_at DESC LIMIT 1").bind(userId,serverId,pilot,characterId).first<any>();
+    return resumed?json({battle:present(resumed),resumed:true}):json({error:'Encounter changed. Reload the Arena.'},409);
+   }
+   return json({battle:{...state,id,version:1,claimed:false}});
   }
   const row=await db.prepare('SELECT id,pilot,state,version,status,claimed_at FROM turn_battles WHERE id=? AND user_id=? AND server_id=?').bind(body.battleId,userId,serverId).first<any>();
   if(!row)return json({error:'Battle not found on this server.'},404);
+  if(row.pilot!==pilot)return json({error:'This battle belongs to another character.'},409);
   if(row.version!==body.version)return json({error:'Battle changed in another tab. Reload its latest turn.'},409);
   const state=JSON.parse(row.state);
+  if(state.characterId!==characterId)return json({error:'This battle belongs to a previous character. Start a new encounter.'},409);
   if(body.action==='turn'){
    if(row.status!=='active')return json({error:'This encounter has finished.'},409);
    const builds=JSON.parse(save.payload),build=builds[row.pilot];
@@ -74,15 +88,17 @@ export async function POST(request:Request){
    }
    C.act(state,{action:body.command,choice:body.choice},makeRandom);
    const steps:any[]=[];
+   const actionId=isItem?crypto.randomUUID():null;
+   if(actionId)state.actionId=actionId;
+   steps.push(db.prepare('UPDATE turn_battles SET state=?,version=version+1,status=?,updated_at=? WHERE id=? AND user_id=? AND server_id=? AND version=? AND EXISTS(SELECT 1 FROM server_robot_saves WHERE user_id=? AND server_id=? AND revision=?) AND EXISTS(SELECT 1 FROM player_play_context WHERE user_id=? AND server_id=? AND pilot=?)').bind(JSON.stringify(state),state.status,now,row.id,userId,serverId,row.version,userId,serverId,save.revision,userId,serverId,pilot));
    if(isItem){const key=body.choice==='repair'?'repairKits':'energyCells';
     build.combat??={passive:'assault-calibration',skill:'shock-burst',consumables:{repairKits:3,energyCells:3}};
     build.combat.consumables??={repairKits:3,energyCells:3};build.combat.consumables[key]=(build.combat.consumables[key]??3)-1;
-    steps.push(db.prepare('UPDATE server_robot_saves SET payload=?,revision=revision+1,updated_at=? WHERE user_id=? AND server_id=? AND revision=?').bind(JSON.stringify(builds),now,userId,serverId,save.revision));
+    steps.push(db.prepare("UPDATE server_robot_saves SET payload=?,revision=revision+1,updated_at=? WHERE user_id=? AND server_id=? AND revision=? AND EXISTS(SELECT 1 FROM turn_battles WHERE id=? AND version=? AND json_extract(state,'$.actionId')=?)").bind(JSON.stringify(builds),now,userId,serverId,save.revision,row.id,row.version+1,actionId));
    }
-   steps.push(db.prepare('UPDATE turn_battles SET state=?,version=version+1,status=?,updated_at=? WHERE id=? AND user_id=? AND server_id=? AND version=?').bind(JSON.stringify(state),state.status,now,row.id,userId,serverId,row.version));
    const results=await db.batch(steps);
    if(results.some((x:any)=>!x.meta.changes))return json({error:'Battle or supplies changed. Reload the encounter.'},409);
-   return json({battle:{id:row.id,version:row.version+1,claimed:false,...state}});
+   return json({battle:{...state,id:row.id,version:row.version+1,claimed:false}});
   }
   if(row.status!=='finished'||state.outcome!=='victory'||row.claimed_at)return json({error:'Only an unclaimed victory awards equipment and experience.'},409);
   const builds=JSON.parse(save.payload),build=builds[row.pilot];
@@ -98,11 +114,11 @@ export async function POST(request:Request){
   build.inventoryV2.items.push(item);
   const token=crypto.randomUUID();
   const results=await db.batch([
-   db.prepare('INSERT INTO reward_claims(match_id,user_id,server_id,pilot,token,xp,credits,created_at) SELECT ?,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM server_robot_saves WHERE user_id=? AND server_id=? AND revision=?) AND EXISTS(SELECT 1 FROM turn_battles WHERE id=? AND version=? AND status=? AND claimed_at IS NULL) ON CONFLICT(match_id) DO NOTHING').bind(row.id,userId,serverId,row.pilot,token,reward.xp,reward.credits,now,userId,serverId,save.revision,row.id,row.version,'finished'),
+   db.prepare('INSERT INTO reward_claims(match_id,user_id,server_id,pilot,token,xp,credits,created_at) SELECT ?,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM server_robot_saves WHERE user_id=? AND server_id=? AND revision=?) AND EXISTS(SELECT 1 FROM player_play_context WHERE user_id=? AND server_id=? AND pilot=?) AND EXISTS(SELECT 1 FROM turn_battles WHERE id=? AND version=? AND status=? AND claimed_at IS NULL) ON CONFLICT(match_id) DO NOTHING').bind(row.id,userId,serverId,row.pilot,token,reward.xp,reward.credits,now,userId,serverId,save.revision,userId,serverId,pilot,row.id,row.version,'finished'),
    db.prepare('UPDATE server_robot_saves SET payload=?,revision=revision+1,updated_at=? WHERE user_id=? AND server_id=? AND revision=? AND EXISTS(SELECT 1 FROM reward_claims WHERE match_id=? AND token=?)').bind(JSON.stringify(builds),now,userId,serverId,save.revision,row.id,token),
    db.prepare('UPDATE turn_battles SET claimed_at=?,version=version+1,updated_at=? WHERE id=? AND user_id=? AND server_id=? AND version=? AND claimed_at IS NULL AND EXISTS(SELECT 1 FROM reward_claims WHERE match_id=? AND token=?)').bind(now,now,row.id,userId,serverId,row.version,row.id,token)
   ]);
   if(results.some((x:any)=>!x.meta.changes))return json({error:'Reward was already claimed or the save changed. Reload the battle.'},409);
-  return json({battle:{id:row.id,version:row.version+1,claimed:true,...state},reward:{xp:reward.xp,credits:reward.credits,levelsGained:gained,item:{name:item.name,itemLevel:item.itemLevel,rarity:I.rarities[item.rarity].name,hiddenTrait:item.hiddenTrait||null}}});
+  return json({battle:{...state,id:row.id,version:row.version+1,claimed:true},reward:{xp:reward.xp,credits:reward.credits,levelsGained:gained,item:{name:item.name,itemLevel:item.itemLevel,rarity:I.rarities[item.rarity].name,hiddenTrait:item.hiddenTrait||null}}});
  }catch(e){return json({error:e instanceof Error?e.message:'Unable to process this turn.'},(e as any)?.status||400);}
 }

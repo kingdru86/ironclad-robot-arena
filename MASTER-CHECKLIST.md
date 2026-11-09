@@ -7,15 +7,17 @@ The turn-based command interface, combat engine, and `/api/turn-battle` route al
 - [x] Wire the existing command menu to class-specific signature techniques; show the selected class technique and Energy cost.
 - [x] Disable unavailable turn-based skills and depleted consumables in the menu.
 - [x] Bump client script versions for current turn-based UI and progression engine.
-- [ ] Run automated turn-combat tests (including all class skills) and existing progression tests; fix regressions.
+- [x] Run automated turn-combat tests (including all class skills) and existing progression tests; fix regressions.
 - [ ] Hosted visual/browser test: Garage → Arena, enemy hunt → turn-based encounter, desktop and mobile.
-- [ ] Verify the selected saved character's equipment, class, BP, stats, and supplies are reflected by the server-generated combat snapshot.
-- [ ] Verify Attack, class Skills, other Skills, Items, Run, automatic enemy turns, win/lose states, refresh/resume, and revision conflicts.
-- [ ] Verify server-owned XP/credits/item reward claims are single-use and saved safely, including full backpack, server switching, rebirth-cycle changes, and multi-tab concurrency.
-- [ ] Ensure unsupported battle modes (e.g., Royale, competitive PvP) are clearly labeled unavailable, never misrepresented as their own working match type.
+- [x] Verify the selected saved character's equipment, class, BP, stats, and supplies are reflected by the server-generated combat snapshot in the local route/database integration test.
+- [x] Verify Attack, class Skills, other Skills, Items, Run, automatic enemy turns, win/lose states, refresh/resume, and revision conflicts in automated tests.
+- [x] Verify server-owned XP/credits/item reward claims are single-use and saved safely, including full backpack, server switching, rebirth-cycle changes, and concurrent requests in the local route/database integration test.
+- [x] Ensure unsupported battle modes (e.g., Royale, competitive PvP) are clearly labeled unavailable, never misrepresented as their own working match type.
 - [ ] Deploy and verify in the hosted Site separately; commits to GitHub do not automatically deploy it.
 
 **Completion gate:** a signed-in player can use the approved turn-based battle template to fight an enemy end-to-end with their own class and equipment, receive valid rewards, then see the resulting saved progress in Garage. Do not mark fully complete until real browser and API checks pass.
+
+November 8 local integration pass: `scripts/test-turn-battle.mjs` runs the actual API route against migrated SQLite tables and verifies selected-character identity, saved equipment/class combat effects, combat actions, refresh, reward persistence, duplicate claims, full inventory, stale supplies, rebirth, slot reuse, and server changes. It also caught and fixed battle response versions being overwritten by the engine state. Hosted authenticated browser flow and battle panel mobile layout still require verification; ChatGPT sign-in encountered the identity provider's security verification in the available browser session.
 
 
 ## CURRENT DEVELOPMENT PRIORITY — FOUNDATION CORRECTION (2026-11-06)

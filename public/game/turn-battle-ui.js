@@ -3,6 +3,7 @@
  const $=id=>document.getElementById(id),battle=$('battle');
  if(!battle)return;
  let current=null,pending=false,submenu='',chosenTier='regular',chosenDifficulty='veteran';
+ const serverId=new URLSearchParams(location.search).get('server');
  const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const number=v=>Math.round(v||0).toLocaleString();
  const traitNames=window.IroncladItems.hiddenWeaponTraits;
@@ -85,14 +86,14 @@
  async function call(payload){
   pending=true;show();message('');
   try{
-   const response=await fetch('/api/turn-battle',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+   const response=await fetch('/api/turn-battle',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({...payload,...(serverId?{serverId}:{})})});
    const result=await response.json();if(!response.ok){if(response.status===409)await load();throw Error(result.error||'Combat command failed.');}
    current=result.battle;submenu='';return result;
   }catch(error){message(error.message);return null;}
   finally{pending=false;show();}
  }
  async function load(){
-  try{const response=await fetch('/api/turn-battle',{credentials:'same-origin',cache:'no-store'});const result=await response.json();if(!response.ok)throw Error(result.error||'Could not load battle.');current=result.battle;}catch(error){message(error.message);}show();
+  try{const response=await fetch('/api/turn-battle'+(serverId?'?serverId='+encodeURIComponent(serverId):''),{credentials:'same-origin',cache:'no-store'});const result=await response.json();if(!response.ok)throw Error(result.error||'Could not load battle.');current=result.battle;}catch(error){current=null;message(error.message);}show();
  }
  async function deploy(){const chosenPilot=typeof pilot==='number'?pilot:0;const result=await call({action:'start',pilot:chosenPilot,tier:$('tbTier').value,difficulty:$('tbDifficulty').value});if(result?.resumed)message('Resumed your previous encounter.');}
  async function act(command,choice){if(!current||current.status!=='active'||pending)return;await call({action:'turn',battleId:current.id,version:current.version,command,choice});}
@@ -110,12 +111,10 @@
  $('tbBack').onclick=()=>{leave();document.querySelector('[data-page="garage"]')?.click();};
  // Capture requests before the legacy real-time arena handlers run.
  document.addEventListener('click',event=>{
-  const target=event.target.closest?.('[data-page="battle"],#start,#trainingStart,#gauntletStart,#enemyHuntStart,#controlNpc,#battleRoyaleStart');
+  const target=event.target.closest?.('[data-page="battle"],#start,#enemyHuntStart');
   if(!target)return;
   event.preventDefault();event.stopImmediatePropagation();event.stopPropagation();
   if(target.id==='enemyHuntStart'){const tier=$('enemyTier')?.value;if(tier)$('tbTier').value=tier;}
-  if(target.id==='gauntletStart')$('tbTier').value='boss';
-  if(target.id==='battleRoyaleStart'){message('Battle Royale conversion is not yet available as a turn-based mode. Launching an individual encounter.');}
   open();
  },true);
  document.addEventListener('click',event=>{
@@ -123,4 +122,7 @@
   if(target)leave();
  },true);
  root.hidden=true;
+ for(const [id,label] of Object.entries({trainingStart:'TRAINING · COMING SOON',gauntletStart:'GAUNTLET · COMING SOON',controlNpc:'CONTROL · COMING SOON',battleRoyaleStart:'BATTLE ROYALE · COMING SOON'})){
+  const button=$(id);if(button){button.disabled=true;button.textContent=label;button.title='This mode is not yet available in turn-based combat.';}
+ }
 })();
