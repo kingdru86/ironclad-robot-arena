@@ -20,8 +20,11 @@ and Wastelands share the selected world/character, equipment, and progression.
   announcements with real authenticated players.
 
 ### Expedition gameplay and living world (future milestones)
-- [ ] Server-owned random enemy encounters and text-based combat integration,
-  shared XP, credits, items and no double claims.
+- [x] Initial **random regional enemy hunts**: server-generated enemy tiers/names,
+  existing turn-based PvE combat, shared XP/credits/equipment and anti-duplicate
+  reward claims. Pending hosted end-to-end verification, balance, and QA.
+- [ ] Rich text-based random events (noncombat finds, ambushes, NPCs, salvage)
+  and long-form expeditions with persistent objectives.
 - [ ] Multi-room dungeons, traps, bosses, daily/weekly/manual reset mechanics.
 - [ ] Raider camps, multi-stage objectives and persistent clear status.
 - [ ] World boss awakening, timed dungeon breaks and lost convoys with **actual**
