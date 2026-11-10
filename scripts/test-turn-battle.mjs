@@ -305,7 +305,7 @@ try {
   addLocation('dungeon-conduit',serverId,'dungeon');discover('dungeon-conduit');
   const secretId=crypto.randomUUID();
   sql.prepare('INSERT INTO wasteland_secret_branches(id,server_id,parent_location_id,name,chance_basis_points,enabled,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?)')
-    .run(secretId,serverId,'dungeon-conduit','Buried Guardian',10000,1,user,now,now);
+    .run(secretId,serverId,'dungeon-conduit','Buried Guardian',9999,1,user,now,now);
   assert.equal((await post({action:'start',pilot:1,source:'wastelands',region:'outskirts',locationId:'dungeon-conduit',secretBranchId:secretId})).status,403,'A hidden boss cannot be entered before the room-one discovery roll.');
   for(const room of [1,2]){
     const conduitBag=save();if(conduitBag[1].inventoryV2.items.length>=I.backpackCapacity)conduitBag[1].inventoryV2.items.pop();

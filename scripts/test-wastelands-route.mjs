@@ -238,8 +238,9 @@ try{
  assert.equal((await saveBranch(configRequest(null,true,null))).status,400,'A boss cannot be enabled without an explicit approved chance.');
  assert.equal((await saveBranch(configRequest(null,false,null))).status,200,'A disabled unconfigured branch can be drafted.');
  assert.equal(sql.prepare('SELECT enabled,chance_basis_points FROM wasteland_secret_branches WHERE parent_location_id=?').get(configDungeonId).enabled,0);
- assert.equal((await saveBranch(configRequest(10000,true,1))).status,200,'Staff can explicitly configure and enable a branch.');
- assert.equal((await saveBranch(configRequest(10000,true,1))).status,409,'Stale staff edits are rejected.');
+ assert.equal((await saveBranch(configRequest(10000,true,1))).status,400,'A guaranteed secret branch is not permitted.');
+ assert.equal((await saveBranch(configRequest(9999,true,1))).status,200,'Staff can explicitly configure and enable a branch.');
+ assert.equal((await saveBranch(configRequest(9999,true,1))).status,409,'Stale staff edits are rejected.');
  assert.equal(sql.prepare('SELECT COUNT(*) AS count FROM wasteland_secret_branches WHERE parent_location_id=?').get(configDungeonId).count,1,'A dungeon has one configured boss branch.');
  console.log('PASS: Wastelands discovery, private secret outcomes, secret boss configuration, staff manual cycles, and authorized reconciliation.');
 }finally{sql?.close();await rm(temp,{recursive:true,force:true});}

@@ -8,7 +8,7 @@ export const dynamic='force-dynamic';
 const headers={'Cache-Control':'private, no-store','Vary':'oai-authenticated-user-id'};
 const json=(body:unknown,status=200)=>Response.json(body,{status,headers});
 const save=z.object({parentLocationId:z.string().uuid(),name:z.string().trim().min(3).max(80),
- chanceBasisPoints:z.number().int().min(1).max(10000).nullable(),enabled:z.boolean(),
+ chanceBasisPoints:z.number().int().min(1).max(9999).nullable(),enabled:z.boolean(),
  revision:z.number().int().min(1).nullable()}).strict().refine(value=>!value.enabled||value.chanceBasisPoints!==null);
 async function access(){
  const user=await getChatGPTUser();

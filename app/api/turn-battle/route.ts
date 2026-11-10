@@ -218,7 +218,7 @@ export async function POST(request:Request){
   const secretConfig=state.dungeonStage===1&&state.locationId
    ?await db.prepare(`SELECT id,name,chance_basis_points AS chance FROM wasteland_secret_branches
       WHERE server_id=? AND parent_location_id=? AND kind='boss' AND room=1
-      AND unlock_rule='room_one_clear' AND enabled=1 AND chance_basis_points BETWEEN 1 AND 10000`)
+      AND unlock_rule='room_one_clear' AND enabled=1 AND chance_basis_points BETWEEN 1 AND 9999`)
       .bind(serverId,state.locationId).first<{id:string;name:string;chance:number}>():null;
   const secretRevealed=Boolean(secretConfig&&Math.floor(makeRandom()*10000)<secretConfig.chance);
   const secretCycle=state.dungeonCycle||'initial';

@@ -28,7 +28,7 @@ export default function SecretBranchEditor({locations}:{locations:Dungeon[]}){
   {!dungeons.length?<p>Create a dungeon before configuring a secret boss.</p>:<>
    <label>Dungeon<select style={inputStyle} value={parentId} onChange={e=>select(e.target.value)}><option value="">Choose a dungeon</option>{dungeons.map(dungeon=><option key={dungeon.id} value={dungeon.id}>{dungeon.name} · {dungeon.serverId} · {dungeon.visibility}</option>)}</select></label>
    {parentId&&<><label>Boss name<input style={inputStyle} value={name} maxLength={80} onChange={e=>setName(e.target.value)}/></label>
-    <label>Discovery chance (basis points: 1–10,000)<input style={inputStyle} type="number" min={1} max={10000} value={chance} onChange={e=>setChance(e.target.value)} placeholder="Unset while disabled"/></label>
+    <label>Discovery chance (basis points: 1–9,999; never guaranteed)<input style={inputStyle} type="number" min={1} max={9999} value={chance} onChange={e=>setChance(e.target.value)} placeholder="Unset while disabled"/></label>
     <label style={{display:'flex',gap:9,alignItems:'center'}}><input type="checkbox" checked={enabled} onChange={e=>setEnabled(e.target.checked)} disabled={!chance}/> Enable this branch</label>
     <button type="button" disabled={busy||!name.trim()||enabled&&!chance} onClick={()=>void save()}>{busy?'SAVING…':'SAVE SECRET BOSS'}</button>
     <small>Chance and reward balance must be reviewed before enabling a branch on a live world. Hidden outcomes remain private until discovered.</small></>}
