@@ -62,6 +62,8 @@ Fixed-world administration (November 9): The owner removed the editable server-m
 
 Enhancement stats (November 9): Every +1 enhancement now adds 1% of the saved base armor or weapon damage, up to +12, while retaining the existing +1 BP per level. The item card, derived combat stats and public profile use the same effective base-value calculation. Rolled affixes remain controlled by Endowment. The Level 1 Common and legacy items with no base stat still gain BP but have no base armor or damage to scale. Database and combat regression checks cover the calculation; the exact enhancement balance remains a tuning decision.
 
+Wastelands scan history (November 9): Server-generated discoveries and quiet regional field reports now appear in a Recent Scans panel for the selected character after refresh. Entries use the existing private activity table, selected world and persistent character ID; cooldown rejections cannot add extra reports, another character or account cannot read them, and the newspaper still shows only combat and financial activity. The panel shows up to 20 recent scans and the activity table retains only its existing recent-history window. This adds no rewards, discovery odds, new migration, or public location disclosures. Scavenging rewards and ambush encounters remain planned.
+
 **Release gate:** Do not merge or deploy based solely on green CI. Verify completed real authenticated gameplay, persistence, privacy, idempotent rewards and mobile usability on the hosted Site. Avoid assigning a new major subsystem until the first Wastelands hunt/upgrade loop passes.
 
 ---

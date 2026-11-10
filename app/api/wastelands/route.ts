@@ -8,6 +8,11 @@ export const dynamic='force-dynamic';
 const headers={'Cache-Control':'private, no-store','Vary':'oai-authenticated-user-id'};
 const json=(body:unknown,status=200)=>Response.json(body,{status,headers});
 const random=()=>{const v=new Uint32Array(1);crypto.getRandomValues(v);return v[0]/4294967296;};
+const scanId=(characterId:string)=>'wscan:'+crypto.randomUUID()+':'+characterId;
+async function recordFieldReport(userId:string,serverId:string,pilot:number,characterId:string,region:string,report:NonNullable<ReturnType<typeof fieldReportFor>>,occurredAt:string){
+ await env.DB!.prepare(`INSERT INTO player_activity(id,user_id,category,title,detail,amount,server_id,pilot,occurred_at) VALUES(?,?,'exploration',?,?,NULL,?,?,?)`)
+  .bind(scanId(characterId),userId,report.title,JSON.stringify({kind:'field_report',region,category:report.category,message:report.message}),serverId,pilot,occurredAt).run();
+}
 
 async function session(request:Request,requestedServerId?:string|null){
  const userId=request.headers.get('oai-authenticated-user-id');
@@ -28,7 +33,7 @@ export async function GET(request:Request){
  try{
   const {userId,serverId,pilot,character}=await session(request,new URL(request.url).searchParams.get('serverId'));
   const nowMs=Date.now(),dailyCycle=campResetWindow('daily',nowMs).cycle,weeklyCycle=campResetWindow('weekly',nowMs).cycle;
-  const [found,worldFirst,events,cooldown,patrols]=await Promise.all([
+  const [found,worldFirst,events,cooldown,patrols,scanRows]=await Promise.all([
    env.DB!.prepare(`SELECT l.id,l.name,l.kind,l.region,l.description,l.visibility,l.reset_mode AS resetMode,l.minimum_level AS minimumLevel,p.discovered_at AS discoveredAt,
       d.callsign AS firstCallsign,d.character_name AS firstCharacter,d.discovered_at AS firstAt
       FROM wasteland_player_discoveries p JOIN wasteland_locations l ON l.id=p.location_id
@@ -56,10 +61,14 @@ export async function GET(request:Request){
      WHERE b.user_id=? AND b.server_id=? AND b.status='finished' AND b.claimed_at IS NOT NULL
       AND json_extract(b.state,'$.characterId')=? AND json_extract(b.state,'$.outcome')='victory'
      GROUP BY json_extract(b.state,'$.locationId')`).bind(dailyCycle,weeklyCycle,dailyCycle,weeklyCycle,userId,serverId,character.publicCharacterId).all<{locationId:string;patrolsCleared:number;lastPatrolAt:string;stageCleared:number;dungeonRoomsCleared:number}>(),
+   env.DB!.prepare(`SELECT title,detail,occurred_at AS occurredAt FROM player_activity
+      WHERE user_id=? AND server_id=? AND pilot=? AND category='exploration' AND substr(id,-length(?))=?
+      ORDER BY occurred_at DESC LIMIT 20`).bind(userId,serverId,pilot,character.publicCharacterId,character.publicCharacterId).all<{title:string;detail:string;occurredAt:string}>(),
   ]);
   const patrolByLocation=new Map(patrols.results.map(entry=>[entry.locationId,entry]));
+  const scanLog=scanRows.results.flatMap(row=>{try{const detail=JSON.parse(row.detail);return typeof detail?.region==='string'&&typeof detail?.message==='string'?[{title:row.title,region:detail.region,kind:detail.kind,category:detail.category||'DISCOVERY',message:detail.message,occurredAt:row.occurredAt}]:[];}catch{return[];}});
   return json({serverId,pilot,character:{name:character.name,level:character.progression?.level||1},regions:wastelandRegionDetails,
-   discoveries:found.results.map(location=>({...location,patrolsCleared:patrolByLocation.get(location.id)?.patrolsCleared||0,lastPatrolAt:patrolByLocation.get(location.id)?.lastPatrolAt||null,campStageCleared:patrolByLocation.get(location.id)?.stageCleared||0,dungeonRoomsCleared:patrolByLocation.get(location.id)?.dungeonRoomsCleared||0,nextCampResetAt:campResetWindow(location.resetMode,nowMs).nextResetAt})),worldFirsts:worldFirst.results,events:events.results,
+   discoveries:found.results.map(location=>({...location,patrolsCleared:patrolByLocation.get(location.id)?.patrolsCleared||0,lastPatrolAt:patrolByLocation.get(location.id)?.lastPatrolAt||null,campStageCleared:patrolByLocation.get(location.id)?.stageCleared||0,dungeonRoomsCleared:patrolByLocation.get(location.id)?.dungeonRoomsCleared||0,nextCampResetAt:campResetWindow(location.resetMode,nowMs).nextResetAt})),worldFirsts:worldFirst.results,events:events.results,scanLog,
    nextExploreAt:cooldown?cooldown.explored_at_ms+exploreCooldownMs:0});
  }catch(e){return json({error:e instanceof Error?e.message:'Wasteland data unavailable.'},(e as any)?.status||503);}
 }
@@ -91,10 +100,12 @@ export async function POST(request:Request){
    AND NOT EXISTS(SELECT 1 FROM wasteland_player_discoveries p
       WHERE p.user_id=? AND p.server_id=? AND p.location_id=l.id)
    ORDER BY l.id LIMIT 200`).bind(serverId,regionId,character.progression?.level||1,userId,serverId).all<WastelandLocation>()).results;
-  if(!candidates.length)return json({outcome:'quiet',report:fieldReportFor(regionId,random()),message:'No undiscovered location is available in this region at your current level.',nextExploreAt:nowMs+exploreCooldownMs});
+  if(!candidates.length){const report=fieldReportFor(regionId,random())!;await recordFieldReport(userId,serverId,pilot,character.publicCharacterId,regionId,report,now);return json({outcome:'quiet',report,message:'No undiscovered location is available in this region at your current level.',nextExploreAt:nowMs+exploreCooldownMs});}
   const location=candidates[Math.floor(random()*candidates.length)];
-  if(!canExploreLocation(location,character.progression?.level||1)||!rollDiscovery(location.discovery_chance,random()))
-   return json({outcome:'quiet',report:fieldReportFor(regionId,random()),message:'No hidden location was discovered during this scan.',nextExploreAt:nowMs+exploreCooldownMs});
+  if(!canExploreLocation(location,character.progression?.level||1)||!rollDiscovery(location.discovery_chance,random())){
+   const report=fieldReportFor(regionId,random())!;await recordFieldReport(userId,serverId,pilot,character.publicCharacterId,regionId,report,now);
+   return json({outcome:'quiet',report,message:'No hidden location was discovered during this scan.',nextExploreAt:nowMs+exploreCooldownMs});
+  }
   const call=(await env.DB!.prepare('SELECT callsign FROM player_accounts WHERE user_id=?').bind(userId).first<{callsign:string}>())?.callsign||'Unknown Pilot';
   const notice=discoveryNotice(location,call);
   const results=await env.DB!.batch([
@@ -109,6 +120,10 @@ export async function POST(request:Request){
       AND EXISTS(SELECT 1 FROM wasteland_discoveries WHERE location_id=? AND user_id=? AND discovered_at=?)
     ON CONFLICT(event_key) DO NOTHING`)
     .bind('first:'+location.id,serverId,location.id,notice?.title??'',notice?.body??'',now,notice?1:0,location.id,userId,now),
+   env.DB!.prepare(`INSERT INTO player_activity(id,user_id,category,title,detail,amount,server_id,pilot,occurred_at)
+    SELECT ?,?,'exploration',?,?,NULL,?,?,? WHERE EXISTS(
+      SELECT 1 FROM wasteland_player_discoveries WHERE user_id=? AND server_id=? AND location_id=? AND character_id=? AND discovered_at=?)`)
+    .bind(scanId(character.publicCharacterId),userId,location.name,JSON.stringify({kind:'discovery',region:regionId,category:'DISCOVERY',message:location.description}),serverId,pilot,now,userId,serverId,location.id,character.publicCharacterId,now),
   ]);
   if(!results[0].meta.changes)return json({outcome:'already-found',message:'This location was already recorded for your account.',nextExploreAt:nowMs+exploreCooldownMs});
   const first=Boolean(results[1].meta.changes);

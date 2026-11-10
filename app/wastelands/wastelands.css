@@ -55,6 +55,8 @@
 .wl-camp-progress small{color:#aebccd;font-size:10px}
 
 /* Shared Explore destination hierarchy. Quests and future routes belong in explore-nav.json. */
+.wl-scan-history{margin-top:15px}.wl-scan-history .wl-event-list{grid-template-columns:repeat(2,minmax(0,1fr))}.wl-scan-history .wl-event-list li{min-width:0}
+@media(max-width:600px){.wl-scan-history .wl-event-list{grid-template-columns:1fr}}
 .wl-town-nav nav{display:grid;gap:3px}
 .wl-nav-group{display:block;padding:16px 12px 5px;color:#dfaa71;font-size:10px;font-weight:900;letter-spacing:.09em}
 .wl-town-nav nav>div:first-child .wl-nav-group{padding-top:8px}

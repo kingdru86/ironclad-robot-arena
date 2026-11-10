@@ -19,6 +19,7 @@ try {
   await recordActivity('pilot-a', 'money', 'Rival stole silver', 'Lost silver to a rival', -12, 'vanguard', 0);
   await recordActivity('pilot-a', 'combat', 'Defended an attack', 'Blocked a rival strike', null, 'vanguard', 0);
   await recordActivity('pilot-a', 'equipment', 'Deposited equipment', 'Iron Gauntlets', null, 'vanguard', 0);
+  await recordActivity('pilot-a', 'exploration', 'Fading Relay Pulse', 'Private scan report', null, 'vanguard', 0);
   await recordActivity('pilot-a', 'income', 'Other character sale', 'Other robot', 70, 'vanguard', 1);
   await recordActivity('pilot-a', 'income', 'Forge sale', 'Forge-only gear', 900, 'forge', 0);
   await recordActivity('pilot-a', 'account', 'Pilot account registered', 'Global account event');
@@ -50,7 +51,8 @@ try {
   assert.ok(paper.events.some(event => event.category === 'loot' && event.detail.includes('Iron Visor')));
   assert.ok(paper.events.every(event => !event.detail.includes('Old robot equipment')));
   assert.ok(paper.events.some(event => event.title === 'Rival stole silver' && event.amount === -12));
-  assert.ok(paper.events.some(event => event.category === 'fight' && event.detail.includes('EMBERFORGE')));
+  assert.ok(paper.events.some(event => event.category === 'fight' && event.detail.includes('SEASONAL')));
+  assert.ok(paper.events.every(event => event.category !== 'exploration'),'Field reports stay out of combat and money activity.');
   assert.ok(paper.events.every(event => event.category !== 'equipment' && !event.title.includes('OLD ROBOT')));
   assert.ok(paper.events.every(event => !event.detail.includes('Other gear')));
   assert.ok(paper.events.every(event => !event.detail.includes('Forge-only gear')));

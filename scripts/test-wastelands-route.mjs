@@ -52,7 +52,9 @@ try{
  assert.equal(first.status,200,JSON.stringify(first.data));
  assert.equal(first.data.first,true);
  assert.equal(first.data.location.name,'Old Relay');
+ assert.equal((await get('scout-a')).data.scanLog.length,1,'A discovery is retained in the selected character’s scan log.');
  assert.equal((await post('scout-a',{action:'explore',region:'outskirts'})).status,429,'Cooldown prevents immediate reroll.');
+ assert.equal((await get('scout-a')).data.scanLog.length,1,'A rejected cooldown retry cannot add another report.');
  sql.prepare('UPDATE wasteland_exploration_cooldowns SET explored_at_ms=0 WHERE user_id=? AND server_id=?').run('scout-a','vanguard');
  const quiet=await post('scout-a',{action:'explore',region:'outskirts'});
  assert.equal(quiet.status,200);
@@ -60,14 +62,20 @@ try{
  assert.ok(quiet.data.report?.title&&quiet.data.report?.message,'A non-discovery scan returns a regional field report.');
  assert.equal(quiet.data.location,undefined,'A field report cannot reveal an unpublished location.');
  assert.equal(quiet.data.reward,undefined,'A field report cannot invent loot.');
+ const reports=(await get('scout-a')).data.scanLog;
+ assert.equal(reports.length,2,'A field report survives a fresh GET.');
+ assert.equal(reports[0].title,quiet.data.report.title);
+ assert.equal(reports[0].kind,'field_report');
  assert.equal((await get('scout-a')).data.discoveries.length,1);
  assert.equal((await get('scout-a')).data.discoveries[0].visibility,'published');
  assert.equal((await get('scout-a')).data.discoveries[0].minimumLevel,1);
  assert.equal((await get('scout-b')).data.discoveries.length,0,'Another player cannot see private discoveries.');
+ assert.equal((await get('scout-b')).data.scanLog.length,0,'Another account cannot read private scan history.');
  assert.equal((await get('scout-a','forge')).status,409);
  const second=await post('scout-b',{action:'explore',region:'outskirts'});
  assert.equal(second.status,200);
  assert.equal(second.data.first,false);
+ assert.equal((await get('scout-b')).data.scanLog.length,1,'A second player’s scan history stays separate.');
  assert.equal(sql.prepare('SELECT COUNT(*) AS count FROM wasteland_discoveries').get().count,1);
  assert.equal(sql.prepare('SELECT COUNT(*) AS count FROM wasteland_world_events').get().count,1);
  const characterA=JSON.parse(sql.prepare('SELECT payload FROM server_robot_saves WHERE user_id=? AND server_id=?').get('scout-a','vanguard').payload)[0];
@@ -113,5 +121,8 @@ try{
  sql.prepare('UPDATE server_robot_saves SET payload=? WHERE user_id=? AND server_id=?').run(JSON.stringify([characterA,secondCharacter]),'scout-a','vanguard');
  sql.prepare('UPDATE player_play_context SET pilot=1 WHERE user_id=? AND server_id=?').run('scout-a','vanguard');
  assert.equal((await get('scout-a')).data.discoveries.find(location=>location.id==='camp-record').patrolsCleared,0,'Another character cannot inherit camp patrol progress.');
+ assert.equal((await get('scout-a')).data.scanLog.length,0,'Another character cannot inherit scan reports.');
+ sql.prepare('UPDATE server_robot_saves SET payload=? WHERE user_id=? AND server_id=?').run(JSON.stringify([characterA,{...secondCharacter,publicCharacterId:crypto.randomUUID()}]),'scout-a','vanguard');
+ assert.equal((await get('scout-a')).data.scanLog.length,0,'Reusing a character slot cannot inherit a deleted robot’s reports.');
  console.log('PASS: migrated Wastelands route, level/server gates, discovery, cooldown, regional non-reward field reports, private and character-scoped camp and dungeon progress, replay windows, immutable world first and one public transmission.');
 }finally{sql?.close();await rm(temp,{recursive:true,force:true});}

@@ -7,8 +7,9 @@ import exploreNav from '../../public/game/explore-nav.json';
 type Discovered={id:string;name:string;kind:string;region:string;description:string;visibility?:string;minimumLevel?:number;patrolsCleared?:number;campStageCleared?:number;dungeonRoomsCleared?:number;resetMode?:string;nextCampResetAt?:string|null;lastPatrolAt?:string|null;discoveredAt:string;firstCallsign?:string;firstCharacter?:string;firstAt?:string};
 type First={locationId:string;name:string;region:string;kind:string;callsign:string;characterName:string;discoveredAt:string};
 type Event={type:string;title:string;body:string;occurredAt:string};
+type ScanLog={title:string;region:string;kind:string;category:string;message:string;occurredAt:string};
 type Region={id:string;name:string;level:number;range:string;description:string;tone:string};
-type View={serverId:string;pilot:number;character:{name:string;level:number};regions:Region[];discoveries:Discovered[];worldFirsts:First[];events:Event[];nextExploreAt:number};
+type View={serverId:string;pilot:number;character:{name:string;level:number};regions:Region[];discoveries:Discovered[];worldFirsts:First[];events:Event[];scanLog:ScanLog[];nextExploreAt:number};
 type Outcome={outcome?:string;first?:boolean;message?:string;error?:string;announcement?:{title:string;body:string}|null;location?:Discovered;report?:{category:string;title:string;message:string}|null;nextExploreAt?:number};
 type Tab='scan'|'hunt'|'locations'|'intel'|'events'|'firsts';
 const fallbackRegions:Region[]=[
@@ -94,7 +95,7 @@ export default function WastelandsClient({serverId}:{serverId:string}){
     </button>)}
    </nav>
    {error&&<div className="wl-error" role="alert">{error}</div>}
-   {tab==='scan'&&<div className="wl-main-grid">
+   {tab==='scan'&&<><div className="wl-main-grid">
     <section className="wl-panel wl-expedition">
      <div className="wl-panel-heading"><span>EXPLORATION / FIELD OPS</span><h2>Explore the Wastelands</h2></div>
      <div className="wl-pilot"><div className="wl-pilot-glyph" aria-hidden="true">◈</div><div><small>ACTIVE ROBOT</small><strong>{data?.character.name||'Connecting...'}</strong><span>LV. {level} · {data?.serverId?.toUpperCase()||'—'}</span></div></div>
@@ -126,7 +127,12 @@ export default function WastelandsClient({serverId}:{serverId:string}){
       <span className={'wl-region-status '+(level<r.level?'locked':'unlocked')}>{level<r.level?'⊘ LOCKED':'✓ OPEN'}</span>
      </button>)}
     </section>
-   </div>}
+   </div><section className="wl-panel wl-scan-history" aria-label="Recent field reports">
+    <div className="wl-panel-heading"><span>CHARACTER / FIELD LOG</span><h2>Recent Scans</h2></div>
+    {!data?.scanLog.length?<p className="wl-empty">No scans recorded for this robot yet.</p>:<ul className="wl-event-list">{data.scanLog.map((entry,index)=><li key={entry.occurredAt+'-'+index}>
+     <span>{entry.category} · {titleCase(entry.region)}</span><h3>{entry.title}</h3><p>{entry.message}</p><small>{fmt(entry.occurredAt)} · {entry.kind==='discovery'?'Location discovered':'No rewards awarded'}</small>
+    </li>)}</ul>}
+   </section></>}
    {tab==='hunt'&&<div className="wl-hunt-wrapper">
     <section className="wl-panel">
      <div className="wl-panel-heading"><span>FIELD DEPLOYMENT / REGION</span><h2>Choose Hunting Grounds</h2></div>
