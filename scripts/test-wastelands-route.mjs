@@ -265,7 +265,7 @@ try{
   .replace("'../../../../../lib/admin-audit'","'./admin-audit.mjs'");
  await compile('admin-dungeon-links.mjs',linkSource);
  const {POST:saveLink,GET:getLinks}=await import(pathToFileURL(path.join(temp,'admin-dungeon-links.mjs')));
- const linkRequest=(destination,chanceBasisPoints,enabled,revision)=>new Request('https://arena.example/api/admin/wastelands/dungeon-links',{method:'POST',headers:{Origin:'https://arena.example','Content-Type':'application/json'},body:JSON.stringify({sourceLocationId:configDungeonId,targetLocationId:destination,chanceBasisPoints,enabled,revision})});
+ const linkRequest=(destination,chanceBasisPoints,enabled,revision,sourceLocationId=configDungeonId)=>new Request('https://arena.example/api/admin/wastelands/dungeon-links',{method:'POST',headers:{Origin:'https://arena.example','Content-Type':'application/json'},body:JSON.stringify({sourceLocationId,targetLocationId:destination,chanceBasisPoints,enabled,revision})});
  globalThis.__adminAllowed=false;
  assert.equal((await getLinks()).status,401,'Guests cannot inspect linked-dungeon configuration.');
  assert.equal((await saveLink(linkRequest(linkedTarget,null,false,null))).status,401,'Guests cannot configure linked dungeons.');
@@ -283,5 +283,11 @@ try{
  sql.prepare('INSERT INTO wasteland_locations(id,server_id,name,region,kind,description,minimum_level,discovery_chance,visibility,reveal_mode,reset_mode,created_at,updated_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
   .run(alternateTarget,'vanguard','Other Vault','outskirts','dungeon','Another secret dungeon.',1,10000,'published','secret','never',now,now,'owner');
  assert.equal((await saveLink(linkRequest(alternateTarget,9999,true,2))).status,409,'A new destination cannot inherit an existing character outcome.');
+ const freshSource=crypto.randomUUID();
+ sql.prepare('INSERT INTO wasteland_locations(id,server_id,name,region,kind,description,minimum_level,discovery_chance,visibility,reveal_mode,reset_mode,created_at,updated_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+  .run(freshSource,'vanguard','Fresh Source','outskirts','dungeon','Another source dungeon.',1,10000,'published','secret','never',now,now,'owner');
+ sql.prepare('INSERT INTO wasteland_player_discoveries(user_id,server_id,location_id,character_id,discovered_at) VALUES(?,?,?,?,?)')
+  .run('scout-a','vanguard',alternateTarget,characterA.publicCharacterId,now);
+ assert.equal((await saveLink(linkRequest(alternateTarget,9999,true,null,freshSource))).status,409,'An already discovered destination cannot be made a secret linked dungeon.');
  console.log('PASS: Wastelands discovery, private secret boss and linked dungeon outcomes, staff configuration, manual cycles, and authorized reconciliation.');
 }finally{sql?.close();await rm(temp,{recursive:true,force:true});}

@@ -59,14 +59,21 @@ export async function POST(request:Request){
   const now=new Date().toISOString(),id=existing?.id||crypto.randomUUID();
   const write=existing
    ?a.db.prepare(`UPDATE wasteland_dungeon_links SET target_location_id=?,chance_basis_points=?,enabled=?,revision=revision+1,updated_at=?
-     WHERE id=? AND revision=?`).bind(target.id,body.chanceBasisPoints,body.enabled?1:0,now,id,existing.revision)
+     WHERE id=? AND revision=?
+      AND (?=? OR NOT EXISTS(SELECT 1 FROM wasteland_dungeon_link_outcomes WHERE link_id=?))
+      AND (?=0 OR NOT EXISTS(SELECT 1 FROM wasteland_player_discoveries WHERE server_id=? AND location_id=?))`)
+     .bind(target.id,body.chanceBasisPoints,body.enabled?1:0,now,id,existing.revision,
+      target.id,existing.targetLocationId,id,body.enabled?1:0,source.serverId,target.id)
    :a.db.prepare(`INSERT INTO wasteland_dungeon_links(id,server_id,source_location_id,target_location_id,chance_basis_points,enabled,revision,created_by,created_at,updated_at)
-     VALUES(?,?,?,?,?,?,1,?,?,?)`).bind(id,source.serverId,source.id,target.id,body.chanceBasisPoints,body.enabled?1:0,a.user.userId,now,now);
+     SELECT ?,?,?,?,?,?,1,?,?,? WHERE ?=0 OR NOT EXISTS(
+      SELECT 1 FROM wasteland_player_discoveries WHERE server_id=? AND location_id=?)`)
+     .bind(id,source.serverId,source.id,target.id,body.chanceBasisPoints,body.enabled?1:0,a.user.userId,now,now,
+      body.enabled?1:0,source.serverId,target.id);
   const results=await a.db.batch([write,adminAuditStatement(a.db,{actorUserId:a.user.userId,action:'wasteland.dungeon_link.save',
    targetType:'wasteland_dungeon_link',targetId:id,worldId:source.serverId,
    summary:(existing?'Updated':'Created')+' linked dungeon from '+source.name+' to '+target.name+(body.enabled?' (enabled).':' (disabled).'),
    occurredAt:now,requirePreviousChange:true})]);
-  if(!results[0].meta.changes)return json({error:'Configuration changed. Reload before saving.'},409);
+  if(!results[0].meta.changes)return json({error:'Configuration or destination changed. Reload before saving.'},409);
   return json({id,revision:(existing?.revision||0)+1,enabled:body.enabled});
  }catch(error){console.error('Dungeon link configuration failed',error instanceof Error?error.message:'unknown');return json({error:'Unable to save dungeon link.'},503);}
 }
