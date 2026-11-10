@@ -256,6 +256,7 @@ try {
   assert.equal(result.status, 200, JSON.stringify(result.data));
   assert.ok(result.data.reward.item, 'Commander rewards use the existing boss loot rule.');
   assert.equal((await post({ action: 'claim', battleId: commander.id, version: 2 })).status, 409);
+  assert.equal(sql.prepare("SELECT COUNT(*) AS count FROM wasteland_world_events WHERE event_key='first-clear:camp-open' AND event_type='first_clear'").get().count,1,'Only a claimed commander victory creates the public first-clear record.');
   assert.equal((await post({ action: 'start', pilot: 1, source: 'wastelands', region: 'outskirts', locationId: 'camp-open' })).status, 409, 'A secured camp cannot be restarted.');
   sql.prepare("UPDATE wasteland_locations SET reset_mode='daily' WHERE id='camp-open'").run();
   result = await post({ action: 'start', pilot: 1, source: 'wastelands', region: 'outskirts', locationId: 'camp-open' });
@@ -286,6 +287,11 @@ try {
     assert.equal((await post({action:'claim',battleId:dungeon.id,version:2})).status,409);
   }
   assert.equal((await post({action:'start',pilot:1,source:'wastelands',region:'outskirts',locationId:'dungeon-open'})).status,409,'Cleared dungeon cannot be farmed before reset.');
+  assert.equal(sql.prepare("SELECT COUNT(*) AS count FROM wasteland_world_events WHERE event_key='first-clear:dungeon-open' AND event_type='first_clear'").get().count,1,'Only a claimed guardian victory creates the dungeon first-clear record.');
+  sql.prepare("DELETE FROM wasteland_world_events WHERE event_type='first_clear'").run();
+  const backfill=await readFile('scripts/backfill-wasteland-first-clears.sql','utf8');
+  sql.exec(backfill);sql.exec(backfill);
+  assert.equal(sql.prepare("SELECT COUNT(*) AS count FROM wasteland_world_events WHERE event_type='first_clear'").get().count,2,'First-clear reconciliation is repeatable without duplicate records.');
   assert.equal((await POST(request('POST', { action: 'start', pilot: 1 }, 'forge'))).status, 409);
   console.log('PASS: selected-character Arena and Wastelands battles, two-stage Raider Camps and dungeons, access gates, trusted enemy rolls, Attack/Skills/Items/Run, victory/defeat, refresh, failed and concurrent turns, rewards/no-drop rewards, duplicate claim, full backpack, stale supply, rebirth cycle, slot reuse, and server switching.');
 } finally {

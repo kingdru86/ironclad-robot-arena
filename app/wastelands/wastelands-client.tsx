@@ -10,7 +10,7 @@ type Event={type:string;title:string;body:string;occurredAt:string};
 type ScanLog={title:string;region:string;kind:string;category:string;message:string;occurredAt:string};
 type Region={id:string;name:string;level:number;range:string;description:string;tone:string};
 type View={serverId:string;pilot:number;character:{name:string;level:number};regions:Region[];discoveries:Discovered[];worldFirsts:First[];events:Event[];scanLog:ScanLog[];nextExploreAt:number};
-type Outcome={outcome?:string;first?:boolean;message?:string;error?:string;announcement?:{title:string;body:string}|null;location?:Discovered;report?:{category:string;title:string;message:string}|null;nextExploreAt?:number};
+type Outcome={outcome?:string;first?:boolean;message?:string;error?:string;announcement?:{title:string;body:string}|null;location?:Discovered;report?:{category:string;title:string;message:string}|null;reward?:{scrap:number};nextExploreAt?:number};
 type Tab='scan'|'hunt'|'locations'|'intel'|'events'|'firsts';
 const fallbackRegions:Region[]=[
  {id:'outskirts',name:'Rustbelt Outskirts',range:'1–15',level:1,description:'The broken factory perimeter.',tone:'low'},
@@ -108,12 +108,13 @@ export default function WastelandsClient({serverId}:{serverId:string}){
      <button className="wl-primary" onClick={()=>void explore()} disabled={loading||busy||!data||locked||seconds>0}>
       {busy?'SCANNING REGION…':locked?'REGION LOCKED':seconds?'SCANNER RECHARGING · '+seconds+'s':'◎ BEGIN EXPLORATION'}
      </button>
-     <p className="wl-disclaimer">Scans reveal hidden sites. To fight random enemies and earn rewards, open the Hunt tab. Multi-room dungeons and world bosses are coming later.</p>
+     <p className="wl-disclaimer">Scans can reveal hidden sites. On an unsuccessful scan: 10% ambush, 25% recover 1 shared Scrap, 65% field report. The scanner recharges for 15 seconds. Ambush rewards come only from a claimed victory.</p>
      <button className="wl-secondary-link wl-hunt-switch" onClick={()=>setTab('hunt')}>⚔ HUNT ENEMIES FOR XP & LOOT →</button>
      {result&&<div className="wl-result" role="status">{result.first&&<span className="wl-first">★ WORLD FIRST DISCOVERY ★</span>}
       <h3>{result.location?.name||result.report?.title||(result.outcome==='quiet'?'NO SIGNAL DETECTED':'EXPLORATION COMPLETE')}</h3>
       <p>{result.location?.description||result.report?.message||result.message}</p>
-      {result.report&&<small>{result.report.category} · {result.message} No rewards were awarded.</small>}
+      {result.report&&<small>{result.report.category} · {result.message} {result.reward?'Reward: +1 Scrap.':'No rewards were awarded.'}</small>}
+      {result.outcome==='ambush'&&<button type="button" className="wl-secondary-link" onClick={()=>setTab('hunt')}>⚔ CONTINUE AMBUSH →</button>}
       {result.location&&<small>{titleCase(result.location.kind)} · {titleCase(result.location.region)}</small>}
       {['raider-camp','dungeon'].includes(result.location?.kind||'')&&<button type="button" className="wl-secondary-link" onClick={()=>enterSite(result.location!)}>⚔ {result.location?.kind==='dungeon'?'ENTER THIS DUNGEON':'PATROL THIS RAIDER CAMP'} →</button>}
       {result.announcement&&<p className="wl-notice">{result.announcement.body}</p>}
@@ -130,7 +131,7 @@ export default function WastelandsClient({serverId}:{serverId:string}){
    </div><section className="wl-panel wl-scan-history" aria-label="Recent field reports">
     <div className="wl-panel-heading"><span>CHARACTER / FIELD LOG</span><h2>Recent Scans</h2></div>
     {!data?.scanLog.length?<p className="wl-empty">No scans recorded for this robot yet.</p>:<ul className="wl-event-list">{data.scanLog.map((entry,index)=><li key={entry.occurredAt+'-'+index}>
-     <span>{entry.category} · {titleCase(entry.region)}</span><h3>{entry.title}</h3><p>{entry.message}</p><small>{fmt(entry.occurredAt)} · {entry.kind==='discovery'?'Location discovered':'No rewards awarded'}</small>
+     <span>{entry.category} · {titleCase(entry.region)}</span><h3>{entry.title}</h3><p>{entry.message}</p><small>{fmt(entry.occurredAt)} · {entry.kind==='discovery'?'Location discovered':entry.kind==='scavenge'?'+1 Scrap':entry.kind==='ambush'?'Fight in Hunt':'No rewards awarded'}</small>
     </li>)}</ul>}
    </section></>}
    {tab==='hunt'&&<div className="wl-hunt-wrapper">
@@ -163,7 +164,7 @@ export default function WastelandsClient({serverId}:{serverId:string}){
    </section>}
    {tab==='firsts'&&<section className="wl-panel"><div className="wl-panel-heading"><span>PERMANENT WORLD HISTORY</span><h2>Hall of First Discoverers</h2></div>
     {!data?.worldFirsts.length?<p className="wl-empty">No publicly recognized world-first discoveries yet. Secret findings remain concealed.</p>:<ul className="wl-event-list">{data.worldFirsts.map(first=><li key={first.locationId}><span>★ FIRST DISCOVERY · {titleCase(first.kind)}</span><h3>{first.name}</h3><p>{first.characterName} · Pilot {first.callsign}</p><small>{fmt(first.discoveredAt)}</small></li>)}</ul>}
-    <Link className="wl-secondary-link" href="/hall-of-fame/discoveries">OPEN PUBLIC HALL OF FIRSTS →</Link>
+    <Link className="wl-secondary-link" href="/hall-of-fame/discoveries">OPEN PUBLIC HALL OF FIRSTS →</Link><Link className="wl-secondary-link" href="/hall-of-fame/discoveries?record=clears">VIEW FIRST CLEARS →</Link>
    </section>}
   </div>
 

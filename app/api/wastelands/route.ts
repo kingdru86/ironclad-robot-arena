@@ -3,6 +3,7 @@ import { getSelectedServerSave } from '../../../lib/server-saves';
 import { getPlayContext } from '../../../lib/play-context';
 import { getPlayableServer } from '../../../lib/servers';
 import { rollDiscovery,canExploreLocation,discoveryNotice,exploreCooldownMs,fieldReportFor,wastelandRegions,wastelandRegionDetails,wastelandRegionFor,campResetWindow,type WastelandLocation } from '../../../lib/wastelands';
+import { POST as startTurnBattle } from '../turn-battle/route';
 
 export const dynamic='force-dynamic';
 const headers={'Cache-Control':'private, no-store','Vary':'oai-authenticated-user-id'};
@@ -12,6 +13,45 @@ const scanId=(characterId:string)=>'wscan:'+crypto.randomUUID()+':'+characterId;
 async function recordFieldReport(userId:string,serverId:string,pilot:number,characterId:string,region:string,report:NonNullable<ReturnType<typeof fieldReportFor>>,occurredAt:string){
  await env.DB!.prepare(`INSERT INTO player_activity(id,user_id,category,title,detail,amount,server_id,pilot,occurred_at) VALUES(?,?,'exploration',?,?,NULL,?,?,?)`)
   .bind(scanId(characterId),userId,report.title,JSON.stringify({kind:'field_report',region,category:report.category,message:report.message}),serverId,pilot,occurredAt).run();
+}
+async function quietOutcome(userId:string,serverId:string,pilot:number,characterId:string,region:string,save:{payload:string;revision:number},now:string,origin:string){
+ const report=fieldReportFor(region,random())!;
+ const eventRoll=random();
+ // An ambush creates a normal server-owned Wastelands battle. It awards nothing
+ // on scan; only the existing single-claim victory path can grant rewards.
+ if(eventRoll<.10){
+  const response=await startTurnBattle(new Request(origin+'/api/turn-battle',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json','oai-authenticated-user-id':userId},body:JSON.stringify({action:'start',pilot,serverId,source:'wastelands',region})}));
+  if(!response.ok)throw Object.assign(Error('The ambush could not start. Reload your encounter before scanning again.'),{status:response.status});
+  const started=await response.json() as {battle?:{id:string};resumed?:boolean};
+  if(!started.battle?.id)throw Error('Ambush encounter was not saved.');
+  const ambushReport={category:'HOSTILE CONTACT',title:started.resumed?'Existing fight detected':'Wasteland ambush',message:started.resumed?'Your unfinished fight is still active. Continue it in Hunt.':'A hostile machine intercepted your scan. Finish the encounter in Hunt; rewards require a claimed victory.'};
+  await env.DB!.prepare(`INSERT INTO player_activity(id,user_id,category,title,detail,amount,server_id,pilot,occurred_at) VALUES(?,?,'exploration',?,?,NULL,?,?,?)`)
+   .bind(scanId(characterId),userId,ambushReport.title,JSON.stringify({kind:'ambush',region,...ambushReport}),serverId,pilot,now).run();
+  return {outcome:'ambush',report:ambushReport,battleId:started.battle.id};
+ }
+ // One in four unsuccessful scans finds one Scrap. Scrap is a shared crafting
+ // material; world XP/credit multipliers do not apply to it.
+ if(eventRoll<.35){
+  const builds=JSON.parse(save.payload),bank=builds.find(Boolean)?.inventoryV2;
+  const current=bank?.materials?.scrap??0;
+  if(bank&&Number.isSafeInteger(current)&&current>=0&&current<1_000_000_000){
+   bank.materials??={scrap:0};
+   bank.materials.scrap=current+1;
+   const nextPayload=JSON.stringify(builds);
+   const id=scanId(characterId),detail=JSON.stringify({kind:'scavenge',region,category:'SALVAGE',message:'Recovered 1 Scrap while sweeping the region.'});
+   const results=await env.DB!.batch([
+    env.DB!.prepare('UPDATE server_robot_saves SET payload=?,revision=revision+1,updated_at=? WHERE user_id=? AND server_id=? AND revision=?').bind(nextPayload,now,userId,serverId,save.revision),
+    env.DB!.prepare(`INSERT INTO player_activity(id,user_id,category,title,detail,amount,server_id,pilot,occurred_at)
+     SELECT ?,?,'exploration','Scrap recovered',?,1,?,?,? WHERE EXISTS(
+      SELECT 1 FROM server_robot_saves WHERE user_id=? AND server_id=? AND revision=? AND payload=?)`)
+     .bind(id,userId,detail,serverId,pilot,now,userId,serverId,save.revision+1,nextPayload),
+   ]);
+   if(!results[0].meta.changes||!results[1].meta.changes)throw Object.assign(Error('Your character save changed during the scan. Reload before exploring again.'),{status:409});
+   return {outcome:'scavenged',report:{category:'SALVAGE',title:'Scrap recovered',message:'Recovered 1 Scrap while sweeping the region.'},reward:{scrap:1}};
+  }
+ }
+ await recordFieldReport(userId,serverId,pilot,characterId,region,report,now);
+ return {outcome:'quiet',report};
 }
 
 async function session(request:Request,requestedServerId?:string|null){
@@ -27,7 +67,7 @@ async function session(request:Request,requestedServerId?:string|null){
  if(!context)throw Object.assign(Error('Choose an active character first.'),{status:409});
  const build=JSON.parse(save.payload)?.[context.pilot];
  if(!build?.publicCharacterId)throw Object.assign(Error('Your character record is not ready.'),{status:409});
- return {userId,serverId,pilot:context.pilot,character:build,server};
+ return {userId,serverId,pilot:context.pilot,character:build,server,save};
 }
 export async function GET(request:Request){
  try{
@@ -88,7 +128,7 @@ export async function POST(request:Request){
   requestedServerId=body.serverId;
  }catch{return json({error:'Invalid request.'},400);}
  try{
-  const {userId,serverId,character,pilot}=await session(request,requestedServerId);
+  const {userId,serverId,character,pilot,save}=await session(request,requestedServerId);
   const region=wastelandRegionFor(regionId)!;
   if((character.progression?.level||1)<region.level)return json({error:'This wasteland region requires level '+region.level+'.'},403);
   const nowMs=Date.now(),now=new Date(nowMs).toISOString();
@@ -103,11 +143,11 @@ export async function POST(request:Request){
    AND NOT EXISTS(SELECT 1 FROM wasteland_player_discoveries p
       WHERE p.user_id=? AND p.server_id=? AND p.location_id=l.id)
    ORDER BY l.id LIMIT 200`).bind(serverId,regionId,character.progression?.level||1,userId,serverId).all<WastelandLocation>()).results;
-  if(!candidates.length){const report=fieldReportFor(regionId,random())!;await recordFieldReport(userId,serverId,pilot,character.publicCharacterId,regionId,report,now);return json({outcome:'quiet',report,message:'No undiscovered location is available in this region at your current level.',nextExploreAt:nowMs+exploreCooldownMs});}
+  if(!candidates.length){const outcome=await quietOutcome(userId,serverId,pilot,character.publicCharacterId,regionId,save,now,new URL(request.url).origin);return json({...outcome,message:'No undiscovered location is available in this region at your current level.',nextExploreAt:nowMs+exploreCooldownMs});}
   const location=candidates[Math.floor(random()*candidates.length)];
   if(!canExploreLocation(location,character.progression?.level||1)||!rollDiscovery(location.discovery_chance,random())){
-   const report=fieldReportFor(regionId,random())!;await recordFieldReport(userId,serverId,pilot,character.publicCharacterId,regionId,report,now);
-   return json({outcome:'quiet',report,message:'No hidden location was discovered during this scan.',nextExploreAt:nowMs+exploreCooldownMs});
+   const outcome=await quietOutcome(userId,serverId,pilot,character.publicCharacterId,regionId,save,now,new URL(request.url).origin);
+   return json({...outcome,message:'No hidden location was discovered during this scan.',nextExploreAt:nowMs+exploreCooldownMs});
   }
   const call=(await env.DB!.prepare('SELECT callsign FROM player_accounts WHERE user_id=?').bind(userId).first<{callsign:string}>())?.callsign||'Unknown Pilot';
   const notice=discoveryNotice(location,call);

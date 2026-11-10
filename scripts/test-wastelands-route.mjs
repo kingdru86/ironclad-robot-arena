@@ -14,11 +14,13 @@ try{
  await writeFile(path.join(temp,'server-saves.mjs'),`export async function getSelectedServerSave(userId){const db=globalThis.__ironcladTestEnv.DB;const account=await db.prepare('SELECT server_id FROM player_accounts WHERE user_id=?').bind(userId).first();const serverId=account?.server_id??null;return{serverId,save:serverId?await db.prepare('SELECT payload,revision FROM server_robot_saves WHERE user_id=? AND server_id=?').bind(userId,serverId).first():null};}`);
  await writeFile(path.join(temp,'play-context.mjs'),`export async function getPlayContext(userId,serverId){return globalThis.__ironcladTestEnv.DB.prepare('SELECT pilot FROM player_play_context WHERE user_id=? AND server_id=?').bind(userId,serverId).first();}`);
  await writeFile(path.join(temp,'servers.mjs'),`export async function getPlayableServer(id){return id==='vanguard'?{id}:null;}`);
+ await writeFile(path.join(temp,'turn-battle.mjs'),`export async function POST(){return Response.json({battle:{id:'trusted-ambush-id'}});}`);
  const source=(await readFile('app/api/wastelands/route.ts','utf8'))
   .replace("import { env } from 'cloudflare:workers';",'const env=globalThis.__ironcladTestEnv;')
   .replace("'../../../lib/server-saves'","'./server-saves.mjs'")
   .replace("'../../../lib/play-context'","'./play-context.mjs'")
   .replace("'../../../lib/servers'","'./servers.mjs'")
+  .replace("'../turn-battle/route'","'./turn-battle.mjs'")
   .replace("'../../../lib/wastelands'","'./wastelands.mjs'");
  await compile('route.mjs',source);
  sql=new DatabaseSync(path.join(temp,'wastelands.sqlite'));
@@ -55,17 +57,33 @@ try{
  assert.equal((await get('scout-a')).data.scanLog.length,1,'A discovery is retained in the selected character’s scan log.');
  assert.equal((await post('scout-a',{action:'explore',region:'outskirts'})).status,429,'Cooldown prevents immediate reroll.');
  assert.equal((await get('scout-a')).data.scanLog.length,1,'A rejected cooldown retry cannot add another report.');
+ const originalCrypto=globalThis.crypto;
+ const readySave=sql.prepare('SELECT payload FROM server_robot_saves WHERE user_id=? AND server_id=?').get('scout-a','vanguard');
+ const readyBuilds=JSON.parse(readySave.payload);
+ readyBuilds[0].inventoryV2={materials:{scrap:0}};
+ sql.prepare('UPDATE server_robot_saves SET payload=?,revision=revision+1 WHERE user_id=? AND server_id=?').run(JSON.stringify(readyBuilds),'scout-a','vanguard');
+ Object.defineProperty(globalThis,'crypto',{configurable:true,value:{randomUUID:()=>originalCrypto.randomUUID(),getRandomValues:array=>{array[0]=858993459;return array;}}});
  sql.prepare('UPDATE wasteland_exploration_cooldowns SET explored_at_ms=0 WHERE user_id=? AND server_id=?').run('scout-a','vanguard');
  const quiet=await post('scout-a',{action:'explore',region:'outskirts'});
  assert.equal(quiet.status,200);
- assert.equal(quiet.data.outcome,'quiet');
+ assert.equal(quiet.data.outcome,'scavenged');
  assert.ok(quiet.data.report?.title&&quiet.data.report?.message,'A non-discovery scan returns a regional field report.');
  assert.equal(quiet.data.location,undefined,'A field report cannot reveal an unpublished location.');
- assert.equal(quiet.data.reward,undefined,'A field report cannot invent loot.');
+ assert.deepEqual(quiet.data.reward,{scrap:1},'Only one server-selected Scrap is awarded.');
+ assert.equal(JSON.parse(sql.prepare('SELECT payload FROM server_robot_saves WHERE user_id=? AND server_id=?').get('scout-a','vanguard').payload)[0].inventoryV2.materials.scrap,1);
+ assert.equal((await post('scout-a',{action:'explore',region:'outskirts'})).status,429,'A duplicate scan cannot repeat its salvage award.');
+ sql.prepare('UPDATE wasteland_exploration_cooldowns SET explored_at_ms=0 WHERE user_id=? AND server_id=?').run('scout-a','vanguard');
+ Object.defineProperty(globalThis,'crypto',{configurable:true,value:{randomUUID:()=>originalCrypto.randomUUID(),getRandomValues:array=>{array[0]=0;return array;}}});
+ const ambush=await post('scout-a',{action:'explore',region:'outskirts'});
+ assert.equal(ambush.data.outcome,'ambush','An ambush starts a server-owned combat encounter.');
+ assert.equal(ambush.data.battleId,'trusted-ambush-id');
+ assert.equal(ambush.data.reward,undefined,'Ambush scans never grant XP, money or loot before combat is claimed.');
+ assert.equal((await post('scout-a',{action:'explore',region:'outskirts'})).status,429,'A duplicate scan cannot create another ambush.');
+ Object.defineProperty(globalThis,'crypto',{configurable:true,value:originalCrypto});
  const reports=(await get('scout-a')).data.scanLog;
- assert.equal(reports.length,2,'A field report survives a fresh GET.');
- assert.equal(reports[0].title,quiet.data.report.title);
- assert.equal(reports[0].kind,'field_report');
+ assert.equal(reports.length,3,'Scavenge and ambush outcomes survive a fresh GET.');
+ assert.equal(reports[0].kind,'ambush');
+ assert.equal(reports[1].kind,'scavenge');
  assert.equal((await get('scout-a')).data.discoveries.length,1);
  assert.equal((await get('scout-a')).data.discoveries[0].visibility,'published');
  assert.equal((await get('scout-a')).data.discoveries[0].minimumLevel,1);
@@ -131,5 +149,5 @@ try{
  assert.equal((await get('scout-a')).data.scanLog.length,0,'Another character cannot inherit scan reports.');
  sql.prepare('UPDATE server_robot_saves SET payload=? WHERE user_id=? AND server_id=?').run(JSON.stringify([characterA,{...secondCharacter,publicCharacterId:crypto.randomUUID()}]),'scout-a','vanguard');
  assert.equal((await get('scout-a')).data.scanLog.length,0,'Reusing a character slot cannot inherit a deleted robot’s reports.');
- console.log('PASS: migrated Wastelands route, level/server gates, discovery, cooldown, regional non-reward field reports, private and character-scoped camp and dungeon progress, replay windows, immutable world first and one public transmission.');
+ console.log('PASS: Wastelands discovery, cooldown, one-Scrap scavenging, ambush start without instant rewards, private scan history, character-scoped camp and dungeon progress, and world firsts.');
 }finally{sql?.close();await rm(temp,{recursive:true,force:true});}
