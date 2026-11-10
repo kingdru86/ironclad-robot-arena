@@ -73,7 +73,7 @@ export async function GET(request:Request){
  try{
   const {userId,serverId,pilot,character}=await session(request,new URL(request.url).searchParams.get('serverId'));
   const nowMs=Date.now(),dailyCycle=campResetWindow('daily',nowMs).cycle,weeklyCycle=campResetWindow('weekly',nowMs).cycle;
-  const [found,worldFirst,events,cooldown,patrols,scanRows,secretRows,linkedRows]=await Promise.all([
+  const [found,worldFirst,events,cooldown,patrols,scanRows,secretRows,linkedRows,cacheRows]=await Promise.all([
    env.DB!.prepare(`SELECT l.id,l.name,l.kind,l.region,l.description,l.visibility,l.reset_mode AS resetMode,l.minimum_level AS minimumLevel,p.discovered_at AS discoveredAt,
       d.callsign AS firstCallsign,d.character_name AS firstCharacter,d.discovered_at AS firstAt,
       (SELECT e.event_key FROM wasteland_world_events e WHERE e.server_id=l.server_id AND e.location_id=l.id AND e.event_type='manual_reset' ORDER BY e.occurred_at DESC,e.event_key DESC LIMIT 1) AS manualCycle
@@ -136,6 +136,11 @@ export async function GET(request:Request){
         ORDER BY e.occurred_at DESC,e.event_key DESC LIMIT 1),'initial') ELSE 'initial' END
      ORDER BY o.rolled_at DESC LIMIT 50`).bind(userId,serverId,character.publicCharacterId,dailyCycle,weeklyCycle)
      .all<{id:string;sourceLocationId:string;targetLocationId:string;targetName:string;targetRegion:string;targetDescription:string;minimumLevel:number;revealedAt:string}>(),
+   env.DB!.prepare(`SELECT c.location_id AS locationId,o.cycle,o.scrap_awarded AS scrapAwarded,o.rolled_at AS recoveredAt
+     FROM wasteland_secret_cache_outcomes o JOIN wasteland_secret_caches c ON c.id=o.cache_id AND c.server_id=o.server_id
+     WHERE o.user_id=? AND o.server_id=? AND o.character_id=? AND o.revealed=1 AND o.scrap_awarded>0
+     ORDER BY o.rolled_at DESC LIMIT 50`).bind(userId,serverId,character.publicCharacterId)
+     .all<{locationId:string;cycle:string;scrapAwarded:number;recoveredAt:string}>(),
   ]);
   const patrolByLocation=new Map(patrols.results.map(entry=>[entry.locationId,entry]));
   const scanLog=scanRows.results.flatMap(row=>{try{const detail=JSON.parse(row.detail);return typeof detail?.region==='string'&&typeof detail?.message==='string'?[{title:row.title,region:detail.region,kind:detail.kind,category:detail.category||'DISCOVERY',message:detail.message,occurredAt:row.occurredAt}]:[];}catch{return[];}});
@@ -148,9 +153,16 @@ export async function GET(request:Request){
   }).map(({cycle,...branch})=>branch);
   const linkedDungeons=linkedRows.results.map(link=>({...link,
    dungeonRoomsCleared:patrolByLocation.get(link.targetLocationId)?.dungeonRoomsCleared||0}));
+  const secretCaches=cacheRows.results.filter(cache=>{
+   const location=locationsById.get(cache.locationId);
+   if(!location)return false;
+   const cycle=location.resetMode==='daily'?dailyCycle:location.resetMode==='weekly'?weeklyCycle:
+    location.resetMode==='manual'?location.manualCycle||'initial':'initial';
+   return cache.cycle===cycle;
+  }).map(({cycle,...cache})=>cache);
   return json({serverId,pilot,character:{name:character.name,level:character.progression?.level||1},regions:wastelandRegionDetails,
    discoveries:found.results.map(location=>({...location,patrolsCleared:patrolByLocation.get(location.id)?.patrolsCleared||0,lastPatrolAt:patrolByLocation.get(location.id)?.lastPatrolAt||null,firstCampClearAt:patrolByLocation.get(location.id)?.firstCampClearAt||null,firstDungeonClearAt:patrolByLocation.get(location.id)?.firstDungeonClearAt||null,campStageCleared:patrolByLocation.get(location.id)?.stageCleared||0,dungeonRoomsCleared:patrolByLocation.get(location.id)?.dungeonRoomsCleared||0,nextCampResetAt:campResetWindow(location.resetMode,nowMs).nextResetAt})),worldFirsts:worldFirst.results,events:events.results,scanLog,
-   secretBranches,linkedDungeons,nextExploreAt:cooldown?cooldown.explored_at_ms+exploreCooldownMs:0});
+   secretBranches,linkedDungeons,secretCaches,nextExploreAt:cooldown?cooldown.explored_at_ms+exploreCooldownMs:0});
  }catch(e){return json({error:e instanceof Error?e.message:'Wasteland data unavailable.'},(e as any)?.status||503);}
 }
 export async function POST(request:Request){

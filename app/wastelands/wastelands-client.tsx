@@ -10,8 +10,9 @@ type Event={type:string;title:string;body:string;occurredAt:string};
 type ScanLog={title:string;region:string;kind:string;category:string;message:string;occurredAt:string};
 type SecretBranch={id:string;parentLocationId:string;name:string;clearedAt:string|null};
 type LinkedDungeon={id:string;sourceLocationId:string;targetLocationId:string;targetName:string;targetRegion:string;targetDescription:string;minimumLevel:number;revealedAt:string;dungeonRoomsCleared:number};
+type SecretCache={locationId:string;scrapAwarded:number;recoveredAt:string};
 type Region={id:string;name:string;level:number;range:string;description:string;tone:string};
-type View={serverId:string;pilot:number;character:{name:string;level:number};regions:Region[];discoveries:Discovered[];worldFirsts:First[];events:Event[];scanLog:ScanLog[];secretBranches:SecretBranch[];linkedDungeons:LinkedDungeon[];nextExploreAt:number};
+type View={serverId:string;pilot:number;character:{name:string;level:number};regions:Region[];discoveries:Discovered[];worldFirsts:First[];events:Event[];scanLog:ScanLog[];secretBranches:SecretBranch[];linkedDungeons:LinkedDungeon[];secretCaches:SecretCache[];nextExploreAt:number};
 type Outcome={outcome?:string;first?:boolean;message?:string;error?:string;announcement?:{title:string;body:string}|null;location?:Discovered;report?:{category:string;title:string;message:string}|null;reward?:{scrap:number};nextExploreAt?:number};
 type Tab='scan'|'hunt'|'locations'|'intel'|'events'|'firsts';
 const fallbackRegions:Region[]=[
@@ -160,6 +161,7 @@ export default function WastelandsClient({serverId}:{serverId:string}){
        {playable&&loc.visibility==='published'&&level>=(loc.minimumLevel||1)&&cleared<2&&<button type="button" className="wl-secondary-link" onClick={()=>enterSite(loc)}>⚔ {loc.kind==='dungeon'?(cleared?'CHALLENGE GUARDIAN':'ENTER DUNGEON'):(cleared?'CHALLENGE COMMANDER':'FIGHT CAMP PATROL')} →</button>}
       {(data.secretBranches||[]).filter(branch=>branch.parentLocationId===loc.id).map(branch=><div key={branch.id} className="wl-camp-progress"><strong>HIDDEN CHAMBER DISCOVERED · {branch.name}</strong>{branch.clearedAt?<small>Secret boss cleared {fmt(branch.clearedAt)}</small>:<button type="button" className="wl-secondary-link" onClick={()=>enterSecret(loc,branch)}>⚔ ENTER SECRET BOSS CHAMBER →</button>}</div>)}
       {(data.linkedDungeons||[]).filter(link=>link.sourceLocationId===loc.id).map(link=><div key={link.id} className="wl-camp-progress"><strong>LINKED DUNGEON REVEALED · {link.targetName}</strong><small>{link.targetDescription} · Level {link.minimumLevel}+ · {titleCase(link.targetRegion)}</small><small>Revealed {fmt(link.revealedAt)}</small>{link.dungeonRoomsCleared>=2?<small>Linked dungeon cleared in its current cycle.</small>:level<link.minimumLevel?<small>Reach Level {link.minimumLevel} to enter.</small>:<button type="button" className="wl-secondary-link" onClick={()=>enterLinked(link)}>⚔ ENTER LINKED DUNGEON →</button>}</div>)}
+      {(data.secretCaches||[]).filter(cache=>cache.locationId===loc.id).map(cache=><div key={cache.recoveredAt} className="wl-camp-progress"><strong>SECRET CACHE RECOVERED · +{cache.scrapAwarded.toLocaleString()} Scrap</strong><small>Saved to the shared material bank {fmt(cache.recoveredAt)}</small></div>)}
       </article>;})}</div>}
    </section>}
    {tab==='intel'&&<section className="wl-panel"><div className="wl-panel-heading"><span>REGIONAL INTELLIGENCE</span><h2>Wasteland Threat Briefing</h2></div>

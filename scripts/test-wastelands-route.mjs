@@ -178,9 +178,21 @@ try{
  sql.prepare('UPDATE wasteland_dungeon_link_outcomes SET cycle=? WHERE link_id=?').run('2026-01-05T00:00:00.000Z',linkedId);
  assert.equal((await get('scout-a')).data.linkedDungeons.length,0,'A previous replay cycle cannot reveal a linked entrance.');
  sql.prepare('UPDATE wasteland_dungeon_link_outcomes SET cycle=? WHERE link_id=?').run(weeklyCycle.cycle,linkedId);
+ const recoveredCache=crypto.randomUUID();
+ sql.prepare('INSERT INTO wasteland_secret_caches(id,server_id,location_id,chance_basis_points,scrap_amount,enabled,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?)')
+  .run(recoveredCache,'vanguard','dungeon-record',9999,2,0,'owner',now,now);
+ sql.prepare('INSERT INTO wasteland_secret_cache_outcomes(cache_id,server_id,user_id,character_id,cycle,revealed,scrap_awarded,rolled_at) VALUES(?,?,?,?,?,?,?,?)')
+  .run(recoveredCache,'vanguard','scout-a',characterA.publicCharacterId,weeklyCycle.cycle,0,0,now);
+ assert.equal((await get('scout-a')).data.secretCaches.length,0,'Failed caches remain private.');
+ sql.prepare('UPDATE wasteland_secret_cache_outcomes SET revealed=1,scrap_awarded=2 WHERE cache_id=?').run(recoveredCache);
+ assert.equal((await get('scout-a')).data.secretCaches[0].scrapAwarded,2,'A recovered cache remains visible after refresh even if configuration is disabled.');
+ sql.prepare('UPDATE wasteland_secret_cache_outcomes SET cycle=? WHERE cache_id=?').run('2026-01-05T00:00:00.000Z',recoveredCache);
+ assert.equal((await get('scout-a')).data.secretCaches.length,0,'An old replay-cycle cache does not appear in the current record.');
+ sql.prepare('UPDATE wasteland_secret_cache_outcomes SET cycle=? WHERE cache_id=?').run(weeklyCycle.cycle,recoveredCache);
  assert.equal((await get('scout-b')).data.discoveries.some(location=>location.id==='camp-record'),false,'Other accounts cannot see camp progress.');
  assert.equal((await get('scout-b')).data.secretBranches.length,0,'Another account cannot see a secret branch.');
  assert.equal((await get('scout-b')).data.linkedDungeons.length,0,'Another account cannot see a linked entrance.');
+ assert.equal((await get('scout-b')).data.secretCaches.length,0,'Another account cannot see a recovered cache.');
  const secondCharacter={publicCharacterId:crypto.randomUUID(),name:'scout-a-alt',progression:{level:1}};
  sql.prepare('UPDATE server_robot_saves SET payload=? WHERE user_id=? AND server_id=?').run(JSON.stringify([characterA,secondCharacter]),'scout-a','vanguard');
  sql.prepare('UPDATE player_play_context SET pilot=1 WHERE user_id=? AND server_id=?').run('scout-a','vanguard');
@@ -189,6 +201,7 @@ try{
  assert.equal((await get('scout-a')).data.scanLog.length,0,'Another character cannot inherit scan reports.');
  assert.equal((await get('scout-a')).data.secretBranches.length,0,'Another character cannot inherit a secret branch unlock.');
  assert.equal((await get('scout-a')).data.linkedDungeons.length,0,'Another character cannot inherit a linked entrance.');
+ assert.equal((await get('scout-a')).data.secretCaches.length,0,'Another character cannot inherit a recovered cache.');
  sql.prepare('UPDATE server_robot_saves SET payload=? WHERE user_id=? AND server_id=?').run(JSON.stringify([characterA,{...secondCharacter,publicCharacterId:crypto.randomUUID()}]),'scout-a','vanguard');
  assert.equal((await get('scout-a')).data.scanLog.length,0,'Reusing a character slot cannot inherit a deleted robot’s reports.');
  await writeFile(path.join(temp,'admin-auth.mjs'),`export async function getChatGPTUser(){return globalThis.__adminAllowed?{userId:'owner'}:null;} export function hasAdminPermission(){return globalThis.__adminAllowed;}`);
@@ -308,5 +321,5 @@ try{
  assert.equal((await saveCache(cacheRequest(10000,2,true,1))).status,400,'A cache cannot be guaranteed.');
  assert.equal((await saveCache(cacheRequest(9999,2,true,1))).status,200,'Staff can enable a configured Scrap cache.');
  assert.equal((await saveCache(cacheRequest(9999,2,true,1))).status,409,'Stale cache edits are rejected.');
- console.log('PASS: Wastelands discovery, private secret boss and linked dungeon outcomes, staff configuration, manual cycles, and authorized reconciliation.');
+ console.log('PASS: Wastelands discovery, private secret bosses, linked dungeons and recovered caches, staff configuration, manual cycles, and authorized reconciliation.');
 }finally{sql?.close();await rm(temp,{recursive:true,force:true});}
