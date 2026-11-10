@@ -287,6 +287,7 @@ export const wastelandSecretBranches=sqliteTable('wasteland_secret_branches',{
  name:text('name').notNull(),kind:text('kind').notNull().default('boss'),
  room:integer('room').notNull().default(1),chanceBasisPoints:integer('chance_basis_points'),
  unlockRule:text('unlock_rule').notNull().default('room_one_clear'),
+ accessRequirement:text('access_requirement').notNull().default('none'),
  enabled:integer('enabled',{mode:'boolean'}).notNull().default(false),
  revision:integer('revision').notNull().default(1),
  createdBy:text('created_by').notNull(),createdAt:text('created_at').notNull(),updatedAt:text('updated_at').notNull(),
@@ -332,3 +333,10 @@ export const wastelandSecretCacheOutcomes=sqliteTable('wasteland_secret_cache_ou
  rolledAt:text('rolled_at').notNull(),
 },t=>[primaryKey({columns:[t.cacheId,t.serverId,t.characterId,t.cycle]}),
  index('wasteland_secret_cache_outcomes_character_idx').on(t.userId,t.serverId,t.characterId)]);
+
+export const wastelandDungeonObjectives=sqliteTable('wasteland_dungeon_objectives',{
+ serverId:text('server_id').notNull(),locationId:text('location_id').notNull().references(()=>wastelandLocations.id),
+ userId:text('user_id').notNull(),characterId:text('character_id').notNull(),cycle:text('cycle').notNull(),
+ objective:text('objective').notNull(),earnedAt:text('earned_at').notNull(),
+},t=>[primaryKey({columns:[t.serverId,t.locationId,t.characterId,t.cycle,t.objective]}),
+ index('wasteland_dungeon_objectives_character_idx').on(t.userId,t.serverId,t.characterId)]);

@@ -110,11 +110,15 @@ export async function POST(request:Request){
        JOIN wasteland_secret_outcomes o ON o.branch_id=b.id AND o.server_id=b.server_id
        WHERE b.id=? AND b.server_id=? AND b.parent_location_id=? AND b.kind='boss' AND b.enabled=1
         AND o.user_id=? AND o.character_id=? AND o.cycle=? AND o.revealed=1
+        AND (b.access_requirement='none' OR EXISTS(SELECT 1 FROM wasteland_dungeon_objectives q
+         WHERE q.server_id=b.server_id AND q.location_id=b.parent_location_id AND q.user_id=?
+          AND q.character_id=? AND q.cycle=? AND q.objective=b.access_requirement))
         AND NOT EXISTS(SELECT 1 FROM turn_battles t WHERE t.user_id=? AND t.server_id=? AND t.status='finished'
          AND t.claimed_at IS NOT NULL AND json_extract(t.state,'$.outcome')='victory'
          AND json_extract(t.state,'$.secretBranchId')=b.id AND json_extract(t.state,'$.characterId')=?
          AND COALESCE(json_extract(t.state,'$.dungeonCycle'),'initial')=?)`)
-       .bind(body.secretBranchId,serverId,site.id,userId,characterId,siteCycle||'initial',userId,serverId,characterId,siteCycle||'initial')
+       .bind(body.secretBranchId,serverId,site.id,userId,characterId,siteCycle||'initial',
+        userId,characterId,siteCycle||'initial',userId,serverId,characterId,siteCycle||'initial')
        .first<{id:string;name:string}>();
       if(!secretBoss)return json({error:'This secret branch is unavailable or already cleared.'},403);
      }
@@ -239,6 +243,8 @@ export async function POST(request:Request){
       .bind(serverId,state.locationId).first<{id:string;name:string;chance:number}>():null;
   const secretRevealed=Boolean(secretConfig&&Math.floor(makeRandom()*10000)<secretConfig.chance);
   const secretCycle=state.dungeonCycle||'initial';
+  const objectiveEarned=state.dungeonStage===1&&state.dungeonPath==='conduit'?'conduit_clue':
+   state.dungeonStage===2?'guardian_key':null;
   const dungeonLink=state.dungeonStage===2&&state.locationId
    ?await db.prepare(`SELECT k.id,k.chance_basis_points AS chance,t.name AS targetName
       FROM wasteland_dungeon_links k JOIN wasteland_locations t ON t.id=k.target_location_id AND t.server_id=k.server_id
@@ -278,6 +284,10 @@ export async function POST(request:Request){
     SELECT ?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM reward_claims WHERE match_id=? AND token=?)
     ON CONFLICT(branch_id,server_id,character_id,cycle) DO NOTHING`)
     .bind(secretConfig.id,serverId,userId,characterId,secretCycle,secretRevealed?1:0,now,row.id,token)]:[])
+   ,...(objectiveEarned?[db.prepare(`INSERT INTO wasteland_dungeon_objectives(server_id,location_id,user_id,character_id,cycle,objective,earned_at)
+    SELECT ?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM reward_claims WHERE match_id=? AND token=?)
+    ON CONFLICT(server_id,location_id,character_id,cycle,objective) DO NOTHING`)
+    .bind(serverId,state.locationId,userId,characterId,secretCycle,objectiveEarned,now,row.id,token)]:[])
    ,...(dungeonLink?[db.prepare(`INSERT INTO wasteland_dungeon_link_outcomes(link_id,server_id,user_id,character_id,cycle,revealed,rolled_at)
     SELECT ?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM reward_claims WHERE match_id=? AND token=?)
     ON CONFLICT(link_id,server_id,character_id,cycle) DO NOTHING`)
@@ -294,6 +304,7 @@ export async function POST(request:Request){
   if(results.slice(0,3).some((x:any)=>!x.meta.changes))return json({error:'Reward was already claimed or the save changed. Reload the battle.'},409);
   return json({battle:{...state,id:row.id,version:row.version+1,claimed:true},reward:{xp:reward.xp,credits:reward.credits,levelsGained:gained,item:item?{name:item.name,itemLevel:item.itemLevel,rarity:I.rarities[item.rarity].name,hiddenTrait:item.hiddenTrait||null}:null},
    secretBranch:secretRevealed?{id:secretConfig!.id,name:secretConfig!.name}:null,
+   objectiveEarned,
    linkedDungeon:linkRevealed?{name:dungeonLink!.targetName}:null,
    secretCache:cacheAwarded?{scrap:cacheAwarded}:null});
  }catch(e){return json({error:e instanceof Error?e.message:'Unable to process this turn.'},(e as any)?.status||400);}

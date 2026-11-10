@@ -73,7 +73,7 @@ export async function GET(request:Request){
  try{
   const {userId,serverId,pilot,character}=await session(request,new URL(request.url).searchParams.get('serverId'));
   const nowMs=Date.now(),dailyCycle=campResetWindow('daily',nowMs).cycle,weeklyCycle=campResetWindow('weekly',nowMs).cycle;
-  const [found,worldFirst,events,cooldown,patrols,scanRows,secretRows,linkedRows,cacheRows]=await Promise.all([
+  const [found,worldFirst,events,cooldown,patrols,scanRows,secretRows,linkedRows,cacheRows,objectiveRows]=await Promise.all([
    env.DB!.prepare(`SELECT l.id,l.name,l.kind,l.region,l.description,l.visibility,l.reset_mode AS resetMode,l.minimum_level AS minimumLevel,p.discovered_at AS discoveredAt,
       d.callsign AS firstCallsign,d.character_name AS firstCharacter,d.discovered_at AS firstAt,
       (SELECT e.event_key FROM wasteland_world_events e WHERE e.server_id=l.server_id AND e.location_id=l.id AND e.event_type='manual_reset' ORDER BY e.occurred_at DESC,e.event_key DESC LIMIT 1) AS manualCycle
@@ -111,6 +111,11 @@ export async function GET(request:Request){
       WHERE user_id=? AND server_id=? AND pilot=? AND category='exploration' AND substr(id,-length(?))=?
       ORDER BY occurred_at DESC LIMIT 20`).bind(userId,serverId,pilot,character.publicCharacterId,character.publicCharacterId).all<{title:string;detail:string;occurredAt:string}>(),
    env.DB!.prepare(`SELECT b.id,b.parent_location_id AS parentLocationId,b.name,o.cycle,
+      b.access_requirement AS accessRequirement,
+      CASE WHEN b.access_requirement='none' THEN 1 ELSE EXISTS(
+       SELECT 1 FROM wasteland_dungeon_objectives q WHERE q.server_id=o.server_id
+        AND q.location_id=b.parent_location_id AND q.user_id=o.user_id AND q.character_id=o.character_id
+        AND q.cycle=o.cycle AND q.objective=b.access_requirement) END AS entryReady,
       (SELECT MIN(t.claimed_at) FROM turn_battles t WHERE t.user_id=o.user_id AND t.server_id=o.server_id
        AND t.claimed_at IS NOT NULL AND t.status='finished' AND json_extract(t.state,'$.outcome')='victory'
        AND json_extract(t.state,'$.characterId')=o.character_id AND json_extract(t.state,'$.secretBranchId')=b.id
@@ -120,7 +125,7 @@ export async function GET(request:Request){
      WHERE o.user_id=? AND o.server_id=? AND o.character_id=? AND o.revealed=1
        AND b.enabled=1 AND l.visibility='published'
        AND EXISTS(SELECT 1 FROM wasteland_player_discoveries p WHERE p.user_id=o.user_id AND p.server_id=o.server_id AND p.location_id=l.id)
-     ORDER BY o.rolled_at DESC LIMIT 50`).bind(userId,serverId,character.publicCharacterId).all<{id:string;parentLocationId:string;name:string;cycle:string;clearedAt:string|null}>(),
+     ORDER BY o.rolled_at DESC LIMIT 50`).bind(userId,serverId,character.publicCharacterId).all<{id:string;parentLocationId:string;name:string;cycle:string;accessRequirement:string;entryReady:number;clearedAt:string|null}>(),
    env.DB!.prepare(`SELECT k.id,k.source_location_id AS sourceLocationId,t.id AS targetLocationId,
       t.name AS targetName,t.region AS targetRegion,t.description AS targetDescription,
       t.minimum_level AS minimumLevel,o.rolled_at AS revealedAt
@@ -141,6 +146,10 @@ export async function GET(request:Request){
      WHERE o.user_id=? AND o.server_id=? AND o.character_id=? AND o.revealed=1 AND o.scrap_awarded>0
      ORDER BY o.rolled_at DESC LIMIT 50`).bind(userId,serverId,character.publicCharacterId)
      .all<{locationId:string;cycle:string;scrapAwarded:number;recoveredAt:string}>(),
+   env.DB!.prepare(`SELECT location_id AS locationId,cycle,objective,earned_at AS earnedAt
+     FROM wasteland_dungeon_objectives WHERE user_id=? AND server_id=? AND character_id=?
+     ORDER BY earned_at DESC LIMIT 100`).bind(userId,serverId,character.publicCharacterId)
+     .all<{locationId:string;cycle:string;objective:string;earnedAt:string}>(),
   ]);
   const patrolByLocation=new Map(patrols.results.map(entry=>[entry.locationId,entry]));
   const scanLog=scanRows.results.flatMap(row=>{try{const detail=JSON.parse(row.detail);return typeof detail?.region==='string'&&typeof detail?.message==='string'?[{title:row.title,region:detail.region,kind:detail.kind,category:detail.category||'DISCOVERY',message:detail.message,occurredAt:row.occurredAt}]:[];}catch{return[];}});
@@ -160,9 +169,16 @@ export async function GET(request:Request){
     location.resetMode==='manual'?location.manualCycle||'initial':'initial';
    return cache.cycle===cycle;
   }).map(({cycle,...cache})=>cache);
+  const dungeonObjectives=objectiveRows.results.filter(objective=>{
+   const location=locationsById.get(objective.locationId);
+   if(!location)return false;
+   const cycle=location.resetMode==='daily'?dailyCycle:location.resetMode==='weekly'?weeklyCycle:
+    location.resetMode==='manual'?location.manualCycle||'initial':'initial';
+   return objective.cycle===cycle;
+  }).map(({cycle,...objective})=>objective);
   return json({serverId,pilot,character:{name:character.name,level:character.progression?.level||1},regions:wastelandRegionDetails,
    discoveries:found.results.map(location=>({...location,patrolsCleared:patrolByLocation.get(location.id)?.patrolsCleared||0,lastPatrolAt:patrolByLocation.get(location.id)?.lastPatrolAt||null,firstCampClearAt:patrolByLocation.get(location.id)?.firstCampClearAt||null,firstDungeonClearAt:patrolByLocation.get(location.id)?.firstDungeonClearAt||null,campStageCleared:patrolByLocation.get(location.id)?.stageCleared||0,dungeonRoomsCleared:patrolByLocation.get(location.id)?.dungeonRoomsCleared||0,nextCampResetAt:campResetWindow(location.resetMode,nowMs).nextResetAt})),worldFirsts:worldFirst.results,events:events.results,scanLog,
-   secretBranches,linkedDungeons,secretCaches,nextExploreAt:cooldown?cooldown.explored_at_ms+exploreCooldownMs:0});
+   secretBranches,linkedDungeons,secretCaches,dungeonObjectives,nextExploreAt:cooldown?cooldown.explored_at_ms+exploreCooldownMs:0});
  }catch(e){return json({error:e instanceof Error?e.message:'Wasteland data unavailable.'},(e as any)?.status||503);}
 }
 export async function POST(request:Request){

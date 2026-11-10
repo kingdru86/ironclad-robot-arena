@@ -299,6 +299,7 @@ try {
     assert.equal(result.data.battle.outcome,'victory');
     result=await post({action:'claim',battleId:dungeon.id,version:2});
     assert.equal(result.status,200,JSON.stringify(result.data));
+    assert.equal(result.data.objectiveEarned,room===2?'guardian_key':null,'A perimeter clear earns the guardian key but not a Conduit clue.');
     assert.equal((await post({action:'claim',battleId:dungeon.id,version:2})).status,409);
   }
   assert.equal((await post({action:'start',pilot:1,source:'wastelands',region:'outskirts',locationId:'dungeon-open'})).status,409,'Cleared dungeon cannot be farmed before reset.');
@@ -312,8 +313,8 @@ try {
     .run(cacheId,serverId,'dungeon-conduit',9999,2,1,user,now,now);
   assert.equal((await post({action:'start',pilot:1,source:'wastelands',region:'outskirts',locationId:'dungeon-linked'})).status,403,'The linked destination is locked before a guardian claim.');
   const secretId=crypto.randomUUID();
-  sql.prepare('INSERT INTO wasteland_secret_branches(id,server_id,parent_location_id,name,chance_basis_points,enabled,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?)')
-    .run(secretId,serverId,'dungeon-conduit','Buried Guardian',9999,1,user,now,now);
+  sql.prepare('INSERT INTO wasteland_secret_branches(id,server_id,parent_location_id,name,chance_basis_points,access_requirement,enabled,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)')
+    .run(secretId,serverId,'dungeon-conduit','Buried Guardian',9999,'conduit_clue',1,user,now,now);
   assert.equal((await post({action:'start',pilot:1,source:'wastelands',region:'outskirts',locationId:'dungeon-conduit',secretBranchId:secretId})).status,403,'A hidden boss cannot be entered before the room-one discovery roll.');
   for(const room of [1,2]){
     const conduitBag=save();if(conduitBag[1].inventoryV2.items.length>=I.backpackCapacity)conduitBag[1].inventoryV2.items.pop();
@@ -332,6 +333,7 @@ try {
     const scrapBefore=save().find(Boolean).inventoryV2.materials?.scrap||0;
     const conduitClaim=await post({action:'claim',battleId:conduit.id,version:2});
     assert.equal(conduitClaim.status,200,'Each room still uses the existing single reward claim.');
+    assert.equal(conduitClaim.data.objectiveEarned,room===1?'conduit_clue':'guardian_key','Dungeon objectives are saved only by their matching claimed room.');
     if(room===1){
       assert.equal(conduitClaim.data.secretCache?.scrap,2,'The configured cache awards Scrap only after a claimed room-one victory.');
       assert.equal(save().find(Boolean).inventoryV2.materials.scrap,scrapBefore+2,'Cache Scrap is saved in the shared bank.');
@@ -363,6 +365,8 @@ try {
   const cacheOutcome=sql.prepare('SELECT revealed,scrap_awarded AS scrapAwarded FROM wasteland_secret_cache_outcomes WHERE cache_id=?').get(cacheId);
   assert.equal(cacheOutcome.revealed,1);
   assert.equal(cacheOutcome.scrapAwarded,2,'Cache outcome records its actual award once.');
+  assert.equal(sql.prepare("SELECT COUNT(*) AS count FROM wasteland_dungeon_objectives WHERE location_id='dungeon-conduit' AND objective='conduit_clue'").get().count,1,'The Conduit clue is persisted once for this character and cycle.');
+  assert.equal(sql.prepare("SELECT COUNT(*) AS count FROM wasteland_dungeon_objectives WHERE location_id='dungeon-open' AND objective='conduit_clue'").get().count,0,'A perimeter clear cannot forge a Conduit clue.');
   const linkedStart=await post({action:'start',pilot:1,source:'wastelands',region:'outskirts',locationId:'dungeon-linked'});
   assert.equal(linkedStart.status,200,JSON.stringify(linkedStart.data));
   assert.equal(linkedStart.data.battle.dungeonStage,1,'A linked destination starts its own ordinary dungeon progression.');
@@ -389,6 +393,26 @@ try {
   const backfill=await readFile('scripts/backfill-wasteland-first-clears.sql','utf8');
   sql.exec(backfill);sql.exec(backfill);
   assert.equal(sql.prepare("SELECT COUNT(*) AS count FROM wasteland_world_events WHERE event_type='first_clear'").get().count,3,'First-clear reconciliation is repeatable without duplicate records.');
+  addLocation('dungeon-key-test',serverId,'dungeon');discover('dungeon-key-test');
+  const gatedBranchId=crypto.randomUUID();
+  sql.prepare('INSERT INTO wasteland_secret_branches(id,server_id,parent_location_id,name,chance_basis_points,access_requirement,enabled,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)')
+    .run(gatedBranchId,serverId,'dungeon-key-test','Sealed Warden',9999,'guardian_key',1,user,now,now);
+  for(const room of [1,2]){
+    const bag=save();if(bag[1].inventoryV2.items.length>=I.backpackCapacity)bag[1].inventoryV2.items.pop();
+    sql.prepare('UPDATE server_robot_saves SET payload=?,revision=revision+1 WHERE user_id=? AND server_id=?').run(JSON.stringify(bag),user,serverId);
+    const started=await post({action:'start',pilot:1,source:'wastelands',region:'outskirts',locationId:'dungeon-key-test'});
+    assert.equal(started.status,200,JSON.stringify(started.data));
+    const sealedState=JSON.parse(sql.prepare('SELECT state FROM turn_battles WHERE id=?').get(started.data.battle.id).state);
+    sealedState.enemy.hp=1;sealedState.enemy.dodge=0;sealedState.enemy.block=0;
+    sql.prepare('UPDATE turn_battles SET state=? WHERE id=?').run(JSON.stringify(sealedState),started.data.battle.id);
+    assert.equal((await post({action:'turn',battleId:started.data.battle.id,version:1,command:'skill',choice:'class-technique'})).data.battle.outcome,'victory');
+    assert.equal((await post({action:'claim',battleId:started.data.battle.id,version:2})).status,200);
+    if(room===1)assert.equal((await post({action:'start',pilot:1,source:'wastelands',region:'outskirts',locationId:'dungeon-key-test',secretBranchId:gatedBranchId})).status,403,'A revealed branch stays sealed until the guardian key is claimed.');
+  }
+  assert.equal(sql.prepare("SELECT COUNT(*) AS count FROM wasteland_dungeon_objectives WHERE location_id='dungeon-key-test' AND objective='guardian_key'").get().count,1);
+  const unlocked=await post({action:'start',pilot:1,source:'wastelands',region:'outskirts',locationId:'dungeon-key-test',secretBranchId:gatedBranchId});
+  assert.equal(unlocked.status,200,'The earned guardian key opens only this character’s revealed branch.');
+  assert.equal((await post({action:'turn',battleId:unlocked.data.battle.id,version:1,command:'run'})).status,200);
   assert.equal((await POST(request('POST', { action: 'start', pilot: 1 }, 'forge'))).status, 409);
   console.log('PASS: selected-character Arena and Wastelands battles, two-stage camps and dungeons, secret bosses and linked entrances, access gates, trusted enemy rolls, Attack/Skills/Items/Run, victory/defeat, refresh, failed and concurrent turns, rewards, duplicate claims, full backpack, stale supply, rebirth cycle, slot reuse, and server switching.');
 } finally {

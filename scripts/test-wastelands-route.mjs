@@ -26,7 +26,7 @@ try{
  sql=new DatabaseSync(path.join(temp,'wastelands.sqlite'));
  for(const file of (await readdir('drizzle')).filter(file=>/^\d{4}_.*\.sql$/.test(file)).sort())sql.exec(await readFile(path.join('drizzle',file),'utf8'));
  const db={
-  prepare(query){return{query,values:[],bind(...values){return{query,values,
+  prepare(query){return{query,values:[],async all(){return{results:sql.prepare(query).all()};},bind(...values){return{query,values,
    async first(){return sql.prepare(query).get(...values)??null;},
    async all(){return{results:sql.prepare(query).all(...values)};},
    async run(){return{meta:{changes:Number(sql.prepare(query).run(...values).changes)}};}};}};},
@@ -159,9 +159,19 @@ try{
   .run(hiddenBranch,'vanguard','scout-a',characterA.publicCharacterId,weeklyCycle.cycle,0,now);
  assert.equal((await get('scout-a')).data.secretBranches.length,0,'A failed secret roll is never disclosed.');
  sql.prepare('UPDATE wasteland_secret_outcomes SET revealed=1 WHERE branch_id=?').run(hiddenBranch);
+ sql.prepare("UPDATE wasteland_secret_branches SET access_requirement='guardian_key' WHERE id=?").run(hiddenBranch);
  const visibleBranch=(await get('scout-a')).data.secretBranches;
  assert.equal(visibleBranch.length,1,'Only a successful saved roll reveals the secret boss.');
  assert.equal(visibleBranch[0].name,'Hidden Guardian');
+ assert.equal(visibleBranch[0].entryReady,0,'A revealed chamber remains sealed without its configured objective.');
+ sql.prepare('INSERT INTO wasteland_dungeon_objectives(server_id,location_id,user_id,character_id,cycle,objective,earned_at) VALUES(?,?,?,?,?,?,?)')
+  .run('vanguard','dungeon-record','scout-a',characterA.publicCharacterId,weeklyCycle.cycle,'guardian_key',now);
+ assert.equal((await get('scout-a')).data.secretBranches[0].entryReady,1,'Only the saved current-cycle key opens entry.');
+ assert.equal((await get('scout-a')).data.dungeonObjectives[0].objective,'guardian_key','Dungeon objectives survive refresh.');
+ sql.prepare('UPDATE wasteland_dungeon_objectives SET cycle=? WHERE location_id=?').run('2026-01-05T00:00:00.000Z','dungeon-record');
+ assert.equal((await get('scout-a')).data.secretBranches[0].entryReady,0,'A previous-cycle key cannot open the current chamber.');
+ assert.equal((await get('scout-a')).data.dungeonObjectives.length,0,'Previous-cycle objectives stay out of the current location card.');
+ sql.prepare('UPDATE wasteland_dungeon_objectives SET cycle=? WHERE location_id=?').run(weeklyCycle.cycle,'dungeon-record');
  sql.prepare('INSERT INTO turn_battles(id,user_id,server_id,pilot,state,version,status,claimed_at,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)')
   .run('secret-clear','scout-a','vanguard',0,JSON.stringify({locationId:'dungeon-record',characterId:characterA.publicCharacterId,secretBranchId:hiddenBranch,dungeonCycle:weeklyCycle.cycle,outcome:'victory'}),2,'finished',now,now,now);
  assert.equal((await get('scout-a')).data.secretBranches[0].clearedAt,now,'Claimed boss victory marks the private branch clear.');
@@ -193,6 +203,7 @@ try{
  assert.equal((await get('scout-b')).data.secretBranches.length,0,'Another account cannot see a secret branch.');
  assert.equal((await get('scout-b')).data.linkedDungeons.length,0,'Another account cannot see a linked entrance.');
  assert.equal((await get('scout-b')).data.secretCaches.length,0,'Another account cannot see a recovered cache.');
+ assert.equal((await get('scout-b')).data.dungeonObjectives.length,0,'Another account cannot see a dungeon objective.');
  const secondCharacter={publicCharacterId:crypto.randomUUID(),name:'scout-a-alt',progression:{level:1}};
  sql.prepare('UPDATE server_robot_saves SET payload=? WHERE user_id=? AND server_id=?').run(JSON.stringify([characterA,secondCharacter]),'scout-a','vanguard');
  sql.prepare('UPDATE player_play_context SET pilot=1 WHERE user_id=? AND server_id=?').run('scout-a','vanguard');
@@ -202,6 +213,7 @@ try{
  assert.equal((await get('scout-a')).data.secretBranches.length,0,'Another character cannot inherit a secret branch unlock.');
  assert.equal((await get('scout-a')).data.linkedDungeons.length,0,'Another character cannot inherit a linked entrance.');
  assert.equal((await get('scout-a')).data.secretCaches.length,0,'Another character cannot inherit a recovered cache.');
+ assert.equal((await get('scout-a')).data.dungeonObjectives.length,0,'Another character cannot inherit a dungeon objective.');
  sql.prepare('UPDATE server_robot_saves SET payload=? WHERE user_id=? AND server_id=?').run(JSON.stringify([characterA,{...secondCharacter,publicCharacterId:crypto.randomUUID()}]),'scout-a','vanguard');
  assert.equal((await get('scout-a')).data.scanLog.length,0,'Reusing a character slot cannot inherit a deleted robot’s reports.');
  await writeFile(path.join(temp,'admin-auth.mjs'),`export async function getChatGPTUser(){return globalThis.__adminAllowed?{userId:'owner'}:null;} export function hasAdminPermission(){return globalThis.__adminAllowed;}`);
@@ -258,7 +270,7 @@ try{
  const configDungeonId=crypto.randomUUID();
  sql.prepare('INSERT INTO wasteland_locations(id,server_id,name,region,kind,description,minimum_level,discovery_chance,visibility,reveal_mode,reset_mode,created_at,updated_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
   .run(configDungeonId,'vanguard','Secret Test Dungeon','outskirts','dungeon','An eligible dungeon.',1,10000,'published','secret','never',now,now,'owner');
- const configRequest=(chanceBasisPoints,enabled,revision)=>new Request('https://arena.example/api/admin/wastelands/secret-branches',{method:'POST',headers:{Origin:'https://arena.example','Content-Type':'application/json'},body:JSON.stringify({parentLocationId:configDungeonId,name:'Hidden Warden',chanceBasisPoints,enabled,revision})});
+ const configRequest=(chanceBasisPoints,enabled,revision,accessRequirement)=>new Request('https://arena.example/api/admin/wastelands/secret-branches',{method:'POST',headers:{Origin:'https://arena.example','Content-Type':'application/json'},body:JSON.stringify({parentLocationId:configDungeonId,name:'Hidden Warden',chanceBasisPoints,enabled,revision,...(accessRequirement?{accessRequirement}:{})})});
  globalThis.__adminAllowed=false;
  assert.equal((await saveBranch(configRequest(null,false,null))).status,401,'Guests cannot configure secret bosses.');
  assert.equal((await getBranches()).status,401,'Guests cannot inspect secret configuration.');
@@ -269,6 +281,16 @@ try{
  assert.equal((await saveBranch(configRequest(10000,true,1))).status,400,'A guaranteed secret branch is not permitted.');
  assert.equal((await saveBranch(configRequest(9999,true,1))).status,200,'Staff can explicitly configure and enable a branch.');
  assert.equal((await saveBranch(configRequest(9999,true,1))).status,409,'Stale staff edits are rejected.');
+ assert.equal((await saveBranch(configRequest(9999,true,2,'forged_key'))).status,400,'Only approved objective requirements are accepted.');
+ assert.equal((await saveBranch(configRequest(9999,true,2,'conduit_clue'))).status,200,'Staff can require a saved Conduit clue.');
+ const configuredBranch=sql.prepare('SELECT id FROM wasteland_secret_branches WHERE parent_location_id=?').get(configDungeonId).id;
+ sql.prepare('INSERT INTO wasteland_secret_outcomes(branch_id,server_id,user_id,character_id,cycle,revealed,rolled_at) VALUES(?,?,?,?,?,?,?)')
+  .run(configuredBranch,'vanguard','scout-a',characterA.publicCharacterId,'initial',1,now);
+ const lockedResponse=await getBranches(),lockedBody=await lockedResponse.json();
+ assert.equal(lockedResponse.status,200,JSON.stringify(lockedBody));
+ const lockedConfig=lockedBody.branches.find(branch=>branch.id===configuredBranch);
+ assert.equal(lockedConfig.hasOutcomes,1,'Staff can see that an access rule is locked by existing outcomes.');
+ assert.equal((await saveBranch(configRequest(9999,true,3,'guardian_key'))).status,409,'A branch with player outcomes cannot change its access requirement.');
  assert.equal(sql.prepare('SELECT COUNT(*) AS count FROM wasteland_secret_branches WHERE parent_location_id=?').get(configDungeonId).count,1,'A dungeon has one configured boss branch.');
  const linkSource=(await readFile('app/api/admin/wastelands/dungeon-links/route.ts','utf8'))
   .replace("import { env } from 'cloudflare:workers';",'const env=globalThis.__ironcladTestEnv;')

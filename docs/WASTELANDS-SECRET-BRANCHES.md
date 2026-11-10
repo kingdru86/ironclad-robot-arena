@@ -14,7 +14,7 @@ The player may enter the revealed boss chamber before or after the main guardian
 
 - Special resource and equipment caches with approved reward rules. Configurable Scrap caches are now implemented; see `docs/WASTELANDS-SECRET-CACHES.md`.
 - Richer linked dungeon chains and more hidden room types. One optional linked entrance per dungeon is now implemented; see `docs/WASTELANDS-LINKED-DUNGEONS.md`.
-- Independently configurable unlock requirements, destination links, and announcement/reveal policies.
+- Further unlock conditions and announcement/reveal policies. Conduit clue and guardian key requirements are implemented; see `docs/WASTELANDS-DUNGEON-OBJECTIVES.md`.
 - Balance testing and owner-selected discovery rates. No branch is enabled automatically.
 - Signed-in desktop/mobile verification.
 

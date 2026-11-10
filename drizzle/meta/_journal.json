@@ -232,6 +232,13 @@
       "when": 1794301200000,
       "tag": "0033_wasteland_secret_caches",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "6",
+      "when": 1794304800000,
+      "tag": "0034_wasteland_dungeon_objectives",
+      "breakpoints": true
     }
   ]
 }
