@@ -11,6 +11,7 @@ type Fighter={
 };
 type Battle={
  id:string;version:number;mode:string;region?:string;regionName?:string;locationId?:string;locationName?:string;campStage?:number;campStages?:number;dungeonStage?:number;dungeonRooms?:number;
+ dungeonHazard?:{kind:string;name:string;effect:'life'|'energy';amount:number};
  tier:string;difficulty:string;status:string;outcome:string|null;turn:number;
  claimed:boolean;player:Fighter;enemy:Fighter;log:{turn:number;type:string;text:string}[];
 };
@@ -72,6 +73,7 @@ export default function WastelandBattle({pilot,serverId,regionId,regionName,lock
     </button>}
     {battle?.mode==='wastelands'&&<div className="wl-combat-area">
      <div className="wl-hunt-meta"><span>{battle.locationName?battle.dungeonStage?`DUNGEON · ${battle.locationName} · ROOM ${battle.dungeonStage}/${battle.dungeonRooms||2}`:`RAIDER CAMP · ${battle.locationName} · STAGE ${battle.campStage||1}/${battle.campStages||2}`:'REGION · '+(battle.regionName||regionName)}</span><span>{battle.tier.toUpperCase()} / TURN {battle.turn}</span></div>
+     {battle.dungeonHazard&&<p className="wl-hunt-intro" role="status">⚠ {battle.dungeonHazard.name}: −{battle.dungeonHazard.amount.toLocaleString()} {battle.dungeonHazard.effect==='life'?'Life':'Energy'} on entry. This hazard is already reflected in your current meter.</p>}
      <div className="wl-fighters">
       {[battle.player,battle.enemy].map((unit,index)=><article className={'wl-fighter '+(index?'is-enemy':'is-player')} key={index}>
        <div className="wl-fighter-symbol" aria-hidden="true">{index?'☠':'⬡'}</div>
@@ -106,6 +108,6 @@ export default function WastelandBattle({pilot,serverId,regionId,regionName,lock
      <Link href="/garage">Inspect your equipment in Garage →</Link>
     </div>}
    </>}
-  <p className="wl-disclaimer">These encounters use the existing PvE combat and reward engine. Site clears follow each location’s configured replay window. Traps, manual resets, and world bosses are planned.</p>
+  <p className="wl-disclaimer">These encounters use the existing PvE combat and reward engine. Site clears follow each location’s configured replay window. Dungeon entry hazards and staff-controlled manual resets are active; branching rooms and world bosses are planned.</p>
  </section>;
 }

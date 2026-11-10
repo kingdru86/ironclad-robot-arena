@@ -287,6 +287,10 @@ try {
     assert.equal(dungeon.dungeonStage,room);
     assert.equal(dungeon.enemy.name,room===1?'Dungeon Sentinel':'Dungeon Guardian');
     assert.equal(dungeon.tier,room===1?'regular':'boss','Dungeon tier is server controlled.');
+    assert.equal(dungeon.dungeonHazard?.kind,room===1?'collapsing-entry':'energy-surge','Each dungeon room applies its own saved entry hazard.');
+    assert.equal(dungeon.dungeonHazard?.amount,room===1?Math.min(dungeon.player.maxHp-1,Math.max(1,Math.round(dungeon.player.maxHp*.05))):Math.min(dungeon.player.maxEnergy,Math.max(1,Math.round(dungeon.player.maxEnergy*.10))));
+    assert.equal(room===1?dungeon.player.hp:dungeon.player.energy,(room===1?dungeon.player.maxHp:dungeon.player.maxEnergy)-dungeon.dungeonHazard.amount,'Entry hazard changes the current battle meter.');
+    assert.equal((await get()).data.battle.dungeonHazard.kind,dungeon.dungeonHazard.kind,'Hazards survive battle refresh.');
     const dungeonState=JSON.parse(sql.prepare('SELECT state FROM turn_battles WHERE id=?').get(dungeon.id).state);
     dungeonState.enemy.hp=1;dungeonState.enemy.dodge=0;dungeonState.enemy.block=0;
     sql.prepare('UPDATE turn_battles SET state=? WHERE id=?').run(JSON.stringify(dungeonState),dungeon.id);

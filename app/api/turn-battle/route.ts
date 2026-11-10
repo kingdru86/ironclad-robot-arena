@@ -108,6 +108,19 @@ export async function POST(request:Request){
     state.log[0].text=site
      ?(site.kind==='dungeon'?'Dungeon room ':'Raider Camp stage ')+siteStage+'/2: '+state.player.name+' encounters '+state.enemy.name+' at '+site.name+'.'
      :'Wastelands encounter: '+state.player.name+' encounters '+encounter.enemyName+' in '+encounter.regionName+'.';
+    if(site?.kind==='dungeon'){
+     if(siteStage===1){
+      const damage=Math.min(state.player.hp-1,Math.max(1,Math.round(state.player.maxHp*.05)));
+      state.player.hp-=damage;
+      state.dungeonHazard={kind:'collapsing-entry',name:'Collapsing Entry',effect:'life',amount:damage};
+      state.log.splice(1,0,{turn:0,type:'hazard',text:'Collapsing Entry damages '+state.player.name+' for '+damage+' Life. The trap cannot disable a robot before combat.'});
+     }else{
+      const drained=Math.min(state.player.energy,Math.max(1,Math.round(state.player.maxEnergy*.10)));
+      state.player.energy-=drained;
+      state.dungeonHazard={kind:'energy-surge',name:'Energy Surge',effect:'energy',amount:drained};
+      state.log.splice(1,0,{turn:0,type:'hazard',text:'Energy Surge drains '+drained+' Energy from '+state.player.name+' before the guardian fight.'});
+     }
+    }
    }
    state.characterId=characterId;
    state.saveCycle=build.progression?.cycle||'initial';
