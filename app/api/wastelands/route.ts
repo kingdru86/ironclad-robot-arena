@@ -47,7 +47,10 @@ export async function GET(request:Request){
    env.DB!.prepare('SELECT event_type AS type,title,body,occurred_at AS occurredAt FROM wasteland_world_events WHERE server_id=? ORDER BY occurred_at DESC LIMIT 20').bind(serverId).all<any>(),
    env.DB!.prepare('SELECT explored_at_ms FROM wasteland_exploration_cooldowns WHERE user_id=? AND server_id=?').bind(userId,serverId).first<{explored_at_ms:number}>(),
    env.DB!.prepare(`SELECT json_extract(b.state,'$.locationId') AS locationId,COUNT(*) AS patrolsCleared,
-     MAX(b.claimed_at) AS lastPatrolAt,COALESCE(MAX(CASE
+     MAX(b.claimed_at) AS lastPatrolAt,
+     MIN(CASE WHEN CAST(json_extract(b.state,'$.campStage') AS INTEGER)=2 THEN b.claimed_at END) AS firstCampClearAt,
+     MIN(CASE WHEN CAST(json_extract(b.state,'$.dungeonStage') AS INTEGER)=2 THEN b.claimed_at END) AS firstDungeonClearAt,
+     COALESCE(MAX(CASE
        WHEN l.reset_mode='daily' AND json_extract(b.state,'$.campCycle')=? THEN CAST(json_extract(b.state,'$.campStage') AS INTEGER)
        WHEN l.reset_mode='weekly' AND json_extract(b.state,'$.campCycle')=? THEN CAST(json_extract(b.state,'$.campStage') AS INTEGER)
        WHEN l.reset_mode NOT IN ('daily','weekly') THEN CAST(json_extract(b.state,'$.campStage') AS INTEGER)
@@ -60,7 +63,7 @@ export async function GET(request:Request){
      JOIN wasteland_locations l ON l.id=json_extract(b.state,'$.locationId') AND l.server_id=b.server_id
      WHERE b.user_id=? AND b.server_id=? AND b.status='finished' AND b.claimed_at IS NOT NULL
       AND json_extract(b.state,'$.characterId')=? AND json_extract(b.state,'$.outcome')='victory'
-     GROUP BY json_extract(b.state,'$.locationId')`).bind(dailyCycle,weeklyCycle,dailyCycle,weeklyCycle,userId,serverId,character.publicCharacterId).all<{locationId:string;patrolsCleared:number;lastPatrolAt:string;stageCleared:number;dungeonRoomsCleared:number}>(),
+     GROUP BY json_extract(b.state,'$.locationId')`).bind(dailyCycle,weeklyCycle,dailyCycle,weeklyCycle,userId,serverId,character.publicCharacterId).all<{locationId:string;patrolsCleared:number;lastPatrolAt:string;firstCampClearAt:string|null;firstDungeonClearAt:string|null;stageCleared:number;dungeonRoomsCleared:number}>(),
    env.DB!.prepare(`SELECT title,detail,occurred_at AS occurredAt FROM player_activity
       WHERE user_id=? AND server_id=? AND pilot=? AND category='exploration' AND substr(id,-length(?))=?
       ORDER BY occurred_at DESC LIMIT 20`).bind(userId,serverId,pilot,character.publicCharacterId,character.publicCharacterId).all<{title:string;detail:string;occurredAt:string}>(),
@@ -68,7 +71,7 @@ export async function GET(request:Request){
   const patrolByLocation=new Map(patrols.results.map(entry=>[entry.locationId,entry]));
   const scanLog=scanRows.results.flatMap(row=>{try{const detail=JSON.parse(row.detail);return typeof detail?.region==='string'&&typeof detail?.message==='string'?[{title:row.title,region:detail.region,kind:detail.kind,category:detail.category||'DISCOVERY',message:detail.message,occurredAt:row.occurredAt}]:[];}catch{return[];}});
   return json({serverId,pilot,character:{name:character.name,level:character.progression?.level||1},regions:wastelandRegionDetails,
-   discoveries:found.results.map(location=>({...location,patrolsCleared:patrolByLocation.get(location.id)?.patrolsCleared||0,lastPatrolAt:patrolByLocation.get(location.id)?.lastPatrolAt||null,campStageCleared:patrolByLocation.get(location.id)?.stageCleared||0,dungeonRoomsCleared:patrolByLocation.get(location.id)?.dungeonRoomsCleared||0,nextCampResetAt:campResetWindow(location.resetMode,nowMs).nextResetAt})),worldFirsts:worldFirst.results,events:events.results,scanLog,
+   discoveries:found.results.map(location=>({...location,patrolsCleared:patrolByLocation.get(location.id)?.patrolsCleared||0,lastPatrolAt:patrolByLocation.get(location.id)?.lastPatrolAt||null,firstCampClearAt:patrolByLocation.get(location.id)?.firstCampClearAt||null,firstDungeonClearAt:patrolByLocation.get(location.id)?.firstDungeonClearAt||null,campStageCleared:patrolByLocation.get(location.id)?.stageCleared||0,dungeonRoomsCleared:patrolByLocation.get(location.id)?.dungeonRoomsCleared||0,nextCampResetAt:campResetWindow(location.resetMode,nowMs).nextResetAt})),worldFirsts:worldFirst.results,events:events.results,scanLog,
    nextExploreAt:cooldown?cooldown.explored_at_ms+exploreCooldownMs:0});
  }catch(e){return json({error:e instanceof Error?e.message:'Wasteland data unavailable.'},(e as any)?.status||503);}
 }

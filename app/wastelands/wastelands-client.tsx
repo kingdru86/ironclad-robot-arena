@@ -4,7 +4,7 @@ import WastelandBattle from './wasteland-battle';
 import { useCallback,useEffect,useState } from 'react';
 import exploreNav from '../../public/game/explore-nav.json';
 
-type Discovered={id:string;name:string;kind:string;region:string;description:string;visibility?:string;minimumLevel?:number;patrolsCleared?:number;campStageCleared?:number;dungeonRoomsCleared?:number;resetMode?:string;nextCampResetAt?:string|null;lastPatrolAt?:string|null;discoveredAt:string;firstCallsign?:string;firstCharacter?:string;firstAt?:string};
+type Discovered={id:string;name:string;kind:string;region:string;description:string;visibility?:string;minimumLevel?:number;patrolsCleared?:number;campStageCleared?:number;dungeonRoomsCleared?:number;resetMode?:string;nextCampResetAt?:string|null;lastPatrolAt?:string|null;firstCampClearAt?:string|null;firstDungeonClearAt?:string|null;discoveredAt:string;firstCallsign?:string;firstCharacter?:string;firstAt?:string};
 type First={locationId:string;name:string;region:string;kind:string;callsign:string;characterName:string;discoveredAt:string};
 type Event={type:string;title:string;body:string;occurredAt:string};
 type ScanLog={title:string;region:string;kind:string;category:string;message:string;occurredAt:string};
@@ -150,7 +150,7 @@ export default function WastelandsClient({serverId}:{serverId:string}){
       const playable=['raider-camp','dungeon'].includes(loc.kind);
       const cleared=loc.kind==='dungeon'?(loc.dungeonRoomsCleared||0):(loc.campStageCleared||0);
       return <article className="wl-record" key={loc.id}><span>{titleCase(loc.kind)} / {titleCase(loc.region)}</span><h3>{loc.name}</h3><p>{loc.description}</p><small>Discovered {fmt(loc.discoveredAt)}</small>
-       {playable&&<div className="wl-camp-progress"><strong>{cleared>=2?(loc.kind==='dungeon'?'DUNGEON CLEARED':'CAMP SECURED'):`${loc.kind==='dungeon'?'ROOM':'STAGE'} ${cleared+1} OF 2`}</strong><small>{loc.patrolsCleared||0} lifetime claimed victories{loc.lastPatrolAt?` · Last ${fmt(loc.lastPatrolAt)}`:''}</small><small>{loc.nextCampResetAt?`${titleCase(loc.resetMode||'')} replay resets ${fmt(loc.nextCampResetAt)}`:'One-time clear'}</small></div>}
+       {playable&&<div className="wl-camp-progress"><strong>{cleared>=2?(loc.kind==='dungeon'?'DUNGEON CLEARED':'CAMP SECURED'):`${loc.kind==='dungeon'?'ROOM':'STAGE'} ${cleared+1} OF 2`}</strong><small>{loc.patrolsCleared||0} lifetime claimed victories{loc.lastPatrolAt?` · Last ${fmt(loc.lastPatrolAt)}`:''}</small>{(loc.kind==='dungeon'?loc.firstDungeonClearAt:loc.firstCampClearAt)&&<small>First {loc.kind==='dungeon'?'cleared':'secured'} {fmt((loc.kind==='dungeon'?loc.firstDungeonClearAt:loc.firstCampClearAt)!)}</small>}<small>{loc.nextCampResetAt?`${titleCase(loc.resetMode||'')} replay resets ${fmt(loc.nextCampResetAt)}`:'One-time clear'}</small></div>}
        {playable&&loc.visibility==='published'&&level>=(loc.minimumLevel||1)&&cleared<2&&<button type="button" className="wl-secondary-link" onClick={()=>enterSite(loc)}>⚔ {loc.kind==='dungeon'?(cleared?'CHALLENGE GUARDIAN':'ENTER DUNGEON'):(cleared?'CHALLENGE COMMANDER':'FIGHT CAMP PATROL')} →</button>}
       </article>;})}</div>}
    </section>}
