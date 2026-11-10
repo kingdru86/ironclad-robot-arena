@@ -13,7 +13,7 @@ The player may enter the revealed boss chamber before or after the main guardian
 ## Still planned
 
 - Secret loot caches and special resources with approved reward rules.
-- Linked or chained dungeons, plus more hidden room types.
+- Richer linked dungeon chains and more hidden room types. One optional linked entrance per dungeon is now implemented; see `docs/WASTELANDS-LINKED-DUNGEONS.md`.
 - Independently configurable unlock requirements, destination links, and announcement/reveal policies.
 - Balance testing and owner-selected discovery rates. No branch is enabled automatically.
 - Signed-in desktop/mobile verification.

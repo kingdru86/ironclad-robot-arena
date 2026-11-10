@@ -299,3 +299,20 @@ export const wastelandSecretOutcomes=sqliteTable('wasteland_secret_outcomes',{
  revealed:integer('revealed',{mode:'boolean'}).notNull(),rolledAt:text('rolled_at').notNull(),
 },t=>[primaryKey({columns:[t.branchId,t.serverId,t.characterId,t.cycle]}),
  index('wasteland_secret_outcomes_character_idx').on(t.userId,t.serverId,t.characterId)]);
+
+export const wastelandDungeonLinks=sqliteTable('wasteland_dungeon_links',{
+ id:text('id').primaryKey(),serverId:text('server_id').notNull(),
+ sourceLocationId:text('source_location_id').notNull().references(()=>wastelandLocations.id),
+ targetLocationId:text('target_location_id').notNull().references(()=>wastelandLocations.id),
+ chanceBasisPoints:integer('chance_basis_points'),enabled:integer('enabled',{mode:'boolean'}).notNull().default(false),
+ revision:integer('revision').notNull().default(1),createdBy:text('created_by').notNull(),
+ createdAt:text('created_at').notNull(),updatedAt:text('updated_at').notNull(),
+},t=>[uniqueIndex('wasteland_dungeon_links_source_unique').on(t.sourceLocationId),
+ index('wasteland_dungeon_links_target_idx').on(t.serverId,t.targetLocationId)]);
+
+export const wastelandDungeonLinkOutcomes=sqliteTable('wasteland_dungeon_link_outcomes',{
+ linkId:text('link_id').notNull().references(()=>wastelandDungeonLinks.id),serverId:text('server_id').notNull(),
+ userId:text('user_id').notNull(),characterId:text('character_id').notNull(),cycle:text('cycle').notNull(),
+ revealed:integer('revealed',{mode:'boolean'}).notNull(),rolledAt:text('rolled_at').notNull(),
+},t=>[primaryKey({columns:[t.linkId,t.serverId,t.characterId,t.cycle]}),
+ index('wasteland_dungeon_link_outcomes_character_idx').on(t.userId,t.serverId,t.characterId)]);

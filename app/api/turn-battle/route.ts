@@ -76,10 +76,27 @@ export async function POST(request:Request){
     if(!region||(build.progression?.level||1)<region.level)return json({error:'Your character cannot enter this region.'},403);
     if(body.locationId){
      site=await db.prepare(`SELECT l.id,l.name,l.region,l.kind,l.minimum_level,l.reset_mode FROM wasteland_locations l
-      WHERE l.id=? AND l.server_id=? AND l.region=? AND l.kind IN ('raider-camp','dungeon') AND l.visibility='published'
-      AND EXISTS(SELECT 1 FROM wasteland_player_discoveries p
-       WHERE p.location_id=l.id AND p.user_id=? AND p.server_id=?)`).bind(body.locationId,serverId,body.region,userId,serverId).first<{id:string;name:string;region:string;kind:string;minimum_level:number;reset_mode:string}>();
+      WHERE l.id=? AND l.server_id=? AND l.region=? AND l.kind IN ('raider-camp','dungeon') AND l.visibility='published'`)
+      .bind(body.locationId,serverId,body.region).first<{id:string;name:string;region:string;kind:string;minimum_level:number;reset_mode:string}>();
      if(!site||site.minimum_level>(build.progression?.level||1))return json({error:'This location is not available to your character.'},403);
+     const discovered=await db.prepare(`SELECT 1 AS found FROM wasteland_player_discoveries
+      WHERE user_id=? AND server_id=? AND location_id=?`).bind(userId,serverId,site.id).first<{found:number}>();
+     if(!discovered){
+      const linked=await db.prepare(`SELECT 1 AS found FROM wasteland_dungeon_links k
+       JOIN wasteland_dungeon_link_outcomes o ON o.link_id=k.id AND o.server_id=k.server_id
+       JOIN wasteland_locations s ON s.id=k.source_location_id AND s.server_id=k.server_id
+       WHERE k.target_location_id=? AND k.server_id=? AND k.enabled=1 AND s.visibility='published'
+        AND o.user_id=? AND o.character_id=? AND o.revealed=1
+        AND EXISTS(SELECT 1 FROM wasteland_player_discoveries p WHERE p.user_id=? AND p.server_id=? AND p.location_id=s.id)
+        AND o.cycle=CASE s.reset_mode
+         WHEN 'daily' THEN ? WHEN 'weekly' THEN ? WHEN 'manual' THEN COALESCE(
+          (SELECT e.event_key FROM wasteland_world_events e WHERE e.server_id=s.server_id AND e.location_id=s.id
+           AND e.event_type='manual_reset' ORDER BY e.occurred_at DESC,e.event_key DESC LIMIT 1),'initial')
+         ELSE 'initial' END LIMIT 1`)
+       .bind(site.id,serverId,userId,characterId,userId,serverId,
+        campResetWindow('daily',Date.parse(now)).cycle,campResetWindow('weekly',Date.parse(now)).cycle).first<{found:number}>();
+      if(!linked)return json({error:'This location is not available to your character.'},403);
+     }
      siteCycle=campResetWindow(site.reset_mode,Date.parse(now)).cycle;
      if(site.reset_mode==='manual'){
       const reset=await db.prepare(`SELECT event_key AS cycle FROM wasteland_world_events
@@ -222,6 +239,13 @@ export async function POST(request:Request){
       .bind(serverId,state.locationId).first<{id:string;name:string;chance:number}>():null;
   const secretRevealed=Boolean(secretConfig&&Math.floor(makeRandom()*10000)<secretConfig.chance);
   const secretCycle=state.dungeonCycle||'initial';
+  const dungeonLink=state.dungeonStage===2&&state.locationId
+   ?await db.prepare(`SELECT k.id,k.chance_basis_points AS chance,t.name AS targetName
+      FROM wasteland_dungeon_links k JOIN wasteland_locations t ON t.id=k.target_location_id AND t.server_id=k.server_id
+      WHERE k.server_id=? AND k.source_location_id=? AND k.enabled=1 AND k.chance_basis_points BETWEEN 1 AND 9999
+       AND t.kind='dungeon' AND t.visibility='published'`).bind(serverId,state.locationId)
+     .first<{id:string;chance:number;targetName:string}>():null;
+  const linkRevealed=Boolean(dungeonLink&&Math.floor(makeRandom()*10000)<dungeonLink.chance);
   const firstClear=state.locationId&&(state.campStage===2||state.dungeonStage===2);
   const firstClearKind=state.campStage===2?'camp':'dungeon';
   const firstClearEvent=firstClear?db.prepare(`INSERT INTO wasteland_world_events(event_key,server_id,location_id,event_type,title,body,occurred_at)
@@ -244,9 +268,14 @@ export async function POST(request:Request){
     SELECT ?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM reward_claims WHERE match_id=? AND token=?)
     ON CONFLICT(branch_id,server_id,character_id,cycle) DO NOTHING`)
     .bind(secretConfig.id,serverId,userId,characterId,secretCycle,secretRevealed?1:0,now,row.id,token)]:[])
+   ,...(dungeonLink?[db.prepare(`INSERT INTO wasteland_dungeon_link_outcomes(link_id,server_id,user_id,character_id,cycle,revealed,rolled_at)
+    SELECT ?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM reward_claims WHERE match_id=? AND token=?)
+    ON CONFLICT(link_id,server_id,character_id,cycle) DO NOTHING`)
+    .bind(dungeonLink.id,serverId,userId,characterId,secretCycle,linkRevealed?1:0,now,row.id,token)]:[])
   ]);
   if(results.slice(0,3).some((x:any)=>!x.meta.changes))return json({error:'Reward was already claimed or the save changed. Reload the battle.'},409);
   return json({battle:{...state,id:row.id,version:row.version+1,claimed:true},reward:{xp:reward.xp,credits:reward.credits,levelsGained:gained,item:item?{name:item.name,itemLevel:item.itemLevel,rarity:I.rarities[item.rarity].name,hiddenTrait:item.hiddenTrait||null}:null},
-   secretBranch:secretRevealed?{id:secretConfig!.id,name:secretConfig!.name}:null});
+   secretBranch:secretRevealed?{id:secretConfig!.id,name:secretConfig!.name}:null,
+   linkedDungeon:linkRevealed?{name:dungeonLink!.targetName}:null});
  }catch(e){return json({error:e instanceof Error?e.message:'Unable to process this turn.'},(e as any)?.status||400);}
 }

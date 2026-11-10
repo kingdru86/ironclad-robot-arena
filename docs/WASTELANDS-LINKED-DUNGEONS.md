@@ -1,0 +1,11 @@
+# Linked Wastelands dungeons (beta)
+
+Migration `0032_wasteland_dungeon_links.sql` adds staff link configuration and character-private reveal outcomes. It does not alter dungeon saves, historical clears, or existing discovery records. One outgoing linked entrance may be configured per source dungeon. It starts disabled with no chance; the server permits only 1–9,999 basis points, so discovery is never guaranteed. No live link or chance is seeded.
+
+Staff configure a source and a different destination in the same world under Admin → Wastelands. Both must be published to enable the link, the destination must use Secret announcement privacy, and a destination already discovered by a player cannot be enabled as a new hidden link. Once a link has player outcomes, its destination cannot be changed. Configuration uses `manage_servers`, origin and input checks, optimistic revision, and an audit entry. Disabled links are retained rather than deleting player history.
+
+When a character claims the source guardian's victory reward, the server rolls the enabled link once and writes the reveal or failure in the same D1 batch as the reward claim. The outcome key includes the link, world, persistent character ID, and source replay cycle. The reward panel names a successful destination, and that character's Discovered Locations card shows its entrance. Failed rolls, other characters' outcomes, and previous replay cycles remain hidden. A configured destination is excluded from ordinary location scanning.
+
+The destination entry API checks its published world and region, level requirement, source discovery, enabled link, successful outcome, selected character, and current source replay cycle. Its fights, entry hazards, two-room progress, replay window, XP, credits, equipment drops, backpack cap, and single-claim rewards use the existing dungeon engine. Retreats and defeats give no rewards. The linked entrance does not advance or erase the source route; the target dungeon has its own clear record.
+
+Remaining work: signed-in desktop/mobile verification, more than one outgoing link or alternative unlock conditions, clue and key objectives, secret cache rewards with approved rules, and broader branch announcement policies. Migration 0030 still belongs to the separate social draft branch; keep it distinct when integrating that work.

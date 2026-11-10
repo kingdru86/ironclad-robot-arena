@@ -73,7 +73,7 @@ export async function GET(request:Request){
  try{
   const {userId,serverId,pilot,character}=await session(request,new URL(request.url).searchParams.get('serverId'));
   const nowMs=Date.now(),dailyCycle=campResetWindow('daily',nowMs).cycle,weeklyCycle=campResetWindow('weekly',nowMs).cycle;
-  const [found,worldFirst,events,cooldown,patrols,scanRows,secretRows]=await Promise.all([
+  const [found,worldFirst,events,cooldown,patrols,scanRows,secretRows,linkedRows]=await Promise.all([
    env.DB!.prepare(`SELECT l.id,l.name,l.kind,l.region,l.description,l.visibility,l.reset_mode AS resetMode,l.minimum_level AS minimumLevel,p.discovered_at AS discoveredAt,
       d.callsign AS firstCallsign,d.character_name AS firstCharacter,d.discovered_at AS firstAt,
       (SELECT e.event_key FROM wasteland_world_events e WHERE e.server_id=l.server_id AND e.location_id=l.id AND e.event_type='manual_reset' ORDER BY e.occurred_at DESC,e.event_key DESC LIMIT 1) AS manualCycle
@@ -121,6 +121,21 @@ export async function GET(request:Request){
        AND b.enabled=1 AND l.visibility='published'
        AND EXISTS(SELECT 1 FROM wasteland_player_discoveries p WHERE p.user_id=o.user_id AND p.server_id=o.server_id AND p.location_id=l.id)
      ORDER BY o.rolled_at DESC LIMIT 50`).bind(userId,serverId,character.publicCharacterId).all<{id:string;parentLocationId:string;name:string;cycle:string;clearedAt:string|null}>(),
+   env.DB!.prepare(`SELECT k.id,k.source_location_id AS sourceLocationId,t.id AS targetLocationId,
+      t.name AS targetName,t.region AS targetRegion,t.description AS targetDescription,
+      t.minimum_level AS minimumLevel,o.rolled_at AS revealedAt
+     FROM wasteland_dungeon_link_outcomes o JOIN wasteland_dungeon_links k ON k.id=o.link_id AND k.server_id=o.server_id
+     JOIN wasteland_locations s ON s.id=k.source_location_id AND s.server_id=k.server_id
+     JOIN wasteland_locations t ON t.id=k.target_location_id AND t.server_id=k.server_id
+     WHERE o.user_id=? AND o.server_id=? AND o.character_id=? AND o.revealed=1 AND k.enabled=1
+      AND s.visibility='published' AND t.visibility='published' AND t.kind='dungeon'
+      AND EXISTS(SELECT 1 FROM wasteland_player_discoveries p WHERE p.user_id=o.user_id AND p.server_id=o.server_id AND p.location_id=s.id)
+      AND o.cycle=CASE s.reset_mode WHEN 'daily' THEN ? WHEN 'weekly' THEN ?
+       WHEN 'manual' THEN COALESCE((SELECT e.event_key FROM wasteland_world_events e
+        WHERE e.server_id=s.server_id AND e.location_id=s.id AND e.event_type='manual_reset'
+        ORDER BY e.occurred_at DESC,e.event_key DESC LIMIT 1),'initial') ELSE 'initial' END
+     ORDER BY o.rolled_at DESC LIMIT 50`).bind(userId,serverId,character.publicCharacterId,dailyCycle,weeklyCycle)
+     .all<{id:string;sourceLocationId:string;targetLocationId:string;targetName:string;targetRegion:string;targetDescription:string;minimumLevel:number;revealedAt:string}>(),
   ]);
   const patrolByLocation=new Map(patrols.results.map(entry=>[entry.locationId,entry]));
   const scanLog=scanRows.results.flatMap(row=>{try{const detail=JSON.parse(row.detail);return typeof detail?.region==='string'&&typeof detail?.message==='string'?[{title:row.title,region:detail.region,kind:detail.kind,category:detail.category||'DISCOVERY',message:detail.message,occurredAt:row.occurredAt}]:[];}catch{return[];}});
@@ -131,9 +146,11 @@ export async function GET(request:Request){
    const cycle=parent.resetMode==='daily'?dailyCycle:parent.resetMode==='weekly'?weeklyCycle:parent.resetMode==='manual'?parent.manualCycle||'initial':'initial';
    return branch.cycle===cycle;
   }).map(({cycle,...branch})=>branch);
+  const linkedDungeons=linkedRows.results.map(link=>({...link,
+   dungeonRoomsCleared:patrolByLocation.get(link.targetLocationId)?.dungeonRoomsCleared||0}));
   return json({serverId,pilot,character:{name:character.name,level:character.progression?.level||1},regions:wastelandRegionDetails,
    discoveries:found.results.map(location=>({...location,patrolsCleared:patrolByLocation.get(location.id)?.patrolsCleared||0,lastPatrolAt:patrolByLocation.get(location.id)?.lastPatrolAt||null,firstCampClearAt:patrolByLocation.get(location.id)?.firstCampClearAt||null,firstDungeonClearAt:patrolByLocation.get(location.id)?.firstDungeonClearAt||null,campStageCleared:patrolByLocation.get(location.id)?.stageCleared||0,dungeonRoomsCleared:patrolByLocation.get(location.id)?.dungeonRoomsCleared||0,nextCampResetAt:campResetWindow(location.resetMode,nowMs).nextResetAt})),worldFirsts:worldFirst.results,events:events.results,scanLog,
-   secretBranches,nextExploreAt:cooldown?cooldown.explored_at_ms+exploreCooldownMs:0});
+   secretBranches,linkedDungeons,nextExploreAt:cooldown?cooldown.explored_at_ms+exploreCooldownMs:0});
  }catch(e){return json({error:e instanceof Error?e.message:'Wasteland data unavailable.'},(e as any)?.status||503);}
 }
 export async function POST(request:Request){
@@ -163,6 +180,8 @@ export async function POST(request:Request){
    WHERE l.server_id=? AND l.region=? AND l.visibility='published' AND l.minimum_level<=?
    AND NOT EXISTS(SELECT 1 FROM wasteland_player_discoveries p
       WHERE p.user_id=? AND p.server_id=? AND p.location_id=l.id)
+   AND NOT EXISTS(SELECT 1 FROM wasteland_dungeon_links k
+      WHERE k.server_id=l.server_id AND k.target_location_id=l.id)
    ORDER BY l.id LIMIT 200`).bind(serverId,regionId,character.progression?.level||1,userId,serverId).all<WastelandLocation>()).results;
   if(!candidates.length){const outcome=await quietOutcome(userId,serverId,pilot,character.publicCharacterId,regionId,save,now,new URL(request.url).origin);return json({...outcome,message:'No undiscovered location is available in this region at your current level.',nextExploreAt:nowMs+exploreCooldownMs});}
   const location=candidates[Math.floor(random()*candidates.length)];

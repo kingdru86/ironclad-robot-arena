@@ -303,6 +303,11 @@ try {
   }
   assert.equal((await post({action:'start',pilot:1,source:'wastelands',region:'outskirts',locationId:'dungeon-open'})).status,409,'Cleared dungeon cannot be farmed before reset.');
   addLocation('dungeon-conduit',serverId,'dungeon');discover('dungeon-conduit');
+  addLocation('dungeon-linked',serverId,'dungeon');
+  const linkId=crypto.randomUUID();
+  sql.prepare('INSERT INTO wasteland_dungeon_links(id,server_id,source_location_id,target_location_id,chance_basis_points,enabled,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?)')
+    .run(linkId,serverId,'dungeon-conduit','dungeon-linked',9999,1,user,now,now);
+  assert.equal((await post({action:'start',pilot:1,source:'wastelands',region:'outskirts',locationId:'dungeon-linked'})).status,403,'The linked destination is locked before a guardian claim.');
   const secretId=crypto.randomUUID();
   sql.prepare('INSERT INTO wasteland_secret_branches(id,server_id,parent_location_id,name,chance_basis_points,enabled,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?)')
     .run(secretId,serverId,'dungeon-conduit','Buried Guardian',9999,1,user,now,now);
@@ -321,7 +326,9 @@ try {
     conduitState.enemy.hp=1;conduitState.enemy.dodge=0;conduitState.enemy.block=0;
     sql.prepare('UPDATE turn_battles SET state=? WHERE id=?').run(JSON.stringify(conduitState),conduit.id);
     assert.equal((await post({action:'turn',battleId:conduit.id,version:1,command:'skill',choice:'class-technique'})).data.battle.outcome,'victory');
-    assert.equal((await post({action:'claim',battleId:conduit.id,version:2})).status,200,'Each room still uses the existing single reward claim.');
+    const conduitClaim=await post({action:'claim',battleId:conduit.id,version:2});
+    assert.equal(conduitClaim.status,200,'Each room still uses the existing single reward claim.');
+    if(room===2)assert.equal(conduitClaim.data.linkedDungeon?.name,'DUNGEON-LINKED','A guardian claim may reveal the configured destination.');
     if(room===1){
       const outcome=sql.prepare('SELECT revealed,cycle FROM wasteland_secret_outcomes WHERE branch_id=? AND character_id=?').get(secretId,save()[1].publicCharacterId);
       assert.equal(outcome?.revealed,1,'A configured guaranteed test roll persists a private branch outcome.');
@@ -342,13 +349,19 @@ try {
       assert.equal((await post({action:'start',pilot:1,source:'wastelands',region:'outskirts',locationId:'dungeon-conduit',secretBranchId:secretId})).status,403,'Cleared hidden boss cannot be replayed in the same cycle.');
     }
   }
+  assert.equal(sql.prepare('SELECT COUNT(*) AS count FROM wasteland_dungeon_link_outcomes WHERE link_id=?').get(linkId).count,1,'The guardian rolls the linked entrance once.');
+  const linkedStart=await post({action:'start',pilot:1,source:'wastelands',region:'outskirts',locationId:'dungeon-linked'});
+  assert.equal(linkedStart.status,200,JSON.stringify(linkedStart.data));
+  assert.equal(linkedStart.data.battle.dungeonStage,1,'A linked destination starts its own ordinary dungeon progression.');
+  assert.equal(linkedStart.data.battle.tier,'regular','The linked destination uses canonical room combat.');
+  assert.equal((await post({action:'turn',battleId:linkedStart.data.battle.id,version:1,command:'run'})).status,200,'Retreating from a linked room cannot claim a reward.');
   assert.equal(sql.prepare("SELECT COUNT(*) AS count FROM wasteland_world_events WHERE event_key='first-clear:dungeon-open' AND event_type='first_clear'").get().count,1,'Only a claimed guardian victory creates the dungeon first-clear record.');
   sql.prepare("DELETE FROM wasteland_world_events WHERE event_type='first_clear'").run();
   const backfill=await readFile('scripts/backfill-wasteland-first-clears.sql','utf8');
   sql.exec(backfill);sql.exec(backfill);
   assert.equal(sql.prepare("SELECT COUNT(*) AS count FROM wasteland_world_events WHERE event_type='first_clear'").get().count,3,'First-clear reconciliation is repeatable without duplicate records.');
   assert.equal((await POST(request('POST', { action: 'start', pilot: 1 }, 'forge'))).status, 409);
-  console.log('PASS: selected-character Arena and Wastelands battles, two-stage Raider Camps and dungeons, access gates, trusted enemy rolls, Attack/Skills/Items/Run, victory/defeat, refresh, failed and concurrent turns, rewards/no-drop rewards, duplicate claim, full backpack, stale supply, rebirth cycle, slot reuse, and server switching.');
+  console.log('PASS: selected-character Arena and Wastelands battles, two-stage camps and dungeons, secret bosses and linked entrances, access gates, trusted enemy rolls, Attack/Skills/Items/Run, victory/defeat, refresh, failed and concurrent turns, rewards, duplicate claims, full backpack, stale supply, rebirth cycle, slot reuse, and server switching.');
 } finally {
   sql?.close();
   await rm(temp, { recursive: true, force: true });

@@ -165,8 +165,22 @@ try{
  sql.prepare('INSERT INTO turn_battles(id,user_id,server_id,pilot,state,version,status,claimed_at,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)')
   .run('secret-clear','scout-a','vanguard',0,JSON.stringify({locationId:'dungeon-record',characterId:characterA.publicCharacterId,secretBranchId:hiddenBranch,dungeonCycle:weeklyCycle.cycle,outcome:'victory'}),2,'finished',now,now,now);
  assert.equal((await get('scout-a')).data.secretBranches[0].clearedAt,now,'Claimed boss victory marks the private branch clear.');
+ const linkedTarget=crypto.randomUUID(),linkedId=crypto.randomUUID();
+ sql.prepare('INSERT INTO wasteland_locations(id,server_id,name,region,kind,description,minimum_level,discovery_chance,visibility,reveal_mode,reset_mode,created_at,updated_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+  .run(linkedTarget,'vanguard','Linked Vault','outskirts','dungeon','A second hidden dungeon.',1,10000,'published','secret','never',now,now,'owner');
+ sql.prepare('INSERT INTO wasteland_dungeon_links(id,server_id,source_location_id,target_location_id,chance_basis_points,enabled,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?)')
+  .run(linkedId,'vanguard','dungeon-record',linkedTarget,9999,1,'owner',now,now);
+ sql.prepare('INSERT INTO wasteland_dungeon_link_outcomes(link_id,server_id,user_id,character_id,cycle,revealed,rolled_at) VALUES(?,?,?,?,?,?,?)')
+  .run(linkedId,'vanguard','scout-a',characterA.publicCharacterId,weeklyCycle.cycle,0,now);
+ assert.equal((await get('scout-a')).data.linkedDungeons.length,0,'A failed linked-dungeon roll remains hidden.');
+ sql.prepare('UPDATE wasteland_dungeon_link_outcomes SET revealed=1 WHERE link_id=?').run(linkedId);
+ assert.equal((await get('scout-a')).data.linkedDungeons[0].targetName,'Linked Vault','A successful current-cycle link is visible to its character.');
+ sql.prepare('UPDATE wasteland_dungeon_link_outcomes SET cycle=? WHERE link_id=?').run('2026-01-05T00:00:00.000Z',linkedId);
+ assert.equal((await get('scout-a')).data.linkedDungeons.length,0,'A previous replay cycle cannot reveal a linked entrance.');
+ sql.prepare('UPDATE wasteland_dungeon_link_outcomes SET cycle=? WHERE link_id=?').run(weeklyCycle.cycle,linkedId);
  assert.equal((await get('scout-b')).data.discoveries.some(location=>location.id==='camp-record'),false,'Other accounts cannot see camp progress.');
  assert.equal((await get('scout-b')).data.secretBranches.length,0,'Another account cannot see a secret branch.');
+ assert.equal((await get('scout-b')).data.linkedDungeons.length,0,'Another account cannot see a linked entrance.');
  const secondCharacter={publicCharacterId:crypto.randomUUID(),name:'scout-a-alt',progression:{level:1}};
  sql.prepare('UPDATE server_robot_saves SET payload=? WHERE user_id=? AND server_id=?').run(JSON.stringify([characterA,secondCharacter]),'scout-a','vanguard');
  sql.prepare('UPDATE player_play_context SET pilot=1 WHERE user_id=? AND server_id=?').run('scout-a','vanguard');
@@ -174,6 +188,7 @@ try{
  assert.equal((await get('scout-a')).data.discoveries.find(location=>location.id==='camp-record').firstCampClearAt,null,'Another character cannot inherit a first clear.');
  assert.equal((await get('scout-a')).data.scanLog.length,0,'Another character cannot inherit scan reports.');
  assert.equal((await get('scout-a')).data.secretBranches.length,0,'Another character cannot inherit a secret branch unlock.');
+ assert.equal((await get('scout-a')).data.linkedDungeons.length,0,'Another character cannot inherit a linked entrance.');
  sql.prepare('UPDATE server_robot_saves SET payload=? WHERE user_id=? AND server_id=?').run(JSON.stringify([characterA,{...secondCharacter,publicCharacterId:crypto.randomUUID()}]),'scout-a','vanguard');
  assert.equal((await get('scout-a')).data.scanLog.length,0,'Reusing a character slot cannot inherit a deleted robot’s reports.');
  await writeFile(path.join(temp,'admin-auth.mjs'),`export async function getChatGPTUser(){return globalThis.__adminAllowed?{userId:'owner'}:null;} export function hasAdminPermission(){return globalThis.__adminAllowed;}`);
@@ -242,5 +257,31 @@ try{
  assert.equal((await saveBranch(configRequest(9999,true,1))).status,200,'Staff can explicitly configure and enable a branch.');
  assert.equal((await saveBranch(configRequest(9999,true,1))).status,409,'Stale staff edits are rejected.');
  assert.equal(sql.prepare('SELECT COUNT(*) AS count FROM wasteland_secret_branches WHERE parent_location_id=?').get(configDungeonId).count,1,'A dungeon has one configured boss branch.');
- console.log('PASS: Wastelands discovery, private secret outcomes, secret boss configuration, staff manual cycles, and authorized reconciliation.');
+ const linkSource=(await readFile('app/api/admin/wastelands/dungeon-links/route.ts','utf8'))
+  .replace("import { env } from 'cloudflare:workers';",'const env=globalThis.__ironcladTestEnv;')
+  .replace("import { z } from 'zod';",'const z=globalThis.__ironcladTestZod;')
+  .replace("'../../../../chatgpt-auth'","'./admin-auth.mjs'")
+  .replace("'../../../../../lib/admin'","'./admin-auth.mjs'")
+  .replace("'../../../../../lib/admin-audit'","'./admin-audit.mjs'");
+ await compile('admin-dungeon-links.mjs',linkSource);
+ const {POST:saveLink,GET:getLinks}=await import(pathToFileURL(path.join(temp,'admin-dungeon-links.mjs')));
+ const linkRequest=(destination,chanceBasisPoints,enabled,revision)=>new Request('https://arena.example/api/admin/wastelands/dungeon-links',{method:'POST',headers:{Origin:'https://arena.example','Content-Type':'application/json'},body:JSON.stringify({sourceLocationId:configDungeonId,targetLocationId:destination,chanceBasisPoints,enabled,revision})});
+ globalThis.__adminAllowed=false;
+ assert.equal((await getLinks()).status,401,'Guests cannot inspect linked-dungeon configuration.');
+ assert.equal((await saveLink(linkRequest(linkedTarget,null,false,null))).status,401,'Guests cannot configure linked dungeons.');
+ globalThis.__adminAllowed=true;
+ assert.equal((await saveLink(linkRequest(configDungeonId,null,false,null))).status,400,'A dungeon cannot link to itself.');
+ assert.equal((await saveLink(linkRequest(linkedTarget,null,true,null))).status,400,'An enabled link needs an explicit chance.');
+ assert.equal((await saveLink(linkRequest(linkedTarget,null,false,null))).status,200,'Staff can draft a disabled link.');
+ assert.equal((await saveLink(linkRequest(linkedTarget,10000,true,1))).status,400,'A linked dungeon cannot be guaranteed.');
+ assert.equal((await saveLink(linkRequest(linkedTarget,9999,true,1))).status,200,'Staff can enable a reviewed link.');
+ assert.equal((await saveLink(linkRequest(linkedTarget,9999,true,1))).status,409,'Stale link edits are rejected.');
+ const configuredLink=sql.prepare('SELECT id FROM wasteland_dungeon_links WHERE source_location_id=?').get(configDungeonId).id;
+ sql.prepare('INSERT INTO wasteland_dungeon_link_outcomes(link_id,server_id,user_id,character_id,cycle,revealed,rolled_at) VALUES(?,?,?,?,?,?,?)')
+  .run(configuredLink,'vanguard','scout-a',characterA.publicCharacterId,'initial',0,now);
+ const alternateTarget=crypto.randomUUID();
+ sql.prepare('INSERT INTO wasteland_locations(id,server_id,name,region,kind,description,minimum_level,discovery_chance,visibility,reveal_mode,reset_mode,created_at,updated_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+  .run(alternateTarget,'vanguard','Other Vault','outskirts','dungeon','Another secret dungeon.',1,10000,'published','secret','never',now,now,'owner');
+ assert.equal((await saveLink(linkRequest(alternateTarget,9999,true,2))).status,409,'A new destination cannot inherit an existing character outcome.');
+ console.log('PASS: Wastelands discovery, private secret boss and linked dungeon outcomes, staff configuration, manual cycles, and authorized reconciliation.');
 }finally{sql?.close();await rm(temp,{recursive:true,force:true});}
