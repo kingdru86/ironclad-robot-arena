@@ -150,13 +150,30 @@ try{
  assert.equal(dungeonRecord.dungeonRoomsCleared,1,'Dungeon rooms are scoped to the current weekly window.');
  assert.equal(dungeonRecord.firstDungeonClearAt,now,'Historic claimed guardian wins remain a first clear after a replay reset.');
  assert.equal(dungeonRecord.nextCampResetAt,weeklyCycle.nextResetAt);
+ const hiddenBranch=crypto.randomUUID();
+ sql.prepare('INSERT INTO wasteland_secret_branches(id,server_id,parent_location_id,name,enabled,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)')
+  .run(hiddenBranch,'vanguard','dungeon-record','Hidden Guardian',0,'owner',now,now);
+ assert.equal((await get('scout-a')).data.secretBranches.length,0,'An unconfigured branch is invisible.');
+ sql.prepare('UPDATE wasteland_secret_branches SET enabled=1,chance_basis_points=10000 WHERE id=?').run(hiddenBranch);
+ sql.prepare('INSERT INTO wasteland_secret_outcomes(branch_id,server_id,user_id,character_id,cycle,revealed,rolled_at) VALUES(?,?,?,?,?,?,?)')
+  .run(hiddenBranch,'vanguard','scout-a',characterA.publicCharacterId,weeklyCycle.cycle,0,now);
+ assert.equal((await get('scout-a')).data.secretBranches.length,0,'A failed secret roll is never disclosed.');
+ sql.prepare('UPDATE wasteland_secret_outcomes SET revealed=1 WHERE branch_id=?').run(hiddenBranch);
+ const visibleBranch=(await get('scout-a')).data.secretBranches;
+ assert.equal(visibleBranch.length,1,'Only a successful saved roll reveals the secret boss.');
+ assert.equal(visibleBranch[0].name,'Hidden Guardian');
+ sql.prepare('INSERT INTO turn_battles(id,user_id,server_id,pilot,state,version,status,claimed_at,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)')
+  .run('secret-clear','scout-a','vanguard',0,JSON.stringify({locationId:'dungeon-record',characterId:characterA.publicCharacterId,secretBranchId:hiddenBranch,dungeonCycle:weeklyCycle.cycle,outcome:'victory'}),2,'finished',now,now,now);
+ assert.equal((await get('scout-a')).data.secretBranches[0].clearedAt,now,'Claimed boss victory marks the private branch clear.');
  assert.equal((await get('scout-b')).data.discoveries.some(location=>location.id==='camp-record'),false,'Other accounts cannot see camp progress.');
+ assert.equal((await get('scout-b')).data.secretBranches.length,0,'Another account cannot see a secret branch.');
  const secondCharacter={publicCharacterId:crypto.randomUUID(),name:'scout-a-alt',progression:{level:1}};
  sql.prepare('UPDATE server_robot_saves SET payload=? WHERE user_id=? AND server_id=?').run(JSON.stringify([characterA,secondCharacter]),'scout-a','vanguard');
  sql.prepare('UPDATE player_play_context SET pilot=1 WHERE user_id=? AND server_id=?').run('scout-a','vanguard');
  assert.equal((await get('scout-a')).data.discoveries.find(location=>location.id==='camp-record').patrolsCleared,0,'Another character cannot inherit camp patrol progress.');
  assert.equal((await get('scout-a')).data.discoveries.find(location=>location.id==='camp-record').firstCampClearAt,null,'Another character cannot inherit a first clear.');
  assert.equal((await get('scout-a')).data.scanLog.length,0,'Another character cannot inherit scan reports.');
+ assert.equal((await get('scout-a')).data.secretBranches.length,0,'Another character cannot inherit a secret branch unlock.');
  sql.prepare('UPDATE server_robot_saves SET payload=? WHERE user_id=? AND server_id=?').run(JSON.stringify([characterA,{...secondCharacter,publicCharacterId:crypto.randomUUID()}]),'scout-a','vanguard');
  assert.equal((await get('scout-a')).data.scanLog.length,0,'Reusing a character slot cannot inherit a deleted robot’s reports.');
  await writeFile(path.join(temp,'admin-auth.mjs'),`export async function getChatGPTUser(){return globalThis.__adminAllowed?{userId:'owner'}:null;} export function hasAdminPermission(){return globalThis.__adminAllowed;}`);
@@ -202,5 +219,27 @@ try{
  assert.equal((await reset(resetRequest())).status,200,'The same reset token can be safely retried.');
  assert.equal(sql.prepare("SELECT COUNT(*) AS count FROM wasteland_world_events WHERE location_id=? AND event_type='manual_reset'").get(resetLocationId).count,1,'Retry cannot open another cycle.');
  assert.equal(sql.prepare("SELECT COUNT(*) AS count FROM admin_audit_logs WHERE action='wasteland.location.manual_reset'").get().count,1,'Exactly one reset audit entry is saved.');
- console.log('PASS: Wastelands discovery, scavenging, ambush scans, private progress, world firsts, staff manual cycles, and authorized reconciliation.');
+ const branchSource=(await readFile('app/api/admin/wastelands/secret-branches/route.ts','utf8'))
+  .replace("import { env } from 'cloudflare:workers';",'const env=globalThis.__ironcladTestEnv;')
+  .replace("import { z } from 'zod';",'const z=globalThis.__ironcladTestZod;')
+  .replace("'../../../../chatgpt-auth'","'./admin-auth.mjs'")
+  .replace("'../../../../../lib/admin'","'./admin-auth.mjs'")
+  .replace("'../../../../../lib/admin-audit'","'./admin-audit.mjs'");
+ await compile('admin-secret-branches.mjs',branchSource);
+ const {POST:saveBranch,GET:getBranches}=await import(pathToFileURL(path.join(temp,'admin-secret-branches.mjs')));
+ const configDungeonId=crypto.randomUUID();
+ sql.prepare('INSERT INTO wasteland_locations(id,server_id,name,region,kind,description,minimum_level,discovery_chance,visibility,reveal_mode,reset_mode,created_at,updated_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+  .run(configDungeonId,'vanguard','Secret Test Dungeon','outskirts','dungeon','An eligible dungeon.',1,10000,'published','secret','never',now,now,'owner');
+ const configRequest=(chanceBasisPoints,enabled,revision)=>new Request('https://arena.example/api/admin/wastelands/secret-branches',{method:'POST',headers:{Origin:'https://arena.example','Content-Type':'application/json'},body:JSON.stringify({parentLocationId:configDungeonId,name:'Hidden Warden',chanceBasisPoints,enabled,revision})});
+ globalThis.__adminAllowed=false;
+ assert.equal((await saveBranch(configRequest(null,false,null))).status,401,'Guests cannot configure secret bosses.');
+ assert.equal((await getBranches()).status,401,'Guests cannot inspect secret configuration.');
+ globalThis.__adminAllowed=true;
+ assert.equal((await saveBranch(configRequest(null,true,null))).status,400,'A boss cannot be enabled without an explicit approved chance.');
+ assert.equal((await saveBranch(configRequest(null,false,null))).status,200,'A disabled unconfigured branch can be drafted.');
+ assert.equal(sql.prepare('SELECT enabled,chance_basis_points FROM wasteland_secret_branches WHERE parent_location_id=?').get(configDungeonId).enabled,0);
+ assert.equal((await saveBranch(configRequest(10000,true,1))).status,200,'Staff can explicitly configure and enable a branch.');
+ assert.equal((await saveBranch(configRequest(10000,true,1))).status,409,'Stale staff edits are rejected.');
+ assert.equal(sql.prepare('SELECT COUNT(*) AS count FROM wasteland_secret_branches WHERE parent_location_id=?').get(configDungeonId).count,1,'A dungeon has one configured boss branch.');
+ console.log('PASS: Wastelands discovery, private secret outcomes, secret boss configuration, staff manual cycles, and authorized reconciliation.');
 }finally{sql?.close();await rm(temp,{recursive:true,force:true});}

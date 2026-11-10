@@ -303,6 +303,10 @@ try {
   }
   assert.equal((await post({action:'start',pilot:1,source:'wastelands',region:'outskirts',locationId:'dungeon-open'})).status,409,'Cleared dungeon cannot be farmed before reset.');
   addLocation('dungeon-conduit',serverId,'dungeon');discover('dungeon-conduit');
+  const secretId=crypto.randomUUID();
+  sql.prepare('INSERT INTO wasteland_secret_branches(id,server_id,parent_location_id,name,chance_basis_points,enabled,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?)')
+    .run(secretId,serverId,'dungeon-conduit','Buried Guardian',10000,1,user,now,now);
+  assert.equal((await post({action:'start',pilot:1,source:'wastelands',region:'outskirts',locationId:'dungeon-conduit',secretBranchId:secretId})).status,403,'A hidden boss cannot be entered before the room-one discovery roll.');
   for(const room of [1,2]){
     const conduitBag=save();if(conduitBag[1].inventoryV2.items.length>=I.backpackCapacity)conduitBag[1].inventoryV2.items.pop();
     sql.prepare('UPDATE server_robot_saves SET payload=?,revision=revision+1 WHERE user_id=? AND server_id=?').run(JSON.stringify(conduitBag),user,serverId);
@@ -318,6 +322,25 @@ try {
     sql.prepare('UPDATE turn_battles SET state=? WHERE id=?').run(JSON.stringify(conduitState),conduit.id);
     assert.equal((await post({action:'turn',battleId:conduit.id,version:1,command:'skill',choice:'class-technique'})).data.battle.outcome,'victory');
     assert.equal((await post({action:'claim',battleId:conduit.id,version:2})).status,200,'Each room still uses the existing single reward claim.');
+    if(room===1){
+      const outcome=sql.prepare('SELECT revealed,cycle FROM wasteland_secret_outcomes WHERE branch_id=? AND character_id=?').get(secretId,save()[1].publicCharacterId);
+      assert.equal(outcome?.revealed,1,'A configured guaranteed test roll persists a private branch outcome.');
+      const bossBag=save();if(bossBag[1].inventoryV2.items.length>=I.backpackCapacity)bossBag[1].inventoryV2.items.pop();
+      sql.prepare('UPDATE server_robot_saves SET payload=?,revision=revision+1 WHERE user_id=? AND server_id=?').run(JSON.stringify(bossBag),user,serverId);
+      const secretStart=await post({action:'start',pilot:1,source:'wastelands',region:'outskirts',locationId:'dungeon-conduit',secretBranchId:secretId});
+      assert.equal(secretStart.status,200,JSON.stringify(secretStart.data));
+      const secret=secretStart.data.battle;
+      assert.equal(secret.secretBoss,true);
+      assert.equal(secret.enemy.name,'Buried Guardian');
+      assert.equal(secret.tier,'boss','Secret boss uses the existing boss reward tier.');
+      const secretState=JSON.parse(sql.prepare('SELECT state FROM turn_battles WHERE id=?').get(secret.id).state);
+      secretState.enemy.hp=1;secretState.enemy.dodge=0;secretState.enemy.block=0;
+      sql.prepare('UPDATE turn_battles SET state=? WHERE id=?').run(JSON.stringify(secretState),secret.id);
+      assert.equal((await post({action:'turn',battleId:secret.id,version:1,command:'skill',choice:'class-technique'})).data.battle.outcome,'victory');
+      assert.equal((await post({action:'claim',battleId:secret.id,version:2})).status,200);
+      assert.equal((await post({action:'claim',battleId:secret.id,version:2})).status,409,'Secret boss rewards cannot be claimed twice.');
+      assert.equal((await post({action:'start',pilot:1,source:'wastelands',region:'outskirts',locationId:'dungeon-conduit',secretBranchId:secretId})).status,403,'Cleared hidden boss cannot be replayed in the same cycle.');
+    }
   }
   assert.equal(sql.prepare("SELECT COUNT(*) AS count FROM wasteland_world_events WHERE event_key='first-clear:dungeon-open' AND event_type='first_clear'").get().count,1,'Only a claimed guardian victory creates the dungeon first-clear record.');
   sql.prepare("DELETE FROM wasteland_world_events WHERE event_type='first_clear'").run();

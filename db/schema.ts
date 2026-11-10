@@ -1,4 +1,4 @@
-import { sqliteTable, text, integer, real, index, primaryKey } from 'drizzle-orm/sqlite-core';
+import { sqliteTable, text, integer, real, index, uniqueIndex, primaryKey } from 'drizzle-orm/sqlite-core';
 export const robotSaves = sqliteTable('robot_saves', {
   userId: text('user_id').primaryKey(),
   payload: text('payload').notNull(),
@@ -280,3 +280,22 @@ export const wastelandWorldEvents=sqliteTable('wasteland_world_events',{
  eventType:text('event_type').notNull(),title:text('title').notNull(),body:text('body').notNull(),
  occurredAt:text('occurred_at').notNull(),
 },t=>[index('wasteland_world_events_server_time_idx').on(t.serverId,t.occurredAt)]);
+
+export const wastelandSecretBranches=sqliteTable('wasteland_secret_branches',{
+ id:text('id').primaryKey(),serverId:text('server_id').notNull(),
+ parentLocationId:text('parent_location_id').notNull().references(()=>wastelandLocations.id),
+ name:text('name').notNull(),kind:text('kind').notNull().default('boss'),
+ room:integer('room').notNull().default(1),chanceBasisPoints:integer('chance_basis_points'),
+ unlockRule:text('unlock_rule').notNull().default('room_one_clear'),
+ enabled:integer('enabled',{mode:'boolean'}).notNull().default(false),
+ revision:integer('revision').notNull().default(1),
+ createdBy:text('created_by').notNull(),createdAt:text('created_at').notNull(),updatedAt:text('updated_at').notNull(),
+},t=>[uniqueIndex('wasteland_secret_branches_parent_unique').on(t.parentLocationId),index('wasteland_secret_branches_parent_idx').on(t.serverId,t.parentLocationId)]);
+
+export const wastelandSecretOutcomes=sqliteTable('wasteland_secret_outcomes',{
+ branchId:text('branch_id').notNull().references(()=>wastelandSecretBranches.id),
+ serverId:text('server_id').notNull(),userId:text('user_id').notNull(),
+ characterId:text('character_id').notNull(),cycle:text('cycle').notNull(),
+ revealed:integer('revealed',{mode:'boolean'}).notNull(),rolledAt:text('rolled_at').notNull(),
+},t=>[primaryKey({columns:[t.branchId,t.serverId,t.characterId,t.cycle]}),
+ index('wasteland_secret_outcomes_character_idx').on(t.userId,t.serverId,t.characterId)]);

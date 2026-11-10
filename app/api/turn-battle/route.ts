@@ -16,7 +16,7 @@ const idSchema=z.string().uuid();
 const start=z.object({action:z.literal('start'),pilot:z.number().int().min(0).max(2),serverId:z.string().min(1).max(80).optional(),
  tier:z.enum(['regular','elite','enhanced','boss','uber','world']).default('regular'),
  difficulty:z.enum(['rookie','veteran','elite']).default('veteran'),
- source:z.literal('wastelands').optional(),region:z.enum(wastelandRegions).optional(),locationId:z.string().min(1).max(80).optional(),
+ source:z.literal('wastelands').optional(),region:z.enum(wastelandRegions).optional(),locationId:z.string().min(1).max(80).optional(),secretBranchId:z.string().uuid().optional(),
  dungeonPath:z.enum(['perimeter','conduit']).optional()}).strict();
 const turn=z.object({action:z.literal('turn'),battleId:idSchema,version:z.number().int().min(1),serverId:z.string().min(1).max(80).optional(),
  command:z.enum(['attack','skill','item','run']),choice:z.string().max(32).optional()}).strict();
@@ -59,7 +59,7 @@ export async function POST(request:Request){
   const {userId,serverId,server,save,db,pilot,characterId}=await context(request,body.serverId),now=new Date().toISOString();
   if(body.action==='start'){
    if(body.pilot!==pilot)return json({error:'Character selection changed. Reload the game.'},409);
-   if(body.source!=='wastelands'&&(body.region||body.locationId||body.dungeonPath))return json({error:'Region and location are only valid for a Wastelands encounter.'},400);
+   if(body.source!=='wastelands'&&(body.region||body.locationId||body.dungeonPath||body.secretBranchId))return json({error:'Region and location are only valid for a Wastelands encounter.'},400);
    const active=await db.prepare("SELECT id,state,version,claimed_at FROM turn_battles WHERE user_id=? AND server_id=? AND pilot=? AND json_extract(state,'$.characterId')=? AND (status='active' OR (status='finished' AND claimed_at IS NULL AND json_extract(state,'$.outcome')='victory')) ORDER BY updated_at DESC LIMIT 1").bind(userId,serverId,pilot,characterId).first<any>();
    if(active)return json({battle:present(active),resumed:true});
    const builds=JSON.parse(save.payload),build=builds[body.pilot];
@@ -68,6 +68,7 @@ export async function POST(request:Request){
    let site:{id:string;name:string;region:string;kind:string;minimum_level:number;reset_mode:string}|null=null;
    let siteStage=0;
    let dungeonPath:'perimeter'|'conduit'|null=null;
+   let secretBoss:{id:string;name:string}|null=null;
    let siteCycle:string|null=null;
    if(body.source==='wastelands'){
     if(!body.region)return json({error:'Select a Wastelands region.'},400);
@@ -86,6 +87,21 @@ export async function POST(request:Request){
        ORDER BY occurred_at DESC,event_key DESC LIMIT 1`).bind(serverId,site.id).first<{cycle:string}>();
       siteCycle=reset?.cycle||'initial';
      }
+     if(body.secretBranchId){
+      if(site.kind!=='dungeon'||body.dungeonPath)return json({error:'Choose an unlocked secret dungeon branch.'},400);
+      secretBoss=await db.prepare(`SELECT b.id,b.name FROM wasteland_secret_branches b
+       JOIN wasteland_secret_outcomes o ON o.branch_id=b.id AND o.server_id=b.server_id
+       WHERE b.id=? AND b.server_id=? AND b.parent_location_id=? AND b.kind='boss' AND b.enabled=1
+        AND o.user_id=? AND o.character_id=? AND o.cycle=? AND o.revealed=1
+        AND NOT EXISTS(SELECT 1 FROM turn_battles t WHERE t.user_id=? AND t.server_id=? AND t.status='finished'
+         AND t.claimed_at IS NOT NULL AND json_extract(t.state,'$.outcome')='victory'
+         AND json_extract(t.state,'$.secretBranchId')=b.id AND json_extract(t.state,'$.characterId')=?
+         AND COALESCE(json_extract(t.state,'$.dungeonCycle'),'initial')=?)`)
+       .bind(body.secretBranchId,serverId,site.id,userId,characterId,siteCycle||'initial',userId,serverId,characterId,siteCycle||'initial')
+       .first<{id:string;name:string}>();
+      if(!secretBoss)return json({error:'This secret branch is unavailable or already cleared.'},403);
+     }
+     if(!secretBoss){
      const stageField=site.kind==='dungeon'?'dungeonStage':'campStage',cycleField=site.kind==='dungeon'?'dungeonCycle':'campCycle';
      const progress=await db.prepare(`SELECT COALESCE(MAX(CAST(json_extract(state,'$.${stageField}') AS INTEGER)),0) AS stageCleared
       FROM turn_battles WHERE user_id=? AND server_id=? AND status='finished' AND claimed_at IS NOT NULL
@@ -107,24 +123,27 @@ export async function POST(request:Request){
        dungeonPath=previous?.path==='conduit'?'conduit':'perimeter';
       }
      }else if(body.dungeonPath)return json({error:'Dungeon routes are only available in dungeon rooms.'},400);
+     }
     }
-    else if(body.dungeonPath)return json({error:'Choose a discovered dungeon before selecting a route.'},400);
+    else if(body.dungeonPath||body.secretBranchId)return json({error:'Choose a discovered dungeon before selecting a branch.'},400);
     encounter=rollWastelandEncounter(body.region,build.progression?.level||1,makeRandom);
     if(!encounter)return json({error:'No encounter is available in this region.'},409);
    }
-   const state=C.create(build,{pilot:body.pilot,tier:siteStage===2?'boss':dungeonPath?(dungeonPath==='conduit'?'enhanced':'regular'):encounter?.tier||body.tier,difficulty:encounter?.difficulty||body.difficulty},makeRandom);
+   const state=C.create(build,{pilot:body.pilot,tier:secretBoss||siteStage===2?'boss':dungeonPath?(dungeonPath==='conduit'?'enhanced':'regular'):encounter?.tier||body.tier,difficulty:encounter?.difficulty||body.difficulty},makeRandom);
    if(encounter){
     state.mode='wastelands';
     state.region=encounter.region;
     state.regionName=encounter.regionName;
     if(site){state.locationId=site.id;state.locationName=site.name;
-     if(site.kind==='dungeon'){state.dungeonStage=siteStage;state.dungeonRooms=2;state.dungeonCycle=siteCycle;state.dungeonPath=dungeonPath;}
+     if(secretBoss){state.secretBoss=true;state.secretBranchId=secretBoss.id;state.dungeonCycle=siteCycle;}
+     else if(site.kind==='dungeon'){state.dungeonStage=siteStage;state.dungeonRooms=2;state.dungeonCycle=siteCycle;state.dungeonPath=dungeonPath;}
      else{state.campStage=siteStage;state.campStages=2;state.campCycle=siteCycle;}}
-    state.enemy.name=site?(site.kind==='dungeon'?(siteStage===2?'Dungeon Guardian':dungeonPath==='conduit'?'Conduit Enforcer':'Perimeter Sentinel'):(siteStage===2?'Raider Commander':'Raider Patrol')):encounter.enemyName;
+    state.enemy.name=secretBoss?secretBoss.name:site?(site.kind==='dungeon'?(siteStage===2?'Dungeon Guardian':dungeonPath==='conduit'?'Conduit Enforcer':'Perimeter Sentinel'):(siteStage===2?'Raider Commander':'Raider Patrol')):encounter.enemyName;
     state.log[0].text=site
-     ?(site.kind==='dungeon'?'Dungeon '+(dungeonPath==='conduit'?'conduit':'perimeter')+' route, room ':'Raider Camp stage ')+siteStage+'/2: '+state.player.name+' encounters '+state.enemy.name+' at '+site.name+'.'
+     ?secretBoss?'Hidden chamber: '+state.player.name+' encounters '+state.enemy.name+' beneath '+site.name+'.'
+      :(site.kind==='dungeon'?'Dungeon '+(dungeonPath==='conduit'?'conduit':'perimeter')+' route, room ':'Raider Camp stage ')+siteStage+'/2: '+state.player.name+' encounters '+state.enemy.name+' at '+site.name+'.'
      :'Wastelands encounter: '+state.player.name+' encounters '+encounter.enemyName+' in '+encounter.regionName+'.';
-    if(site?.kind==='dungeon'){
+    if(site?.kind==='dungeon'&&!secretBoss){
      if(siteStage===1){
       const damage=Math.min(state.player.hp-1,Math.max(1,Math.round(state.player.maxHp*.05)));
       state.player.hp-=damage;
@@ -196,6 +215,13 @@ export async function POST(request:Request){
   const item=dropsItem?I.makeItem({id:crypto.randomUUID(),slot,model,rarity,origin:'found',itemLevel},makeRandom):null;
   if(item)build.inventoryV2.items.push(item);
   const token=crypto.randomUUID();
+  const secretConfig=state.dungeonStage===1&&state.locationId
+   ?await db.prepare(`SELECT id,name,chance_basis_points AS chance FROM wasteland_secret_branches
+      WHERE server_id=? AND parent_location_id=? AND kind='boss' AND room=1
+      AND unlock_rule='room_one_clear' AND enabled=1 AND chance_basis_points BETWEEN 1 AND 10000`)
+      .bind(serverId,state.locationId).first<{id:string;name:string;chance:number}>():null;
+  const secretRevealed=Boolean(secretConfig&&Math.floor(makeRandom()*10000)<secretConfig.chance);
+  const secretCycle=state.dungeonCycle||'initial';
   const firstClear=state.locationId&&(state.campStage===2||state.dungeonStage===2);
   const firstClearKind=state.campStage===2?'camp':'dungeon';
   const firstClearEvent=firstClear?db.prepare(`INSERT INTO wasteland_world_events(event_key,server_id,location_id,event_type,title,body,occurred_at)
@@ -214,8 +240,13 @@ export async function POST(request:Request){
     SELECT ?,?,'loot','Equipment found',?,NULL,?,?,? WHERE EXISTS(SELECT 1 FROM reward_claims WHERE match_id=? AND token=?)
     ON CONFLICT(id) DO NOTHING`).bind('loot:'+row.id+':'+characterId,userId,item.name+' · Level '+item.itemLevel+' '+I.rarities[item.rarity].name,serverId,row.pilot,now,row.id,token)]:[]),
    ...(firstClearEvent?[firstClearEvent]:[])
+   ,...(secretConfig?[db.prepare(`INSERT INTO wasteland_secret_outcomes(branch_id,server_id,user_id,character_id,cycle,revealed,rolled_at)
+    SELECT ?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM reward_claims WHERE match_id=? AND token=?)
+    ON CONFLICT(branch_id,server_id,character_id,cycle) DO NOTHING`)
+    .bind(secretConfig.id,serverId,userId,characterId,secretCycle,secretRevealed?1:0,now,row.id,token)]:[])
   ]);
   if(results.slice(0,3).some((x:any)=>!x.meta.changes))return json({error:'Reward was already claimed or the save changed. Reload the battle.'},409);
-  return json({battle:{...state,id:row.id,version:row.version+1,claimed:true},reward:{xp:reward.xp,credits:reward.credits,levelsGained:gained,item:item?{name:item.name,itemLevel:item.itemLevel,rarity:I.rarities[item.rarity].name,hiddenTrait:item.hiddenTrait||null}:null}});
+  return json({battle:{...state,id:row.id,version:row.version+1,claimed:true},reward:{xp:reward.xp,credits:reward.credits,levelsGained:gained,item:item?{name:item.name,itemLevel:item.itemLevel,rarity:I.rarities[item.rarity].name,hiddenTrait:item.hiddenTrait||null}:null},
+   secretBranch:secretRevealed?{id:secretConfig!.id,name:secretConfig!.name}:null});
  }catch(e){return json({error:e instanceof Error?e.message:'Unable to process this turn.'},(e as any)?.status||400);}
 }
