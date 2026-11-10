@@ -285,7 +285,8 @@ try {
     assert.equal(result.status,200,JSON.stringify(result.data));
     const dungeon=result.data.battle;
     assert.equal(dungeon.dungeonStage,room);
-    assert.equal(dungeon.enemy.name,room===1?'Dungeon Sentinel':'Dungeon Guardian');
+    assert.equal(dungeon.enemy.name,room===1?'Perimeter Sentinel':'Dungeon Guardian');
+    assert.equal(dungeon.dungeonPath,'perimeter','Legacy/default rooms keep the regular perimeter route.');
     assert.equal(dungeon.tier,room===1?'regular':'boss','Dungeon tier is server controlled.');
     assert.equal(dungeon.dungeonHazard?.kind,room===1?'collapsing-entry':'energy-surge','Each dungeon room applies its own saved entry hazard.');
     assert.equal(dungeon.dungeonHazard?.amount,room===1?Math.min(dungeon.player.maxHp-1,Math.max(1,Math.round(dungeon.player.maxHp*.05))):Math.min(dungeon.player.maxEnergy,Math.max(1,Math.round(dungeon.player.maxEnergy*.10))));
@@ -301,11 +302,28 @@ try {
     assert.equal((await post({action:'claim',battleId:dungeon.id,version:2})).status,409);
   }
   assert.equal((await post({action:'start',pilot:1,source:'wastelands',region:'outskirts',locationId:'dungeon-open'})).status,409,'Cleared dungeon cannot be farmed before reset.');
+  addLocation('dungeon-conduit',serverId,'dungeon');discover('dungeon-conduit');
+  for(const room of [1,2]){
+    const conduitBag=save();if(conduitBag[1].inventoryV2.items.length>=I.backpackCapacity)conduitBag[1].inventoryV2.items.pop();
+    sql.prepare('UPDATE server_robot_saves SET payload=?,revision=revision+1 WHERE user_id=? AND server_id=?').run(JSON.stringify(conduitBag),user,serverId);
+    if(room===2)assert.equal((await post({action:'start',pilot:1,source:'wastelands',region:'outskirts',locationId:'dungeon-conduit',dungeonPath:'perimeter'})).status,400,'The guardian route cannot be overwritten by the browser.');
+    result=await post({action:'start',pilot:1,source:'wastelands',region:'outskirts',locationId:'dungeon-conduit',...(room===1?{dungeonPath:'conduit'}:{})});
+    assert.equal(result.status,200,JSON.stringify(result.data));
+    const conduit=result.data.battle;
+    assert.equal(conduit.dungeonPath,'conduit','Claimed room-one route carries into the guardian room.');
+    assert.equal(conduit.tier,room===1?'enhanced':'boss','The harder route uses existing enhanced rewards; guardian remains boss tier.');
+    assert.equal(conduit.enemy.name,room===1?'Conduit Enforcer':'Dungeon Guardian');
+    const conduitState=JSON.parse(sql.prepare('SELECT state FROM turn_battles WHERE id=?').get(conduit.id).state);
+    conduitState.enemy.hp=1;conduitState.enemy.dodge=0;conduitState.enemy.block=0;
+    sql.prepare('UPDATE turn_battles SET state=? WHERE id=?').run(JSON.stringify(conduitState),conduit.id);
+    assert.equal((await post({action:'turn',battleId:conduit.id,version:1,command:'skill',choice:'class-technique'})).data.battle.outcome,'victory');
+    assert.equal((await post({action:'claim',battleId:conduit.id,version:2})).status,200,'Each room still uses the existing single reward claim.');
+  }
   assert.equal(sql.prepare("SELECT COUNT(*) AS count FROM wasteland_world_events WHERE event_key='first-clear:dungeon-open' AND event_type='first_clear'").get().count,1,'Only a claimed guardian victory creates the dungeon first-clear record.');
   sql.prepare("DELETE FROM wasteland_world_events WHERE event_type='first_clear'").run();
   const backfill=await readFile('scripts/backfill-wasteland-first-clears.sql','utf8');
   sql.exec(backfill);sql.exec(backfill);
-  assert.equal(sql.prepare("SELECT COUNT(*) AS count FROM wasteland_world_events WHERE event_type='first_clear'").get().count,2,'First-clear reconciliation is repeatable without duplicate records.');
+  assert.equal(sql.prepare("SELECT COUNT(*) AS count FROM wasteland_world_events WHERE event_type='first_clear'").get().count,3,'First-clear reconciliation is repeatable without duplicate records.');
   assert.equal((await POST(request('POST', { action: 'start', pilot: 1 }, 'forge'))).status, 409);
   console.log('PASS: selected-character Arena and Wastelands battles, two-stage Raider Camps and dungeons, access gates, trusted enemy rolls, Attack/Skills/Items/Run, victory/defeat, refresh, failed and concurrent turns, rewards/no-drop rewards, duplicate claim, full backpack, stale supply, rebirth cycle, slot reuse, and server switching.');
 } finally {

@@ -11,6 +11,7 @@ type Fighter={
 };
 type Battle={
  id:string;version:number;mode:string;region?:string;regionName?:string;locationId?:string;locationName?:string;campStage?:number;campStages?:number;dungeonStage?:number;dungeonRooms?:number;
+ dungeonPath?:'perimeter'|'conduit';
  dungeonHazard?:{kind:string;name:string;effect:'life'|'energy';amount:number};
  tier:string;difficulty:string;status:string;outcome:string|null;turn:number;
  claimed:boolean;player:Fighter;enemy:Fighter;log:{turn:number;type:string;text:string}[];
@@ -26,6 +27,7 @@ function meter(value:number,max:number,label:string,tone:string){
 export default function WastelandBattle({pilot,serverId,regionId,regionName,locked,site,onCancelSite,onRewards}:Props){
  const [battle,setBattle]=useState<Battle|null>(null),[loading,setLoading]=useState(true);
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[reward,setReward]=useState<Reward|null>(null);
+ const [dungeonPath,setDungeonPath]=useState<'perimeter'|'conduit'>('perimeter');
  const read=useCallback(async()=>{
   const response=await fetch('/api/turn-battle?serverId='+encodeURIComponent(serverId),{cache:'no-store',credentials:'same-origin'});
   const result=await response.json() as Reply;
@@ -55,7 +57,7 @@ export default function WastelandBattle({pilot,serverId,regionId,regionName,lock
   }catch(e){setError(e instanceof Error?e.message:'Combat command failed.');}
   finally{setBusy(false);}
  }
- const start=()=>{setReward(null);void command({action:'start',source:'wastelands',region:regionId,pilot,...(site?{locationId:site.id}:{})});};
+ const start=()=>{setReward(null);void command({action:'start',source:'wastelands',region:regionId,pilot,...(site?{locationId:site.id}:{}),...(site?.kind==='dungeon'&&site.stageCleared===0?{dungeonPath}:{})});};
  const act=(action:'attack'|'skill'|'item'|'run',choice?:string)=>{
   if(!active||!battle||busy)return;
   if(action==='run'&&!window.confirm('Retreat from the Wastelands encounter? No rewards will be earned.'))return;
@@ -65,6 +67,7 @@ export default function WastelandBattle({pilot,serverId,regionId,regionName,lock
   <div className="wl-panel-heading"><span>FIELD OPERATIONS / TURN-BASED PvE</span><h2>Wastelands Hunt</h2></div>
   <p className="wl-hunt-intro">{site?(site.kind==='dungeon'?`Enter ${site.name}. Clear the sentinel room, then defeat the guardian to complete the dungeon.`:`Raid ${site.name}. Defeat the patrol, then its commander to secure the camp.`):`Patrol ${regionName} for rogue machines and raiders.`} Combat awards experience, credits and equipment to your existing character, with the same server-side claim protections as Arena PvE.</p>
   {site&&<div className="wl-camp-target"><span>{site.stageCleared>=2?(site.kind==='dungeon'?'DUNGEON CLEARED':'CAMP SECURED'):`${site.kind==='dungeon'?'DUNGEON · ROOM':'RAIDER CAMP · STAGE'} ${site.stageCleared+1} OF 2`} · {site.name}</span><button type="button" onClick={onCancelSite}>RETURN TO RANDOM HUNTS</button></div>}
+  {site?.kind==='dungeon'&&site.stageCleared===0&&!active&&!claimable&&<label className="wl-region-select-label" htmlFor="wl-dungeon-path">ROOM ONE ROUTE<select className="wl-hunt-region-select" id="wl-dungeon-path" value={dungeonPath} onChange={event=>setDungeonPath(event.target.value as 'perimeter'|'conduit')}><option value="perimeter">Perimeter · Regular Sentinel</option><option value="conduit">Conduit · Enhanced Enforcer</option></select><small>The route follows your robot into the guardian room. Each fight uses its normal tier rewards.</small></label>}
   {error&&<p className="wl-error" role="alert">{error}</p>}
   {existing?<p className="wl-hunt-blocked">You have an unfinished Arena encounter. <Link href="/arena">Return to Arena</Link> to complete it before hunting.</p>:
    <>
@@ -72,7 +75,7 @@ export default function WastelandBattle({pilot,serverId,regionId,regionName,lock
      {loading?'LOADING ENCOUNTER…':locked?'REGION LOCKED':claimable?'CLAIM REWARDS TO CONTINUE':busy?'DEPLOYING…':(site?.stageCleared||0)>=2?(site?.kind==='dungeon'?'DUNGEON CLEARED':'CAMP SECURED'):site?.kind==='dungeon'?(site.stageCleared?'⚔ CHALLENGE DUNGEON GUARDIAN':'⚔ ENTER DUNGEON'):site?.stageCleared===1?'⚔ CHALLENGE CAMP COMMANDER':site?'⚔ FIGHT CAMP PATROL':'⚔ HUNT RANDOM ENEMY'}
     </button>}
     {battle?.mode==='wastelands'&&<div className="wl-combat-area">
-     <div className="wl-hunt-meta"><span>{battle.locationName?battle.dungeonStage?`DUNGEON · ${battle.locationName} · ROOM ${battle.dungeonStage}/${battle.dungeonRooms||2}`:`RAIDER CAMP · ${battle.locationName} · STAGE ${battle.campStage||1}/${battle.campStages||2}`:'REGION · '+(battle.regionName||regionName)}</span><span>{battle.tier.toUpperCase()} / TURN {battle.turn}</span></div>
+     <div className="wl-hunt-meta"><span>{battle.locationName?battle.dungeonStage?`DUNGEON · ${battle.locationName} · ${battle.dungeonPath?.toUpperCase()||'PERIMETER'} ROUTE · ROOM ${battle.dungeonStage}/${battle.dungeonRooms||2}`:`RAIDER CAMP · ${battle.locationName} · STAGE ${battle.campStage||1}/${battle.campStages||2}`:'REGION · '+(battle.regionName||regionName)}</span><span>{battle.tier.toUpperCase()} / TURN {battle.turn}</span></div>
      {battle.dungeonHazard&&<p className="wl-hunt-intro" role="status">⚠ {battle.dungeonHazard.name}: −{battle.dungeonHazard.amount.toLocaleString()} {battle.dungeonHazard.effect==='life'?'Life':'Energy'} on entry. This hazard is already reflected in your current meter.</p>}
      <div className="wl-fighters">
       {[battle.player,battle.enemy].map((unit,index)=><article className={'wl-fighter '+(index?'is-enemy':'is-player')} key={index}>

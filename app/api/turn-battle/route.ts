@@ -16,7 +16,8 @@ const idSchema=z.string().uuid();
 const start=z.object({action:z.literal('start'),pilot:z.number().int().min(0).max(2),serverId:z.string().min(1).max(80).optional(),
  tier:z.enum(['regular','elite','enhanced','boss','uber','world']).default('regular'),
  difficulty:z.enum(['rookie','veteran','elite']).default('veteran'),
- source:z.literal('wastelands').optional(),region:z.enum(wastelandRegions).optional(),locationId:z.string().min(1).max(80).optional()}).strict();
+ source:z.literal('wastelands').optional(),region:z.enum(wastelandRegions).optional(),locationId:z.string().min(1).max(80).optional(),
+ dungeonPath:z.enum(['perimeter','conduit']).optional()}).strict();
 const turn=z.object({action:z.literal('turn'),battleId:idSchema,version:z.number().int().min(1),serverId:z.string().min(1).max(80).optional(),
  command:z.enum(['attack','skill','item','run']),choice:z.string().max(32).optional()}).strict();
 const claim=z.object({action:z.literal('claim'),battleId:idSchema,version:z.number().int().min(1),serverId:z.string().min(1).max(80).optional()}).strict();
@@ -58,7 +59,7 @@ export async function POST(request:Request){
   const {userId,serverId,server,save,db,pilot,characterId}=await context(request,body.serverId),now=new Date().toISOString();
   if(body.action==='start'){
    if(body.pilot!==pilot)return json({error:'Character selection changed. Reload the game.'},409);
-   if(body.source!=='wastelands'&&(body.region||body.locationId))return json({error:'Region and location are only valid for a Wastelands encounter.'},400);
+   if(body.source!=='wastelands'&&(body.region||body.locationId||body.dungeonPath))return json({error:'Region and location are only valid for a Wastelands encounter.'},400);
    const active=await db.prepare("SELECT id,state,version,claimed_at FROM turn_battles WHERE user_id=? AND server_id=? AND pilot=? AND json_extract(state,'$.characterId')=? AND (status='active' OR (status='finished' AND claimed_at IS NULL AND json_extract(state,'$.outcome')='victory')) ORDER BY updated_at DESC LIMIT 1").bind(userId,serverId,pilot,characterId).first<any>();
    if(active)return json({battle:present(active),resumed:true});
    const builds=JSON.parse(save.payload),build=builds[body.pilot];
@@ -66,6 +67,7 @@ export async function POST(request:Request){
    let encounter:ReturnType<typeof rollWastelandEncounter>=null;
    let site:{id:string;name:string;region:string;kind:string;minimum_level:number;reset_mode:string}|null=null;
    let siteStage=0;
+   let dungeonPath:'perimeter'|'conduit'|null=null;
    let siteCycle:string|null=null;
    if(body.source==='wastelands'){
     if(!body.region)return json({error:'Select a Wastelands region.'},400);
@@ -92,21 +94,35 @@ export async function POST(request:Request){
        AND (? IS NULL OR COALESCE(json_extract(state,'$.${cycleField}'),'initial')=?)`).bind(userId,serverId,characterId,site.id,siteCycle,siteCycle).first<{stageCleared:number}>();
      if((progress?.stageCleared||0)>=2)return json({error:'This location has already been cleared by this character.'},409);
      siteStage=(progress?.stageCleared||0)+1;
+     if(site.kind==='dungeon'){
+      if(siteStage===1)dungeonPath=body.dungeonPath||'perimeter';
+      else{
+       if(body.dungeonPath)return json({error:'The guardian follows the route chosen in the first room.'},400);
+       const previous=await db.prepare(`SELECT json_extract(state,'$.dungeonPath') AS path FROM turn_battles
+        WHERE user_id=? AND server_id=? AND status='finished' AND claimed_at IS NOT NULL
+        AND json_extract(state,'$.characterId')=? AND json_extract(state,'$.locationId')=?
+        AND json_extract(state,'$.outcome')='victory' AND CAST(json_extract(state,'$.dungeonStage') AS INTEGER)=1
+        AND (? IS NULL OR COALESCE(json_extract(state,'$.dungeonCycle'),'initial')=?)
+        ORDER BY claimed_at DESC,id DESC LIMIT 1`).bind(userId,serverId,characterId,site.id,siteCycle,siteCycle).first<{path:string|null}>();
+       dungeonPath=previous?.path==='conduit'?'conduit':'perimeter';
+      }
+     }else if(body.dungeonPath)return json({error:'Dungeon routes are only available in dungeon rooms.'},400);
     }
+    else if(body.dungeonPath)return json({error:'Choose a discovered dungeon before selecting a route.'},400);
     encounter=rollWastelandEncounter(body.region,build.progression?.level||1,makeRandom);
     if(!encounter)return json({error:'No encounter is available in this region.'},409);
    }
-   const state=C.create(build,{pilot:body.pilot,tier:siteStage===2?'boss':encounter?.tier||body.tier,difficulty:encounter?.difficulty||body.difficulty},makeRandom);
+   const state=C.create(build,{pilot:body.pilot,tier:siteStage===2?'boss':dungeonPath?(dungeonPath==='conduit'?'enhanced':'regular'):encounter?.tier||body.tier,difficulty:encounter?.difficulty||body.difficulty},makeRandom);
    if(encounter){
     state.mode='wastelands';
     state.region=encounter.region;
     state.regionName=encounter.regionName;
     if(site){state.locationId=site.id;state.locationName=site.name;
-     if(site.kind==='dungeon'){state.dungeonStage=siteStage;state.dungeonRooms=2;state.dungeonCycle=siteCycle;}
+     if(site.kind==='dungeon'){state.dungeonStage=siteStage;state.dungeonRooms=2;state.dungeonCycle=siteCycle;state.dungeonPath=dungeonPath;}
      else{state.campStage=siteStage;state.campStages=2;state.campCycle=siteCycle;}}
-    state.enemy.name=site?(site.kind==='dungeon'?(siteStage===2?'Dungeon Guardian':'Dungeon Sentinel'):(siteStage===2?'Raider Commander':'Raider Patrol')):encounter.enemyName;
+    state.enemy.name=site?(site.kind==='dungeon'?(siteStage===2?'Dungeon Guardian':dungeonPath==='conduit'?'Conduit Enforcer':'Perimeter Sentinel'):(siteStage===2?'Raider Commander':'Raider Patrol')):encounter.enemyName;
     state.log[0].text=site
-     ?(site.kind==='dungeon'?'Dungeon room ':'Raider Camp stage ')+siteStage+'/2: '+state.player.name+' encounters '+state.enemy.name+' at '+site.name+'.'
+     ?(site.kind==='dungeon'?'Dungeon '+(dungeonPath==='conduit'?'conduit':'perimeter')+' route, room ':'Raider Camp stage ')+siteStage+'/2: '+state.player.name+' encounters '+state.enemy.name+' at '+site.name+'.'
      :'Wastelands encounter: '+state.player.name+' encounters '+encounter.enemyName+' in '+encounter.regionName+'.';
     if(site?.kind==='dungeon'){
      if(siteStage===1){
