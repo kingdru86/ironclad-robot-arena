@@ -21,4 +21,6 @@ FROM (
     OR (l.kind='dungeon' AND CAST(json_extract(b.state,'$.dungeonStage') AS INTEGER)=2))
 ) ranked
 WHERE ranked.first_rank=1
-ON CONFLICT(event_key) DO NOTHING;
+ON CONFLICT(event_key) DO UPDATE SET
+ body=excluded.body,occurred_at=excluded.occurred_at
+WHERE excluded.occurred_at<wasteland_world_events.occurred_at;

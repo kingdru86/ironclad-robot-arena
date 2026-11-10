@@ -7,6 +7,7 @@ const readJson=async(response:Response)=>{const body=await response.json() as {e
 export default function WastelandsEditor({servers}:{servers:{id:string;name:string}[]}){
  const [locations,setLocations]=useState<Location[]>([]);
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState('');
+ const [backfillCursor,setBackfillCursor]=useState<string|undefined>();
  const [serverId,setServerId]=useState(servers[0]?.id||'');
  const [name,setName]=useState(''),[description,setDescription]=useState('');
  const [kind,setKind]=useState('dungeon'),[region,setRegion]=useState('scrapyard');
@@ -28,9 +29,24 @@ export default function WastelandsEditor({servers}:{servers:{id:string;name:stri
    setMessage('Location status updated.');await refresh();
   }catch(e){setError(e instanceof Error?e.message:'Could not update location.');}finally{setBusy(false);}
  }
+ async function reconcileFirstClears(){
+  if(busy)return;setBusy(true);setError('');setMessage('');
+  try{
+   let cursor:string|undefined=backfillCursor,processed=0,recorded=0,done=false;
+   for(let batch=0;batch<40&&!done;batch++){
+    const response=await fetch('/api/admin/wastelands/first-clears',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cursor})});
+    const result=await response.json() as {error?:string;processed?:number;recorded?:number;done?:boolean;nextCursor?:string|null};
+    if(!response.ok)throw Error(result.error||'Could not reconcile first clears.');
+    processed+=result.processed||0;recorded+=result.recorded||0;done=Boolean(result.done);cursor=result.nextCursor||undefined;
+   }
+   setBackfillCursor(done?undefined:cursor);
+   setMessage(`Checked ${processed} public camp and dungeon locations; ${recorded} historical first-clear records added or corrected.${done?'':' Run again to continue.'}`);
+  }catch(e){setError(e instanceof Error?e.message:'Could not reconcile first clears.');}finally{setBusy(false);}
+ }
  const labelStyle={display:'grid',gap:5,fontSize:12,fontWeight:700,color:'#aebed1'} as const;
  const inputStyle={background:'#111b28',color:'#fff',padding:10,border:'1px solid #526178',borderRadius:5,width:'100%'} as const;
  return <section style={{display:'grid',gap:24,padding:'20px 0'}}>
+  <section style={{display:'flex',alignItems:'center',gap:14,flexWrap:'wrap',padding:18,background:'#162130',border:'1px solid #354559',borderRadius:10}}><div><h2 style={{margin:'0 0 5px'}}>Historical First Clears</h2><p style={{margin:0,color:'#adbcd0'}}>Find the earliest claimed commander and guardian victories. Existing saves and rewards stay untouched.</p></div><button type="button" disabled={busy} onClick={()=>void reconcileFirstClears()}>{busy?'CHECKING…':'RECONCILE FIRST CLEARS'}</button></section>
   <form onSubmit={e=>void create(e)} style={{display:'grid',gap:16,background:'#162130',padding:22,border:'1px solid #354559',borderRadius:10}}>
    <h2 style={{margin:0}}>Create Hidden Location</h2>
    <p style={{margin:0,color:'#adbcd0'}}>New locations remain invisible until an administrator publishes them. Discovery chance is measured in basis points (100 = 1% per selected scan).</p>

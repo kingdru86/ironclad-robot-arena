@@ -149,5 +149,25 @@ try{
  assert.equal((await get('scout-a')).data.scanLog.length,0,'Another character cannot inherit scan reports.');
  sql.prepare('UPDATE server_robot_saves SET payload=? WHERE user_id=? AND server_id=?').run(JSON.stringify([characterA,{...secondCharacter,publicCharacterId:crypto.randomUUID()}]),'scout-a','vanguard');
  assert.equal((await get('scout-a')).data.scanLog.length,0,'Reusing a character slot cannot inherit a deleted robot’s reports.');
- console.log('PASS: Wastelands discovery, cooldown, one-Scrap scavenging, ambush start without instant rewards, private scan history, character-scoped camp and dungeon progress, and world firsts.');
+ await writeFile(path.join(temp,'admin-auth.mjs'),`export async function getChatGPTUser(){return globalThis.__adminAllowed?{userId:'owner'}:null;} export function hasAdminPermission(){return globalThis.__adminAllowed;}`);
+ await writeFile(path.join(temp,'admin-audit.mjs'),`export function adminAuditStatement(db){return db.prepare("INSERT INTO admin_audit_logs(id,actor_user_id,action,target_type,summary,occurred_at) VALUES('audit-first','owner','wasteland.first_clears.reconcile','wasteland_first_clear','Reconciled first clears','2026-11-09T00:00:00.000Z')").bind();}`);
+ const adminSource=(await readFile('app/api/admin/wastelands/first-clears/route.ts','utf8'))
+  .replace("import { env } from 'cloudflare:workers';",'const env=globalThis.__ironcladTestEnv;')
+  .replace("'../../../../chatgpt-auth'","'./admin-auth.mjs'")
+  .replace("'../../../../../lib/admin'","'./admin-auth.mjs'")
+  .replace("'../../../../../lib/admin-audit'","'./admin-audit.mjs'");
+ await compile('admin-first-clears.mjs',adminSource);
+ const {POST:reconcile}=await import(pathToFileURL(path.join(temp,'admin-first-clears.mjs')));
+ const adminRequest=()=>new Request('https://arena.example/api/admin/wastelands/first-clears',{method:'POST',headers:{Origin:'https://arena.example','Content-Type':'application/json'},body:'{}'});
+ globalThis.__adminAllowed=false;
+ assert.equal((await reconcile(adminRequest())).status,401,'Guests cannot backfill public records.');
+ globalThis.__adminAllowed=true;
+ sql.prepare("INSERT INTO wasteland_world_events(event_key,server_id,location_id,event_type,title,body,occurred_at) VALUES('first-clear:camp-record','vanguard','camp-record','first_clear','FIRST CAMP CLEAR','Later pilot','2099-01-01T00:00:00.000Z')").run();
+ const backfillResponse=await reconcile(adminRequest());
+ assert.equal(backfillResponse.status,200,await backfillResponse.text());
+ assert.equal(sql.prepare("SELECT COUNT(*) AS count FROM wasteland_world_events WHERE event_type='first_clear'").get().count,2,'Only claimed final-stage victories are reconciled.');
+ assert.equal(sql.prepare("SELECT occurred_at FROM wasteland_world_events WHERE event_key='first-clear:camp-record'").get().occurred_at,firstCampClear,'An older historical clear supersedes a later live record.');
+ assert.equal((await reconcile(adminRequest())).status,200,'Historical reconciliation can be retried.');
+ assert.equal(sql.prepare("SELECT COUNT(*) AS count FROM wasteland_world_events WHERE event_type='first_clear'").get().count,2,'Retries do not duplicate public first clears.');
+ console.log('PASS: Wastelands discovery, scavenging, ambush scans, private progress, world firsts, and authorized idempotent first-clear reconciliation.');
 }finally{sql?.close();await rm(temp,{recursive:true,force:true});}
