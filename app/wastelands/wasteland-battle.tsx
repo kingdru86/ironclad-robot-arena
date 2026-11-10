@@ -18,16 +18,17 @@ type Battle={
  claimed:boolean;player:Fighter;enemy:Fighter;log:{turn:number;type:string;text:string}[];
 };
 type Reward={xp:number;credits:number;levelsGained:number;item:{name:string;itemLevel:number;rarity:string;hiddenTrait:string|null}|null};
-type Reply={battle?:Battle;reward?:Reward;resumed?:boolean;error?:string};
-type Props={pilot:number;serverId:string;regionId:string;regionName:string;locked:boolean;site?:{id:string;name:string;kind:string;stageCleared:number;secretBranchId?:string;secretBranchName?:string}|null;onCancelSite:()=>void;onRewards:()=>void};
+type Reply={battle?:Battle;reward?:Reward;secretBranch?:{id:string;name:string}|null;resumed?:boolean;error?:string};
+type Props={pilot:number;serverId:string;regionId:string;regionName:string;locked:boolean;site?:{id:string;name:string;kind:string;stageCleared:number;secretBranchId?:string;secretBranchName?:string}|null;onCancelSite:()=>void;onRewards:()=>void;onViewLocations:()=>void};
 function pct(v:number,max:number){return Math.max(0,Math.min(100,Math.round(v/(max||1)*100)));}
 function meter(value:number,max:number,label:string,tone:string){
  return <div className="wl-fighter-meter"><div><span>{label}</span><strong>{Math.round(value).toLocaleString()} / {Math.round(max).toLocaleString()}</strong></div>
   <div className={'wl-fighter-bar '+tone}><span style={{width:pct(value,max)+'%'}}/></div></div>;
 }
-export default function WastelandBattle({pilot,serverId,regionId,regionName,locked,site,onCancelSite,onRewards}:Props){
+export default function WastelandBattle({pilot,serverId,regionId,regionName,locked,site,onCancelSite,onRewards,onViewLocations}:Props){
  const [battle,setBattle]=useState<Battle|null>(null),[loading,setLoading]=useState(true);
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[reward,setReward]=useState<Reward|null>(null);
+ const [discoveredBranch,setDiscoveredBranch]=useState<string|null>(null);
  const [dungeonPath,setDungeonPath]=useState<'perimeter'|'conduit'>('perimeter');
  const read=useCallback(async()=>{
   const response=await fetch('/api/turn-battle?serverId='+encodeURIComponent(serverId),{cache:'no-store',credentials:'same-origin'});
@@ -52,13 +53,13 @@ export default function WastelandBattle({pilot,serverId,regionId,regionName,lock
     throw Error(result.error||'Combat command failed.');
    }
    if(result.battle)setBattle(result.battle);
-   if(result.reward){setReward(result.reward);onRewards();}
+   if(result.reward){setReward(result.reward);setDiscoveredBranch(result.secretBranch?.name||null);onRewards();}
    if(result.resumed&&result.battle?.mode!=='wastelands')
     setError('An Arena battle is already underway. Finish it in the Arena before starting a hunt.');
   }catch(e){setError(e instanceof Error?e.message:'Combat command failed.');}
   finally{setBusy(false);}
  }
- const start=()=>{setReward(null);void command({action:'start',source:'wastelands',region:regionId,pilot,...(site?{locationId:site.id}:{}),...(site?.secretBranchId?{secretBranchId:site.secretBranchId}:site?.kind==='dungeon'&&site.stageCleared===0?{dungeonPath}:{})});};
+ const start=()=>{setReward(null);setDiscoveredBranch(null);void command({action:'start',source:'wastelands',region:regionId,pilot,...(site?{locationId:site.id}:{}),...(site?.secretBranchId?{secretBranchId:site.secretBranchId}:site?.kind==='dungeon'&&site.stageCleared===0?{dungeonPath}:{})});};
  const act=(action:'attack'|'skill'|'item'|'run',choice?:string)=>{
   if(!active||!battle||busy)return;
   if(action==='run'&&!window.confirm('Retreat from the Wastelands encounter? No rewards will be earned.'))return;
@@ -109,9 +110,10 @@ export default function WastelandBattle({pilot,serverId,regionId,regionName,lock
     {reward&&<div className="wl-hunt-reward" role="status"><strong>REWARDS SECURED</strong>
      <p>+{reward.xp.toLocaleString()} XP · +{reward.credits.toLocaleString()} Credits · {reward.levelsGained} levels gained</p>
      {reward.item?<p>{reward.item.rarity} {reward.item.name} · Item Level {reward.item.itemLevel}{reward.item.hiddenTrait?' · Hidden trait discovered!':''}</p>:<p>No equipment dropped this encounter. Experience and credits were awarded.</p>}
+     {discoveredBranch&&<p><strong>HIDDEN CHAMBER DISCOVERED · {discoveredBranch}</strong><br/><button type="button" className="wl-secondary-link" onClick={onViewLocations}>View the chamber in Discovered Locations →</button></p>}
      <Link href="/garage">Inspect your equipment in Garage →</Link>
     </div>}
    </>}
-  <p className="wl-disclaimer">These encounters use the existing PvE combat and reward engine. Site clears follow each location’s configured replay window. Dungeon entry hazards and staff-controlled manual resets are active; branching rooms and world bosses are planned.</p>
+  <p className="wl-disclaimer">These encounters use the existing PvE combat and reward engine. Site clears follow each location’s configured replay window. Dungeon entry hazards and staff-controlled manual resets are active. Optional secret bosses require staff configuration; other hidden room types and world bosses are planned.</p>
  </section>;
 }

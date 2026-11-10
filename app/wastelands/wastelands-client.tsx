@@ -145,7 +145,7 @@ export default function WastelandsClient({serverId}:{serverId:string}){
      </select>
      <p className="wl-hunt-intro">{selected.description} {locked?'Your robot must reach Level '+selected.level+' to enter.':'Your robot meets the minimum level requirement.'}</p>
     </section>
-    {data&&<WastelandBattle pilot={data.pilot} serverId={data.serverId} regionId={regionId} regionName={selected.name} locked={locked} site={site?{...site,stageCleared:site.kind==='dungeon'?(selectedSite?.dungeonRoomsCleared||0):(selectedSite?.campStageCleared||0)}:null} onCancelSite={()=>setSite(null)} onRewards={()=>{if(site?.secretBranchId)setSite(null);void refresh().catch(()=>{});}}/>}
+    {data&&<WastelandBattle pilot={data.pilot} serverId={data.serverId} regionId={regionId} regionName={selected.name} locked={locked} site={site?{...site,stageCleared:site.kind==='dungeon'?(selectedSite?.dungeonRoomsCleared||0):(selectedSite?.campStageCleared||0)}:null} onCancelSite={()=>setSite(null)} onRewards={()=>{if(site?.secretBranchId)setSite(null);void refresh().catch(()=>{});}} onViewLocations={()=>setTab('locations')}/>}
    </div>}
    {tab==='locations'&&<section className="wl-panel"><div className="wl-panel-heading"><span>PERSONAL EXPLORATION LOG</span><h2>Discovered Locations</h2></div>
     {!data?.discoveries.length?<p className="wl-empty">You have not discovered any hidden locations on this server.</p>:
