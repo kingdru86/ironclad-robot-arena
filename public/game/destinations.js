@@ -47,30 +47,22 @@
   const originalExplore = renderExplore;
   renderExplore = function() { exploreLocation = 'bank'; originalExplore(); };
   $('explore').onclick = null;
-  const routeFor = id => id === 'arena-hub' ? 'arena' : id === 'help' ? 'field-manual' : id;
-  for (const button of document.querySelectorAll('[data-location]')) {
-    const id = button.dataset.location === 'arena' ? 'arena-hub' : button.dataset.location;
-    const link = document.createElement('a');
-    link.className = 'district-node';
-    link.href = '/'+routeFor(id);
-    link.dataset.district = id;
-    link.innerHTML = button.innerHTML;
-    button.replaceWith(link);
-  }
-  const extra = [['text-arena','⚔','TEXT ARENA','Turn-by-turn battles'],['training','⌘','BUILD LAB','Attributes & skills'],['appearance','◉','APPEARANCE','Paint & identity'],['records','▤','MATCH HISTORY','Replays & rewards'],['power','ϟ','BATTLE POWER','Equipment breakdown'],['rebirth','↻','REBIRTH CHAMBER','Level 70 · up to 3 rebirths']];
-  for (const [id, icon, title, subtitle] of extra) {
-    const link = document.createElement('a');
-    link.className = 'district-node'; link.href = '/'+routeFor(id); link.dataset.district = id;
-    link.innerHTML = '<span class="district-icon">'+icon+'</span><strong>'+title+'</strong><small>'+subtitle+'</small>';
-    $('explore').querySelector('.district-map').append(link);
-  }
-  const wastelandsLink=document.createElement('a');
-  wastelandsLink.className='district-node';
-  wastelandsLink.href='/wastelands';
-  wastelandsLink.target='_top';
-  wastelandsLink.innerHTML='<span class="district-icon">☢</span><strong>WASTELANDS</strong><small>Secret locations & first discoveries</small>';
-  $('explore').querySelector('.district-map').append(wastelandsLink);
-  $('explore').querySelector('.map-topline span:last-child').textContent = '13 LOCATIONS';
+  // The city hub and Wastelands share one destination registry. Add new routes
+  // there only when the matching game feature actually exists.
+  $('explore').innerHTML = '<div class="explore-layout"><aside class="explore-sidebar"><div class="explore-sidebar-heading">EXPLORE / DISTRICTS</div><button type="button" class="explore-menu-toggle" id="exploreMenuToggle" aria-controls="exploreNav" aria-expanded="false">DESTINATIONS <span aria-hidden="true">▾</span></button><nav id="exploreNav" aria-label="Explore destinations"><span class="explore-nav-loading">Loading destinations…</span></nav></aside><div class="explore-main"><header class="explore-city-hero"><div class="eyebrow">IRONCLAD / THE FORGE CITY</div><h1>EXPLORE THE CITY.</h1><p>Choose a district from the left navigation. Your selected robot, equipment and server travel with you.</p><span class="explore-city-status">CITY HUB / OPEN</span></header><section class="explore-city-intro"><div class="eyebrow">YOUR OPERATIONS BASE</div><h2>THE FORGE CITY</h2><p>Prepare your machine in the Garage, maintain equipment at the Blacksmith, store gear in the Bank, or head beyond the walls into the Wastelands. Combat, character development and records stay within reach in the district navigation.</p><a class="explore-feature-link" href="/wastelands" target="_top">ENTER THE WASTELANDS <span aria-hidden="true">↗</span></a></section><section class="explore-city-sections" aria-label="City activities"><article><span>01 / PREPARE</span><h3>BUILD YOUR ROBOT</h3><p>Visit the Garage, Build Lab and Blacksmith before your next deployment.</p></article><article><span>02 / DEPLOY</span><h3>CHOOSE YOUR FIGHT</h3><p>Hunt in the Wastelands, take a bounty or enter the Arena.</p></article><article><span>03 / REVIEW</span><h3>TRACK YOUR PROGRESS</h3><p>Review Match History, Battle Power and the gear earned from combat.</p></article></section></div></div>';
+  const nav=$('exploreNav'),toggle=$('exploreMenuToggle');
+  toggle.onclick=()=>{const open=toggle.getAttribute('aria-expanded')!=='true';toggle.setAttribute('aria-expanded',String(open));nav.classList.toggle('is-open',open);};
+  fetch('/game/explore-nav.json').then(response=>{if(!response.ok)throw Error('Destination list unavailable');return response.json();}).then(entries=>{
+    nav.replaceChildren();let group='';
+    const labels={hub:'CITY HUB',field:'FIELD OPERATIONS',services:'CITY SERVICES',combat:'COMBAT',character:'YOUR ROBOT'};
+    for(const entry of entries){
+      if(entry.group!==group){group=entry.group;const heading=document.createElement('span');heading.className='explore-nav-group';heading.textContent=labels[group]||group.toUpperCase();nav.append(heading);}
+      const link=document.createElement('a');link.href=entry.href;link.className='explore-nav-link'+(entry.id==='explore'?' is-active':'');
+      if(entry.id!=='wastelands'){link.dataset.district=entry.id;}else link.target='_top';
+      const icon=document.createElement('span');icon.className='explore-nav-icon';icon.textContent=entry.icon;icon.setAttribute('aria-hidden','true');
+      const copy=document.createElement('span'),name=document.createElement('strong'),description=document.createElement('small');name.textContent=entry.label;description.textContent=entry.description;copy.append(name,description);link.append(icon,copy);nav.append(link);
+    }
+  }).catch(()=>{nav.textContent='Destinations unavailable. Reload Explore to retry.';});
   garage.querySelector('.garage-shortcuts').innerHTML = '<a href="#characterOverview">Character</a><a href="#armory">Inventory</a><a href="/explore" data-district="explore">Explore</a>';
   armory.querySelector('header h2').textContent = 'INVENTORY';
   armory.querySelector('header p').textContent = 'Select equipment to inspect and compare it.';

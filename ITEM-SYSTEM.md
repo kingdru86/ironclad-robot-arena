@@ -6,6 +6,7 @@ This is the implemented reference for the user's equipment system, not a claim t
 
 - Rarity: Common white / 1 BP; Uncommon light green / 2 BP; Rare blue / 3 BP; Legendary red / 4 BP; Mythic purple / 5 BP. Holographic treatment is rarity-colored.
 - Enhancement +N adds N BP, through +12.
+- Enhancement also increases base armor or weapon damage by 1% of its original value per +1. The bonus is calculated from saved base values, so upgrades do not rewrite existing items. Endowment remains the affix upgrade path; Transmutation remains a separate multiplier.
 - Each socket adds 3 BP. Maximum two sockets.
 - Each Greater Affix adds 2 BP. A GA upgrades an existing affix and does not add a row.
 - Maximum five natural affixes. A rare sixth is only possible through Tempering.

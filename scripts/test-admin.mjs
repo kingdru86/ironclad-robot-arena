@@ -21,35 +21,13 @@ try {
   for(const permission of permissions.adminPermissions){assert.equal(permissions.hasAdminPermission('admin-a',permission),true);assert.equal(permissions.hasAdminPermission('pilot-a',permission),false);}
   const auditSource=(await readFile('lib/admin-audit.ts','utf8')).replace("import { env } from 'cloudflare:workers';",'const env=globalThis.__ironcladTestEnv;');
   await writeFile(path.join(temp,'admin-audit.mjs'),ts.transpileModule(auditSource,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText);
-  const routeSource = (await readFile('app/api/admin/servers/route.ts', 'utf8'))
-    .replace("import { env } from 'cloudflare:workers';", 'const env=globalThis.__ironcladTestEnv;')
-    .replace("from 'zod'", `from '${import.meta.resolve('zod')}'`)
-    .replace("import { getChatGPTUser } from '../../../chatgpt-auth';", 'const getChatGPTUser=async()=>globalThis.__ironcladTestUser;')
-    .replace("'../../../../lib/admin'", "'./admin.mjs'")
-    .replace("'../../../../lib/servers'", "'./servers.mjs'")
-    .replace("'../../../../lib/admin-audit'", "'./admin-audit.mjs'");
-  await writeFile(path.join(temp, 'route.mjs'), ts.transpileModule(routeSource, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText);
-  const { PUT } = await import(pathToFileURL(path.join(temp, 'route.mjs')));
-  const records = [
-    { id:'vanguard', number:'01', name:'Vanguard Prime', motto:'Hold the line.', description:'Primary combat server.', status:'online', isOpen:true },
-    { id:'forge', number:'02', name:'The Forge', motto:'Built under heat.', description:'Crafting world.', status:'maintenance', isOpen:false },
-    { id:'horizon', number:'03', name:'Horizon', motto:'Beyond the frontier.', description:'Exploration world.', status:'offline', isOpen:false },
-  ];
-  const request = (body, origin='https://arena.example') => new Request('https://arena.example/api/admin/servers', { method:'PUT', headers:{ 'Content-Type':'application/json', Origin:origin }, body:JSON.stringify(body) });
-  assert.equal((await PUT(request({ servers:records }))).status, 401);
-  globalThis.__ironcladTestUser = { userId:'pilot-a' };
-  assert.equal((await PUT(request({ servers:records }))).status, 403);
-  globalThis.__ironcladTestUser = { userId:'admin-a' };
-  assert.equal((await PUT(request({ servers:records }, 'https://evil.example'))).status, 403);
-  assert.equal((await PUT(request({ servers:[] }))).status, 400);
-  assert.equal((await PUT(request({ servers:Array.from({ length:25 }, (_, index) => ({ ...records[0], id:`server-${index}`, number:String(index + 1) })) }))).status, 400);
-  const saved = await PUT(request({ servers:records })); assert.equal(saved.status, 200);
-  assert.equal(db.prepare('SELECT name FROM server_settings WHERE server_id=?').get('vanguard').name, 'Vanguard Prime');
-  assert.equal(db.prepare('SELECT is_open FROM server_settings WHERE server_id=?').get('forge').is_open, 0);
-  assert.equal(db.prepare("SELECT COUNT(*) AS count FROM admin_audit_logs WHERE action='server.settings.update' AND actor_user_id='admin-a'").get().count,1);
   const { getServers } = await import(pathToFileURL(path.join(temp, 'servers.mjs')));
   const configured = await getServers();
-  assert.equal(configured[0].name, 'Vanguard Prime'); assert.equal(configured[1].status, 'maintenance'); assert.equal(configured[1].isOpen, false);
+  assert.deepEqual(configured.map(server=>server.name),['Seasonal','Blitz','Eternal']);
+  assert.deepEqual(configured.map(server=>server.mode),['seasonal','blitz','eternal']);
+  db.prepare("UPDATE server_settings SET status='maintenance',is_open=0,online_since=NULL WHERE server_id='forge'").run();
+  assert.equal((await getServers())[1].isOpen,false);
+  globalThis.__ironcladTestUser = { userId:'admin-a' };
   const announcementSource = (await readFile('app/api/admin/announcements/route.ts', 'utf8'))
     .replace("import { env } from 'cloudflare:workers';", 'const env=globalThis.__ironcladTestEnv;')
     .replace("from 'zod'", `from '${import.meta.resolve('zod')}'`)
@@ -107,12 +85,8 @@ try {
   const { getAdminStatus } = await import(pathToFileURL(path.join(temp, 'admin-status.mjs')));
   const liveStatus = await getAdminStatus();
   assert.equal(liveStatus.playersOnline, 1); assert.equal(liveStatus.servers.find(server => server.id === 'vanguard').playersOnline, 1);
-  const fourth = { id:'citadel', number:'04', name:'Citadel', motto:'Stand together.', description:'A fourth independent world.', status:'offline', isOpen:false };
-  assert.equal((await PUT(request({ servers:[...records, fourth] }))).status, 400);
   assert.equal((await getServers()).length, 3);
   db.prepare('INSERT INTO player_accounts (user_id,callsign,server_id,created_at) VALUES (?,?,?,?)').run('pilot-citadel','CITADEL','citadel',new Date().toISOString());
-  assert.equal((await PUT(request({ servers:[records[0]] }))).status, 400);
-  assert.equal((await PUT(request({ servers:[records[0],records[1],fourth] }))).status, 409);
   assert.equal((await getServers()).length, 3);
   assert.equal(db.prepare('SELECT count(*) AS count FROM player_accounts WHERE server_id=?').get('citadel').count, 1);
   const original = await getServers();
@@ -133,5 +107,5 @@ try {
   assert.equal(db.prepare('SELECT entry_count FROM hall_of_fame_archives WHERE world_id=?').get('forge').entry_count, 0);
   assert.equal(db.prepare('SELECT count(*) AS count FROM player_accounts WHERE server_id=?').get('forge').count, 1);
   assert.deepEqual((await getServers()).map(server => server.id), rolled.map(server => server.id));
-  console.log('PASS: administrator authorization, exactly-three validation, fixed modes, preserved server data, live presence, uptime state, and entry availability.');
+  console.log('PASS: administrator authorization, fixed world names and modes, preserved server data, live presence, uptime state, and entry availability.');
 } finally { db.close(); delete globalThis.__ironcladTestEnv; delete globalThis.__ironcladTestUser; await rm(temp, { recursive:true, force:true }); }

@@ -35,6 +35,7 @@ Priority: real game security/data models > implemented gameplay rules > approved
 ## 03 — Explore / Wastelands
 
 - Explore is the **town hub** with services: Blacksmith, shop, bank, marketplace, bounties and Arena.
+- Forge City and Wastelands use the same grouped destination registry at `public/game/explore-nav.json`. Add Quests or another left-sidebar destination only when its playable route exists. On phones, the sidebar collapses behind a Destinations button.
 - Wastelands is the separate text-based wilderness expedition experience. Distinct regions, active discovery scans, world events and personal discoveries.
 - Permanent Hall of First Discoverers per server. Discoveries can be secret, public rumors or revealed. Announcements never leak hidden location identities.
 - Four current access regions: Rustbelt Outskirts (Lv1+), Scrapyard Expanse (Lv10+), Dead Highway (Lv20+), Forbidden Wastes (Lv35+); all gates enforced server-side.

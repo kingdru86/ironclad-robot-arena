@@ -92,7 +92,7 @@
  }
  const setSlots=['chassis','head','hands','drive','module'];
  const modifierTypes=['flat','percent','multiplier'];
- const rules={enhancementMax:12,maxNaturalAffixes:5,craftedMythicLimit:2,itemBPCap:255,transmutationMax:5,transmutationStep:.1,gaRollsConfigured:false,transmutationOddsConfigured:false,randomGenerationConfigured:true};
+ const rules={enhancementMax:12,enhancementStatStep:.01,maxNaturalAffixes:5,craftedMythicLimit:2,itemBPCap:255,transmutationMax:5,transmutationStep:.1,gaRollsConfigured:false,transmutationOddsConfigured:false,randomGenerationConfigured:true};
  const balance={gemStatRanks:{},affixRanges:{},greaterAffixChance:null,temperSixthChance:null,temperAttemptLimit:null,transmutationSuccessChances:null,transmutationContinuationChances:null,durabilityLoss:null};
  const round=n=>Math.round(n*100)/100;
  const gaCount=item=>item.affixes.filter(a=>a.ga).length;
@@ -103,8 +103,9 @@
  function equipped(build){const inv=build.inventoryV2;if(!inv)return[];const base=Object.values(inv.equipped).map(id=>inv.items.find(x=>x.id===id)).filter(Boolean),off=offhandWeapon(build);if(off)base.push(off);return base;}
  function setCount(build){return equipped(build).filter(i=>i.set==='voidreign'&&setSlots.includes(i.slot)).length;}
  function power(build){const p={level:build.progression.level,rebirth:Math.min(progressionRules.rebirthCap,build.progression.rebirth||0)*progressionRules.bpPerRebirth,quality:0,plus:0,sockets:0,ga:0,gems:0,set:0};for(const item of equipped(build)){const n=bpParts(item);p.quality+=n.rarity;p.plus+=n.enhancement;p.sockets+=n.sockets;p.ga+=n.ga;p.gems+=n.gems;p.set+=n.set;}if(setCount(build)>=5)p.set+=10;return{...p,total:Object.values(p).reduce((a,b)=>a+b,0)};}
+ const enhancementFactor=item=>1+Math.max(0,Math.min(rules.enhancementMax,item.enhancement||0))*rules.enhancementStatStep;
  const factor=item=>(1+item.endowment*.04)*1.1**item.transmutations;
- function baseValue(item){return round(item.baseValue*1.1**item.transmutations);}
+ function baseValue(item){return round(item.baseValue*enhancementFactor(item)*1.1**item.transmutations);}
  function affixValue(item,affix){return round(affix.value*factor(item));}
  function bonuses(build){const out={};const add=(k,v)=>out[k]=(out[k]||0)+v;for(const item of equipped(build)){if(item.baseType==='armor')add('armor',baseValue(item));for(const a of item.affixes){const def=affixes[a.type];add(def.key,affixValue(item,a)/(def.unit==='%'?100:1));}for(const g of item.sockets)if(g){const ranks=balance.gemStatRanks?.[g.type];if(ranks)for(const [k,values]of Object.entries(ranks))if(Array.isArray(values)&&values.length===10)add(k,values[g.rank-1]);}}const count=setCount(build);if(count>=2)add('hpPercent',.1);if(count>=3)add('damageReduction',.15);return out;}
  function itemForSlot(build,slot){if(slot==='offhand')return offhandWeapon(build);const inv=build.inventoryV2;return inv?.items.find(i=>i.id===inv.equipped[slot])??null;}

@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import WastelandBattle from './wasteland-battle';
 import { useCallback,useEffect,useState } from 'react';
+import exploreNav from '../../public/game/explore-nav.json';
 
 type Discovered={id:string;name:string;kind:string;region:string;description:string;visibility?:string;minimumLevel?:number;patrolsCleared?:number;campStageCleared?:number;dungeonRoomsCleared?:number;resetMode?:string;nextCampResetAt?:string|null;lastPatrolAt?:string|null;discoveredAt:string;firstCallsign?:string;firstCharacter?:string;firstAt?:string};
 type First={locationId:string;name:string;region:string;kind:string;callsign:string;characterName:string;discoveredAt:string};
@@ -31,6 +32,7 @@ export default function WastelandsClient({serverId}:{serverId:string}){
  const [data,setData]=useState<View|null>(null),[result,setResult]=useState<Outcome|null>(null);
  const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const [tab,setTab]=useState<Tab>('scan'),[regionId,setRegionId]=useState('outskirts');
+ const [navOpen,setNavOpen]=useState(false);
  const [site,setSite]=useState<{id:string;name:string;kind:string}|null>(null);
  const [now,setNow]=useState(Date.now());
  const refresh=useCallback(async()=>{
@@ -63,15 +65,15 @@ export default function WastelandsClient({serverId}:{serverId:string}){
  function enterSite(location:Discovered){setRegionId(location.region);setSite({id:location.id,name:location.name,kind:location.kind});setTab('hunt');}
  const latest=data?.events?.[0];
  return <div className="wl-dashboard">
-  <aside className="wl-town-nav">
+  <aside className={'wl-town-nav'+(navOpen?' is-open':'')}>
    <div className="wl-aside-heading">EXPLORE / DISTRICTS</div>
-   <Link href="/explore" className="wl-town-link"><span>▥</span><div><strong>The Forge City</strong><small>City hub & services</small></div></Link>
-   <div className="wl-town-link is-active"><span>▲</span><div><strong>Wastelands</strong><small>Explore · Fight · Discover</small></div></div>
-   <Link href="/blacksmith" className="wl-town-link"><span>⚒</span><div><strong>Blacksmith</strong><small>Craft · Upgrade · Repair</small></div></Link>
-   <Link href="/shop" className="wl-town-link"><span>▣</span><div><strong>Shops</strong><small>Supplies · Equipment</small></div></Link>
-   <Link href="/bank" className="wl-town-link"><span>▤</span><div><strong>Bank</strong><small>Store · Manage Assets</small></div></Link>
-   <Link href="/arena" className="wl-town-link"><span>⚔</span><div><strong>Arena</strong><small>Deploy your robot</small></div></Link>
-   <Link href="/garage" className="wl-town-link"><span>⬡</span><div><strong>Garage</strong><small>Equipment & progression</small></div></Link>
+   <button type="button" className="wl-menu-toggle" aria-expanded={navOpen} aria-controls="wl-district-links" onClick={()=>setNavOpen(!navOpen)}>DESTINATIONS <span aria-hidden="true">▾</span></button>
+   <nav id="wl-district-links" aria-label="Explore destinations">
+    {exploreNav.map((entry,index)=><div key={entry.id}>
+     {(index===0||exploreNav[index-1].group!==entry.group)&&<span className="wl-nav-group">{({hub:'CITY HUB',field:'FIELD OPERATIONS',services:'CITY SERVICES',combat:'COMBAT',character:'YOUR ROBOT'} as Record<string,string>)[entry.group]||entry.group}</span>}
+     {entry.id==='wastelands'?<div className="wl-town-link is-active" aria-current="page"><span aria-hidden="true">{entry.icon}</span><div><strong>{entry.label}</strong><small>{entry.description}</small></div></div>:<Link href={entry.href} className="wl-town-link"><span aria-hidden="true">{entry.icon}</span><div><strong>{entry.label}</strong><small>{entry.description}</small></div></Link>}
+    </div>)}
+   </nav>
   </aside>
 
   <div className="wl-center-column">

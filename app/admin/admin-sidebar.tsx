@@ -3,7 +3,6 @@ const groups = [
     { id: 'index', href: '/admin', label: 'Index' },
     { id: 'settings', href: '/admin/settings', label: 'Basic Settings', planned:true },
     { id: 'announcements', href: '/admin/announcements', label: 'Add Announcement' },
-    { id: 'servers', href: '/admin#servers', label: 'Server Registry' },
   ] },
   { label: 'Staff Roles', links: [
     { id: 'users', href: '/admin/users#staff', label: 'View Staff Roles', planned:true },
@@ -31,7 +30,6 @@ const groups = [
     { id: 'activity', href: '/admin/activity', label: 'Administrator Logs' },
   ] },
   { label: 'World Management', links: [
-    { id: 'servers', href: '/admin#servers', label: 'Game Servers' },
     { id: 'hall-of-fame', href: '/admin/hall-of-fame', label: 'Hall Of Fame' },
     { id: 'servers', href: '/admin/wastelands', label: 'Wastelands Management' },
     { id: 'items', href: '/admin/items#enemies', label: 'Enemies & Bosses', planned:true },

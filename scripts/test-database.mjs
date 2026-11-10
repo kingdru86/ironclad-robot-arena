@@ -89,7 +89,17 @@ try {
   const freshBuild=structuredClone(builds[0]);I.migrate(freshBuild,0,{}, {fresh:true});assert.equal(freshBuild.inventoryV2.items.length,0);
   const oldBuild=structuredClone(itemResult.data.builds[0]);oldBuild.inventoryV2.items.push(I.reference('reference-0'));oldBuild.inventoryV2.items.push({...migrated,id:'legacy-0-chassis-1'});assert.equal(I.pruneStatic(oldBuild),2);assert.equal(oldBuild.inventoryV2.items.length,10);
   assert.equal(I.gemBP({type:'core',rank:9}),0);assert.equal(I.gemBP({type:'core',rank:10}),15);
-  const twice=I.reference();twice.transmutations=2;assert.ok(Math.abs(I.baseValue(twice)-1124*1.21)<.01);
+  const twice=I.reference();twice.transmutations=2;assert.ok(Math.abs(I.baseValue(twice)-1124*1.09*1.21)<.01);
+  const growing=I.makeItem({id:'growing',slot:'weapon',model:1,rarity:2,origin:'found'},()=>.5);
+  const weaponBuild={inventoryV2:{items:[growing],equipped:{weapon:growing.id}}};
+  let previousBase=I.baseValue(growing);const originalAffix=I.affixValue(growing,growing.affixes[0]);
+  for(let level=1;level<=I.rules.enhancementMax;level++){
+    assert.equal(I.modify(growing,'enhance'),'enhanced');
+    const nextBase=I.baseValue(growing);
+    assert.ok(nextBase>previousBase);assert.equal(I.weaponDamage(weaponBuild),nextBase);assert.equal(I.affixValue(growing,growing.affixes[0]),originalAffix);
+    previousBase=nextBase;
+  }
+  assert.throws(()=>I.modify(growing,'enhance'),/already \+12/);
   const rolled=I.makeItem({id:'rolled',slot:'weapon',model:1,rarity:2,origin:'found'},()=>.5);assert.equal(rolled.baseValue,23.04);assert.equal(rolled.itemLevel,1);assert.ok(rolled.affixes.length===2);assert.ok(rolled.affixes.every(a=>a.value>=I.affixRange(rolled,a).min&&a.value<=I.affixRange(rolled,a).max&&!a.ga));
   itemResult=await action('endow',{itemId:mainId});assert.equal(itemResult.status,200);assert.equal(itemResult.data.builds[0].inventoryV2.items.find(i=>i.id===mainId).endowment,1);
   itemResult=await action('socket',{itemId:mainId});assert.equal(itemResult.status,200);
@@ -164,7 +174,7 @@ try {
   const testRanges={life:{min:900,max:1800,modifier:'flat',greaterBonus:100},reduction:{min:7,max:14,modifier:'percent',greaterBonus:2},fire:{min:40,max:80,modifier:'flat',greaterBonus:5},lightning:{min:20,max:80,modifier:'flat',greaterBonus:5},hp:{min:100,max:200,modifier:'flat',greaterBonus:20},armor:{min:10,max:20,modifier:'flat',greaterBonus:5}};
   I.balance.affixRanges.chassis=testRanges;I.balance.greaterAffixChance=0;I.balance.temperSixthChance=1;I.balance.temperAttemptLimit=2;I.balance.transmutationSuccessChances=[1,.9,.8,.7,.6];I.balance.transmutationContinuationChances=[.9,.8,.7,.6];
   const workshop=I.reference('workshop');assert.equal(I.modify(workshop,'temper',{},()=>0),'tempered');assert.equal(workshop.affixes.length,6);assert.equal(workshop.affixes.filter(a=>a.tempered).length,1);assert.equal(workshop.temperingAttempts,1);assert.equal(I.modify(workshop,'enchant',{affixIndex:0},()=>0),'enchanted');assert.equal(workshop.affixes[0].modifier,'flat');assert.equal(workshop.affixes.length,6);
-  const stages=I.reference('stages');for(let stage=0;stage<5;stage++)assert.equal(I.modify(stages,'transmute',{},()=>0),'transmuted');assert.equal(stages.transmutations,5);assert.equal(stages.transmutationAttempts,5);assert.ok(Math.abs(I.baseValue(stages)-1124*1.1**5)<.01);assert.throws(()=>I.modify(stages,'transmute',{},()=>0),/No Transmutation opportunities/);
+  const stages=I.reference('stages');for(let stage=0;stage<5;stage++)assert.equal(I.modify(stages,'transmute',{},()=>0),'transmuted');assert.equal(stages.transmutations,5);assert.equal(stages.transmutationAttempts,5);assert.ok(Math.abs(I.baseValue(stages)-1124*1.09*1.1**5)<.01);assert.throws(()=>I.modify(stages,'transmute',{},()=>0),/No Transmutation opportunities/);
   const failed=I.reference('failed');I.balance.transmutationSuccessChances[0]=.5;assert.equal(I.modify(failed,'transmute',{},()=>.99),'transmute-locked');assert.equal(failed.locked,true);failed.durability=60;I.modify(failed,'repair');assert.equal(failed.durability,100);
   I.balance.transmutationSuccessChances[0]=1;
   const ui=context.window.IroncladEquipmentUI.card(I.reference(),setBuild);assert.equal((ui.match(/class="ga-stars"/g)||[]).length,1);assert.ok(ui.includes('★★★'));assert.ok(!ui.includes('☆'));assert.ok(ui.includes('<b>58</b>'));

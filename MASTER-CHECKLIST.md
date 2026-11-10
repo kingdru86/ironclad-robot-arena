@@ -56,6 +56,12 @@ Dungeon base (November 9): a published, discovered, level-eligible dungeon can n
 
 Character activity ledger (November 9): Recent Activity now lists claimed XP and silver separately from battle outcomes, and records earned equipment in the same transaction as successful turn-battle and legacy match claims. Item receipts use the battle/match ID and persistent character ID for retry safety and slot-reuse privacy. Existing reward claims still show XP and silver; equipment received before this update has no historical item receipt to reconstruct. The net silver summary excludes XP and item records. No migration is required. Local newspaper, turn-battle, match-history, database, TypeScript and production-build checks pass; hosted signed-in visual verification remains open.
 
+Explore town hub (November 9): Forge City now presents a compact operations overview and a left destination sidebar. The Wastelands sidebar reads the same `public/game/explore-nav.json` registry, so implemented future destinations such as Quests can be added in one place. Existing district screens and bank controls remain in place. The Explore mobile menu was checked at 390px without horizontal overflow. Signed-in hosted navigation and Wastelands mobile layout still need visual verification after deployment.
+
+Fixed-world administration (November 9): The owner removed the editable server-management section. Staff retains live status for Seasonal, Blitz, and Eternal, plus the other admin tools. The server-management write route is removed; existing world IDs, saved rosters, round archives, and stored settings remain intact. Public world labels derive from fixed modes rather than editable names or server numbers.
+
+Enhancement stats (November 9): Every +1 enhancement now adds 1% of the saved base armor or weapon damage, up to +12, while retaining the existing +1 BP per level. The item card, derived combat stats and public profile use the same effective base-value calculation. Rolled affixes remain controlled by Endowment. The Level 1 Common and legacy items with no base stat still gain BP but have no base armor or damage to scale. Database and combat regression checks cover the calculation; the exact enhancement balance remains a tuning decision.
+
 **Release gate:** Do not merge or deploy based solely on green CI. Verify completed real authenticated gameplay, persistence, privacy, idempotent rewards and mobile usability on the hosted Site. Avoid assigning a new major subsystem until the first Wastelands hunt/upgrade loop passes.
 
 ---
