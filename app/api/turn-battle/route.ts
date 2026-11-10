@@ -78,12 +78,18 @@ export async function POST(request:Request){
        WHERE p.location_id=l.id AND p.user_id=? AND p.server_id=?)`).bind(body.locationId,serverId,body.region,userId,serverId).first<{id:string;name:string;region:string;kind:string;minimum_level:number;reset_mode:string}>();
      if(!site||site.minimum_level>(build.progression?.level||1))return json({error:'This location is not available to your character.'},403);
      siteCycle=campResetWindow(site.reset_mode,Date.parse(now)).cycle;
+     if(site.reset_mode==='manual'){
+      const reset=await db.prepare(`SELECT event_key AS cycle FROM wasteland_world_events
+       WHERE server_id=? AND location_id=? AND event_type='manual_reset'
+       ORDER BY occurred_at DESC,event_key DESC LIMIT 1`).bind(serverId,site.id).first<{cycle:string}>();
+      siteCycle=reset?.cycle||'initial';
+     }
      const stageField=site.kind==='dungeon'?'dungeonStage':'campStage',cycleField=site.kind==='dungeon'?'dungeonCycle':'campCycle';
      const progress=await db.prepare(`SELECT COALESCE(MAX(CAST(json_extract(state,'$.${stageField}') AS INTEGER)),0) AS stageCleared
       FROM turn_battles WHERE user_id=? AND server_id=? AND status='finished' AND claimed_at IS NOT NULL
        AND json_extract(state,'$.characterId')=? AND json_extract(state,'$.locationId')=?
        AND json_extract(state,'$.outcome')='victory'
-       AND (? IS NULL OR json_extract(state,'$.${cycleField}')=?)`).bind(userId,serverId,characterId,site.id,siteCycle,siteCycle).first<{stageCleared:number}>();
+       AND (? IS NULL OR COALESCE(json_extract(state,'$.${cycleField}'),'initial')=?)`).bind(userId,serverId,characterId,site.id,siteCycle,siteCycle).first<{stageCleared:number}>();
      if((progress?.stageCleared||0)>=2)return json({error:'This location has already been cleared by this character.'},409);
      siteStage=(progress?.stageCleared||0)+1;
     }

@@ -127,6 +127,16 @@ try{
  const dailyRecord=(await get('scout-a')).data.discoveries.find(location=>location.id==='camp-record');
  assert.equal(dailyRecord.campStageCleared,1);
  assert.equal(dailyRecord.nextCampResetAt,cycle.nextResetAt);
+ sql.prepare("UPDATE wasteland_locations SET reset_mode='manual' WHERE id='camp-record'").run();
+ assert.equal((await get('scout-a')).data.discoveries.find(location=>location.id==='camp-record').campStageCleared,2,'Historical manual clears remain secured before a staff reset.');
+ const manualCycle='manual-reset:camp-record:'+crypto.randomUUID();
+ sql.prepare("INSERT INTO wasteland_world_events(event_key,server_id,location_id,event_type,title,body,occurred_at) VALUES(?,?,?,'manual_reset','Manual replay reset','A new cycle opened.',?)").run(manualCycle,'vanguard','camp-record',new Date(Date.now()+2000).toISOString());
+ const manualRecord=(await get('scout-a')).data.discoveries.find(location=>location.id==='camp-record');
+ assert.equal(manualRecord.campStageCleared,0,'Staff reset starts a fresh manual clear cycle.');
+ assert.equal(manualRecord.firstCampClearAt,firstCampClear,'Staff reset preserves the original first clear.');
+ assert.equal((await get('scout-a')).data.events.some(event=>event.type==='manual_reset'),false,'Administrative reset tokens stay out of the public event feed.');
+ recordBattle('manual-patrol',characterA.publicCharacterId,'victory',now,'vanguard',1,manualCycle);
+ assert.equal((await get('scout-a')).data.discoveries.find(location=>location.id==='camp-record').campStageCleared,1,'Only the new manual cycle advances after reset.');
  assert.equal(campResetWindow('weekly',Date.parse('2026-11-11T12:00:00Z')).cycle,'2026-11-09T00:00:00.000Z','Weekly replays begin Monday UTC.');
  assert.equal(campResetWindow('manual',Date.now()).cycle,null,'Manual mode remains inactive.');
  sql.prepare('INSERT INTO wasteland_locations(id,server_id,name,region,kind,description,minimum_level,discovery_chance,visibility,reveal_mode,reset_mode,created_at,updated_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
@@ -150,7 +160,7 @@ try{
  sql.prepare('UPDATE server_robot_saves SET payload=? WHERE user_id=? AND server_id=?').run(JSON.stringify([characterA,{...secondCharacter,publicCharacterId:crypto.randomUUID()}]),'scout-a','vanguard');
  assert.equal((await get('scout-a')).data.scanLog.length,0,'Reusing a character slot cannot inherit a deleted robot’s reports.');
  await writeFile(path.join(temp,'admin-auth.mjs'),`export async function getChatGPTUser(){return globalThis.__adminAllowed?{userId:'owner'}:null;} export function hasAdminPermission(){return globalThis.__adminAllowed;}`);
- await writeFile(path.join(temp,'admin-audit.mjs'),`export function adminAuditStatement(db){return db.prepare("INSERT INTO admin_audit_logs(id,actor_user_id,action,target_type,summary,occurred_at) VALUES('audit-first','owner','wasteland.first_clears.reconcile','wasteland_first_clear','Reconciled first clears','2026-11-09T00:00:00.000Z')").bind();}`);
+ await writeFile(path.join(temp,'admin-audit.mjs'),`export function adminAuditStatement(db,input){return db.prepare("INSERT INTO admin_audit_logs(id,actor_user_id,action,target_type,summary,occurred_at) SELECT ?,?,?,?,?,? WHERE changes()>0").bind(crypto.randomUUID(),input.actorUserId,input.action,input.targetType,input.summary,input.occurredAt||'2026-11-09T00:00:00.000Z');}`);
  const adminSource=(await readFile('app/api/admin/wastelands/first-clears/route.ts','utf8'))
   .replace("import { env } from 'cloudflare:workers';",'const env=globalThis.__ironcladTestEnv;')
   .replace("'../../../../chatgpt-auth'","'./admin-auth.mjs'")
@@ -169,5 +179,28 @@ try{
  assert.equal(sql.prepare("SELECT occurred_at FROM wasteland_world_events WHERE event_key='first-clear:camp-record'").get().occurred_at,firstCampClear,'An older historical clear supersedes a later live record.');
  assert.equal((await reconcile(adminRequest())).status,200,'Historical reconciliation can be retried.');
  assert.equal(sql.prepare("SELECT COUNT(*) AS count FROM wasteland_world_events WHERE event_type='first_clear'").get().count,2,'Retries do not duplicate public first clears.');
- console.log('PASS: Wastelands discovery, scavenging, ambush scans, private progress, world firsts, and authorized idempotent first-clear reconciliation.');
+ const resetSource=(await readFile('app/api/admin/wastelands/reset/route.ts','utf8'))
+  .replace("import { env } from 'cloudflare:workers';",'const env=globalThis.__ironcladTestEnv;')
+  .replace("import { z } from 'zod';",'const z=globalThis.__ironcladTestZod;')
+  .replace("'../../../../chatgpt-auth'","'./admin-auth.mjs'")
+  .replace("'../../../../../lib/admin'","'./admin-auth.mjs'")
+  .replace("'../../../../../lib/admin-audit'","'./admin-audit.mjs'");
+ await compile('admin-reset.mjs',resetSource);
+ globalThis.__ironcladTestZod=(await import('zod')).z;
+ const {POST:reset}=await import(pathToFileURL(path.join(temp,'admin-reset.mjs')));
+ const resetLocationId=crypto.randomUUID(),resetRequestId=crypto.randomUUID();
+ sql.prepare('INSERT INTO wasteland_locations(id,server_id,name,region,kind,description,minimum_level,discovery_chance,visibility,reveal_mode,reset_mode,created_at,updated_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+  .run(resetLocationId,'vanguard','Manual Camp','outskirts','raider-camp','A replayable camp.',1,10000,'published','global','manual',now,now,'owner');
+ const resetRequest=(id=resetRequestId,confirmed=true)=>new Request('https://arena.example/api/admin/wastelands/reset',{method:'POST',headers:{Origin:'https://arena.example','Content-Type':'application/json'},body:JSON.stringify({locationId:resetLocationId,requestId:id,confirmed})});
+ globalThis.__adminAllowed=false;
+ assert.equal((await reset(resetRequest())).status,401,'Guests cannot reset a camp.');
+ globalThis.__adminAllowed=true;
+ assert.equal((await reset(resetRequest(resetRequestId,false))).status,400,'Reset requires explicit confirmation.');
+ const resetResponse=await reset(resetRequest());
+ assert.equal(resetResponse.status,200,await resetResponse.text());
+ assert.equal(sql.prepare("SELECT COUNT(*) AS count FROM wasteland_world_events WHERE location_id=? AND event_type='manual_reset'").get(resetLocationId).count,1);
+ assert.equal((await reset(resetRequest())).status,200,'The same reset token can be safely retried.');
+ assert.equal(sql.prepare("SELECT COUNT(*) AS count FROM wasteland_world_events WHERE location_id=? AND event_type='manual_reset'").get(resetLocationId).count,1,'Retry cannot open another cycle.');
+ assert.equal(sql.prepare("SELECT COUNT(*) AS count FROM admin_audit_logs WHERE action='wasteland.location.manual_reset'").get().count,1,'Exactly one reset audit entry is saved.');
+ console.log('PASS: Wastelands discovery, scavenging, ambush scans, private progress, world firsts, staff manual cycles, and authorized reconciliation.');
 }finally{sql?.close();await rm(temp,{recursive:true,force:true});}

@@ -12,7 +12,7 @@ export const wastelandVisibility=['draft','published','disabled'] as const;
 export const wastelandRevealModes=['global','rumor','secret'] as const;
 export const wastelandResets=['never','daily','weekly','manual'] as const;
 // UTC windows give every server the same authoritative replay boundary. Manual
-// resets remain reserved until an audited administrator reset action exists.
+// cycles are keyed by audited reset events and resolved by the battle routes.
 export function campResetWindow(mode:string,nowMs:number){
  if(mode!=='daily'&&mode!=='weekly')return{cycle:null,nextResetAt:null};
  const day=86_400_000,date=new Date(nowMs);

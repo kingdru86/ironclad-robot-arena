@@ -84,7 +84,7 @@ export async function GET(request:Request){
       FROM wasteland_discoveries d JOIN wasteland_locations l ON l.id=d.location_id
       WHERE d.server_id=? AND l.reveal_mode!='secret'
       ORDER BY d.discovered_at DESC LIMIT 40`).bind(serverId).all<any>(),
-   env.DB!.prepare('SELECT event_type AS type,title,body,occurred_at AS occurredAt FROM wasteland_world_events WHERE server_id=? ORDER BY occurred_at DESC LIMIT 20').bind(serverId).all<any>(),
+   env.DB!.prepare("SELECT event_type AS type,title,body,occurred_at AS occurredAt FROM wasteland_world_events WHERE server_id=? AND event_type IN ('first_discovery','first_clear') ORDER BY occurred_at DESC LIMIT 20").bind(serverId).all<any>(),
    env.DB!.prepare('SELECT explored_at_ms FROM wasteland_exploration_cooldowns WHERE user_id=? AND server_id=?').bind(userId,serverId).first<{explored_at_ms:number}>(),
    env.DB!.prepare(`SELECT json_extract(b.state,'$.locationId') AS locationId,COUNT(*) AS patrolsCleared,
      MAX(b.claimed_at) AS lastPatrolAt,
@@ -93,12 +93,14 @@ export async function GET(request:Request){
      COALESCE(MAX(CASE
        WHEN l.reset_mode='daily' AND json_extract(b.state,'$.campCycle')=? THEN CAST(json_extract(b.state,'$.campStage') AS INTEGER)
        WHEN l.reset_mode='weekly' AND json_extract(b.state,'$.campCycle')=? THEN CAST(json_extract(b.state,'$.campStage') AS INTEGER)
-       WHEN l.reset_mode NOT IN ('daily','weekly') THEN CAST(json_extract(b.state,'$.campStage') AS INTEGER)
+       WHEN l.reset_mode='manual' AND COALESCE(json_extract(b.state,'$.campCycle'),'initial')=COALESCE((SELECT e.event_key FROM wasteland_world_events e WHERE e.server_id=l.server_id AND e.location_id=l.id AND e.event_type='manual_reset' ORDER BY e.occurred_at DESC,e.event_key DESC LIMIT 1),'initial') THEN CAST(json_extract(b.state,'$.campStage') AS INTEGER)
+       WHEN l.reset_mode NOT IN ('daily','weekly','manual') THEN CAST(json_extract(b.state,'$.campStage') AS INTEGER)
        ELSE 0 END),0) AS stageCleared,
      COALESCE(MAX(CASE
        WHEN l.reset_mode='daily' AND json_extract(b.state,'$.dungeonCycle')=? THEN CAST(json_extract(b.state,'$.dungeonStage') AS INTEGER)
        WHEN l.reset_mode='weekly' AND json_extract(b.state,'$.dungeonCycle')=? THEN CAST(json_extract(b.state,'$.dungeonStage') AS INTEGER)
-       WHEN l.reset_mode NOT IN ('daily','weekly') THEN CAST(json_extract(b.state,'$.dungeonStage') AS INTEGER)
+       WHEN l.reset_mode='manual' AND COALESCE(json_extract(b.state,'$.dungeonCycle'),'initial')=COALESCE((SELECT e.event_key FROM wasteland_world_events e WHERE e.server_id=l.server_id AND e.location_id=l.id AND e.event_type='manual_reset' ORDER BY e.occurred_at DESC,e.event_key DESC LIMIT 1),'initial') THEN CAST(json_extract(b.state,'$.dungeonStage') AS INTEGER)
+       WHEN l.reset_mode NOT IN ('daily','weekly','manual') THEN CAST(json_extract(b.state,'$.dungeonStage') AS INTEGER)
        ELSE 0 END),0) AS dungeonRoomsCleared FROM turn_battles b
      JOIN wasteland_locations l ON l.id=json_extract(b.state,'$.locationId') AND l.server_id=b.server_id
      WHERE b.user_id=? AND b.server_id=? AND b.status='finished' AND b.claimed_at IS NOT NULL

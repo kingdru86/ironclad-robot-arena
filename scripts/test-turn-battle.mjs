@@ -265,6 +265,16 @@ try {
   assert.match(result.data.battle.campCycle, /^\d{4}-\d\d-\d\dT00:00:00.000Z$/);
   assert.equal((await post({ action: 'turn', battleId: result.data.battle.id, version: 1, command: 'run' })).data.battle.outcome, 'escaped');
   assert.equal(sql.prepare("SELECT COUNT(*) AS count FROM turn_battles WHERE json_extract(state,'$.locationId')='camp-open' AND claimed_at IS NOT NULL").get().count, 2, 'Replay leaves historical rewards and clears untouched.');
+  sql.prepare("UPDATE wasteland_locations SET reset_mode='manual' WHERE id='camp-open'").run();
+  assert.equal((await post({action:'start',pilot:1,source:'wastelands',region:'outskirts',locationId:'camp-open'})).status,409,'A manual camp remains cleared until staff opens a new cycle.');
+  const manualCycle='manual-reset:camp-open:'+crypto.randomUUID();
+  sql.prepare("INSERT INTO wasteland_world_events(event_key,server_id,location_id,event_type,title,body,occurred_at) VALUES(?,?,?,'manual_reset','Manual replay reset','A new cycle opened.',?)").run(manualCycle,serverId,'camp-open',new Date(Date.now()+1000).toISOString());
+  result=await post({action:'start',pilot:1,source:'wastelands',region:'outskirts',locationId:'camp-open'});
+  assert.equal(result.status,200,JSON.stringify(result.data));
+  assert.equal(result.data.battle.campStage,1,'Manual reset reopens the first camp stage.');
+  assert.equal(result.data.battle.campCycle,manualCycle,'Battle snapshots use the staff reset cycle.');
+  assert.equal((await post({action:'turn',battleId:result.data.battle.id,version:1,command:'run'})).data.battle.outcome,'escaped');
+  assert.equal(sql.prepare("SELECT COUNT(*) AS count FROM turn_battles WHERE json_extract(state,'$.locationId')='camp-open' AND claimed_at IS NOT NULL").get().count,2,'Manual reset preserves previous rewards and history.');
   addLocation('dungeon-hidden',serverId,'dungeon');
   assert.equal((await post({action:'start',pilot:1,source:'wastelands',region:'outskirts',locationId:'dungeon-hidden'})).status,403,'Undiscovered dungeons are private.');
   addLocation('dungeon-open',serverId,'dungeon');discover('dungeon-open');

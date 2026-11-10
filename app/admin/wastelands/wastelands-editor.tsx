@@ -1,5 +1,5 @@
 'use client';
-import { useCallback,useEffect,useState,type FormEvent } from 'react';
+import { useCallback,useEffect,useRef,useState,type FormEvent } from 'react';
 type Location={id:string;serverId:string;name:string;description:string;region:string;kind:string;minimumLevel:number;discoveryChance:number;revealMode:string;resetMode:string;visibility:string;firstCallsign:string|null;firstCharacter:string|null};
 const kinds=['dungeon','world-boss','raider-camp','hidden-facility','event'];
 const regions=['outskirts','scrapyard','dead-highway','forbidden-wastes'];
@@ -8,6 +8,7 @@ export default function WastelandsEditor({servers}:{servers:{id:string;name:stri
  const [locations,setLocations]=useState<Location[]>([]);
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState('');
  const [backfillCursor,setBackfillCursor]=useState<string|undefined>();
+ const resetRequests=useRef(new Map<string,string>());
  const [serverId,setServerId]=useState(servers[0]?.id||'');
  const [name,setName]=useState(''),[description,setDescription]=useState('');
  const [kind,setKind]=useState('dungeon'),[region,setRegion]=useState('scrapyard');
@@ -43,6 +44,19 @@ export default function WastelandsEditor({servers}:{servers:{id:string;name:stri
    setMessage(`Checked ${processed} public camp and dungeon locations; ${recorded} historical first-clear records added or corrected.${done?'':' Run again to continue.'}`);
   }catch(e){setError(e instanceof Error?e.message:'Could not reconcile first clears.');}finally{setBusy(false);}
  }
+ async function resetLocation(loc:Location){
+  if(busy||!window.confirm(`Open a new manual clear cycle for ${loc.name}? Previous battles, rewards and first-clear records will be preserved.`))return;
+  setBusy(true);setError('');setMessage('');
+  const requestId=resetRequests.current.get(loc.id)||crypto.randomUUID();
+  resetRequests.current.set(loc.id,requestId);
+  try{
+   const response=await fetch('/api/admin/wastelands/reset',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({locationId:loc.id,requestId,confirmed:true})});
+   const result=await response.json() as {error?:string;applied?:boolean};
+   if(!response.ok)throw Error(result.error||'Manual reset failed.');
+   resetRequests.current.delete(loc.id);
+   setMessage(result.applied?`${loc.name} is open for a new clear cycle.`:`${loc.name} was already reset by this request.`);
+  }catch(e){setError(e instanceof Error?e.message:'Manual reset failed. Retry the same action.');}finally{setBusy(false);}
+ }
  const labelStyle={display:'grid',gap:5,fontSize:12,fontWeight:700,color:'#aebed1'} as const;
  const inputStyle={background:'#111b28',color:'#fff',padding:10,border:'1px solid #526178',borderRadius:5,width:'100%'} as const;
  return <section style={{display:'grid',gap:24,padding:'20px 0'}}>
@@ -57,7 +71,7 @@ export default function WastelandsEditor({servers}:{servers:{id:string;name:stri
     <label style={labelStyle}>Minimum Level<input style={inputStyle} type="number" min={1} max={70} value={minimumLevel} onChange={e=>setMinimumLevel(Number(e.target.value))}/></label>
     <label style={labelStyle}>Discovery Chance (1–10,000)<input style={inputStyle} type="number" min={1} max={10000} value={discoveryChance} onChange={e=>setDiscoveryChance(Number(e.target.value))}/></label>
     <label style={labelStyle}>Announcement Privacy<select style={inputStyle} value={revealMode} onChange={e=>setRevealMode(e.target.value)}><option value="rumor">Rumor (no exact location)</option><option value="global">Reveal Location Name</option><option value="secret">Completely Secret</option></select></label>
-    <label style={labelStyle}>Raider Camp Replay<select style={inputStyle} value={resetMode} onChange={e=>setResetMode(e.target.value)}><option value="never">Never</option><option value="daily">Daily (00:00 UTC)</option><option value="weekly">Weekly (Monday 00:00 UTC)</option><option value="manual">Manual (not active yet)</option></select></label>
+    <label style={labelStyle}>Camp / Dungeon Replay<select style={inputStyle} value={resetMode} onChange={e=>setResetMode(e.target.value)}><option value="never">Never</option><option value="daily">Daily (00:00 UTC)</option><option value="weekly">Weekly (Monday 00:00 UTC)</option><option value="manual">Manual (staff reset)</option></select></label>
    </div>
    <label style={labelStyle}>Name<input style={inputStyle} required minLength={3} maxLength={80} value={name} onChange={e=>setName(e.target.value)} placeholder="The Abyssal Forge"/></label>
    <label style={labelStyle}>Description<textarea style={inputStyle} required minLength={5} maxLength={600} rows={3} value={description} onChange={e=>setDescription(e.target.value)} placeholder="An ancient mechanical gate lies buried in the ruins."/></label>
@@ -77,6 +91,7 @@ export default function WastelandsEditor({servers}:{servers:{id:string;name:stri
      {loc.visibility!=='disabled'&&<button disabled={busy} onClick={()=>void update(loc.id,'disabled')} type="button">DISABLE</button>}
      {loc.visibility!=='draft'&&<button disabled={busy} onClick={()=>void update(loc.id,'draft')} type="button">SET DRAFT</button>}
      {loc.revealMode!=='global'&&<button disabled={busy} onClick={()=>void update(loc.id,loc.visibility,'global')} type="button">PUBLICLY REVEAL</button>}
+     {loc.resetMode==='manual'&&loc.visibility==='published'&&['raider-camp','dungeon'].includes(loc.kind)&&<button disabled={busy} onClick={()=>void resetLocation(loc)} type="button">OPEN NEW CLEAR CYCLE</button>}
     </div>
    </article>)}
   </section>
