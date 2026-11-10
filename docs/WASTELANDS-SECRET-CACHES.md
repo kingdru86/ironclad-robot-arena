@@ -1,0 +1,7 @@
+# Secret Scrap caches (beta)
+
+Migration `0033_wasteland_secret_caches.sql` adds one configurable cache per dungeon and private outcomes keyed by cache, world, persistent character ID, and replay cycle. No live cache, chance, or award amount is seeded. Admin → Wastelands starts each cache disabled with unset chance and amount. Staff with `manage_servers` may configure a chance below 100% and a positive Scrap amount within the existing one-billion material cap. Edits validate origin and revision and write an admin audit entry.
+
+After a character claims a room-one victory, the server rolls any enabled cache once. A successful roll adds the configured Scrap to the existing shared material bank in the same save update and D1 batch as XP, credits, equipment, the reward ledger, and the private cache outcome. The cache does not grant equipment, bypass the 30-slot inventory cap, or modify the normal Battle Power and progression formulas. Repeated reward claims cannot duplicate Scrap. If the bank cannot hold the award, normal battle rewards still save, but no cache Scrap is granted; that cycle's outcome records zero awarded and cannot be rerolled by refresh.
+
+The reward panel immediately shows a successful cache award. The activity ledger stores the actual amount as loot for that character. Cache configuration and failed rolls are unavailable to guests and other players. Signed-in hosted and mobile verification remain open. Future cache contents, gear and special resources need their own approved reward rules.

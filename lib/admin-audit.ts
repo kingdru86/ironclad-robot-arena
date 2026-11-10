@@ -1,6 +1,6 @@
 import { env } from 'cloudflare:workers';
 
-export const adminAuditActions=['server.settings.update','announcement.publish','announcement.delete','wasteland.location.create','wasteland.location.update','wasteland.location.manual_reset','wasteland.secret_branch.save','wasteland.dungeon_link.save','wasteland.first_clears.reconcile','item.test_grant','item.mythic_grant','account.note.create','account.note.delete'] as const;
+export const adminAuditActions=['server.settings.update','announcement.publish','announcement.delete','wasteland.location.create','wasteland.location.update','wasteland.location.manual_reset','wasteland.secret_branch.save','wasteland.dungeon_link.save','wasteland.secret_cache.save','wasteland.first_clears.reconcile','item.test_grant','item.mythic_grant','account.note.create','account.note.delete'] as const;
 export type AdminAuditAction=typeof adminAuditActions[number];
 export type AdminAuditEntry={id:string;actorUserId:string;actorCallsign:string|null;action:string;targetType:string;targetId:string|null;worldId:string|null;worldName:string|null;summary:string;occurredAt:string};
 

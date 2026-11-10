@@ -316,3 +316,19 @@ export const wastelandDungeonLinkOutcomes=sqliteTable('wasteland_dungeon_link_ou
  revealed:integer('revealed',{mode:'boolean'}).notNull(),rolledAt:text('rolled_at').notNull(),
 },t=>[primaryKey({columns:[t.linkId,t.serverId,t.characterId,t.cycle]}),
  index('wasteland_dungeon_link_outcomes_character_idx').on(t.userId,t.serverId,t.characterId)]);
+
+export const wastelandSecretCaches=sqliteTable('wasteland_secret_caches',{
+ id:text('id').primaryKey(),serverId:text('server_id').notNull(),
+ locationId:text('location_id').notNull().references(()=>wastelandLocations.id),
+ chanceBasisPoints:integer('chance_basis_points'),scrapAmount:integer('scrap_amount'),
+ enabled:integer('enabled',{mode:'boolean'}).notNull().default(false),revision:integer('revision').notNull().default(1),
+ createdBy:text('created_by').notNull(),createdAt:text('created_at').notNull(),updatedAt:text('updated_at').notNull(),
+},t=>[uniqueIndex('wasteland_secret_caches_location_unique').on(t.locationId)]);
+
+export const wastelandSecretCacheOutcomes=sqliteTable('wasteland_secret_cache_outcomes',{
+ cacheId:text('cache_id').notNull().references(()=>wastelandSecretCaches.id),serverId:text('server_id').notNull(),
+ userId:text('user_id').notNull(),characterId:text('character_id').notNull(),cycle:text('cycle').notNull(),
+ revealed:integer('revealed',{mode:'boolean'}).notNull(),scrapAwarded:integer('scrap_awarded').notNull().default(0),
+ rolledAt:text('rolled_at').notNull(),
+},t=>[primaryKey({columns:[t.cacheId,t.serverId,t.characterId,t.cycle]}),
+ index('wasteland_secret_cache_outcomes_character_idx').on(t.userId,t.serverId,t.characterId)]);

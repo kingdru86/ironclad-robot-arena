@@ -2,6 +2,7 @@
 import { useCallback,useEffect,useRef,useState,type FormEvent } from 'react';
 import SecretBranchEditor from './secret-branch-editor';
 import DungeonLinkEditor from './dungeon-link-editor';
+import SecretCacheEditor from './secret-cache-editor';
 type Location={id:string;serverId:string;name:string;description:string;region:string;kind:string;minimumLevel:number;discoveryChance:number;revealMode:string;resetMode:string;visibility:string;firstCallsign:string|null;firstCharacter:string|null};
 const kinds=['dungeon','world-boss','raider-camp','hidden-facility','event'];
 const regions=['outskirts','scrapyard','dead-highway','forbidden-wastes'];
@@ -65,6 +66,7 @@ export default function WastelandsEditor({servers}:{servers:{id:string;name:stri
   <section style={{display:'flex',alignItems:'center',gap:14,flexWrap:'wrap',padding:18,background:'#162130',border:'1px solid #354559',borderRadius:10}}><div><h2 style={{margin:'0 0 5px'}}>Historical First Clears</h2><p style={{margin:0,color:'#adbcd0'}}>Find the earliest claimed commander and guardian victories. Existing saves and rewards stay untouched.</p></div><button type="button" disabled={busy} onClick={()=>void reconcileFirstClears()}>{busy?'CHECKING…':'RECONCILE FIRST CLEARS'}</button></section>
   <SecretBranchEditor locations={locations}/>
   <DungeonLinkEditor locations={locations}/>
+  <SecretCacheEditor locations={locations}/>
   <form onSubmit={e=>void create(e)} style={{display:'grid',gap:16,background:'#162130',padding:22,border:'1px solid #354559',borderRadius:10}}>
    <h2 style={{margin:0}}>Create Hidden Location</h2>
    <p style={{margin:0,color:'#adbcd0'}}>New locations remain invisible until an administrator publishes them. Discovery chance is measured in basis points (100 = 1% per selected scan).</p>

@@ -289,5 +289,24 @@ try{
  sql.prepare('INSERT INTO wasteland_player_discoveries(user_id,server_id,location_id,character_id,discovered_at) VALUES(?,?,?,?,?)')
   .run('scout-a','vanguard',alternateTarget,characterA.publicCharacterId,now);
  assert.equal((await saveLink(linkRequest(alternateTarget,9999,true,null,freshSource))).status,409,'An already discovered destination cannot be made a secret linked dungeon.');
+ const cacheSource=(await readFile('app/api/admin/wastelands/secret-caches/route.ts','utf8'))
+  .replace("import { env } from 'cloudflare:workers';",'const env=globalThis.__ironcladTestEnv;')
+  .replace("import { z } from 'zod';",'const z=globalThis.__ironcladTestZod;')
+  .replace("'../../../../chatgpt-auth'","'./admin-auth.mjs'")
+  .replace("'../../../../../lib/admin'","'./admin-auth.mjs'")
+  .replace("'../../../../../lib/admin-audit'","'./admin-audit.mjs'");
+ await compile('admin-secret-caches.mjs',cacheSource);
+ const {POST:saveCache,GET:getCaches}=await import(pathToFileURL(path.join(temp,'admin-secret-caches.mjs')));
+ const cacheRequest=(chanceBasisPoints,scrapAmount,enabled,revision)=>new Request('https://arena.example/api/admin/wastelands/secret-caches',{method:'POST',headers:{Origin:'https://arena.example','Content-Type':'application/json'},body:JSON.stringify({locationId:configDungeonId,chanceBasisPoints,scrapAmount,enabled,revision})});
+ globalThis.__adminAllowed=false;
+ assert.equal((await getCaches()).status,401,'Guests cannot inspect secret cache configuration.');
+ assert.equal((await saveCache(cacheRequest(null,null,false,null))).status,401,'Guests cannot configure secret caches.');
+ globalThis.__adminAllowed=true;
+ assert.equal((await saveCache(cacheRequest(null,2,true,null))).status,400,'Enabled caches need a configured chance.');
+ assert.equal((await saveCache(cacheRequest(500,null,true,null))).status,400,'Enabled caches need a configured award.');
+ assert.equal((await saveCache(cacheRequest(null,null,false,null))).status,200,'A cache can be drafted disabled.');
+ assert.equal((await saveCache(cacheRequest(10000,2,true,1))).status,400,'A cache cannot be guaranteed.');
+ assert.equal((await saveCache(cacheRequest(9999,2,true,1))).status,200,'Staff can enable a configured Scrap cache.');
+ assert.equal((await saveCache(cacheRequest(9999,2,true,1))).status,409,'Stale cache edits are rejected.');
  console.log('PASS: Wastelands discovery, private secret boss and linked dungeon outcomes, staff configuration, manual cycles, and authorized reconciliation.');
 }finally{sql?.close();await rm(temp,{recursive:true,force:true});}

@@ -307,6 +307,9 @@ try {
   const linkId=crypto.randomUUID();
   sql.prepare('INSERT INTO wasteland_dungeon_links(id,server_id,source_location_id,target_location_id,chance_basis_points,enabled,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?)')
     .run(linkId,serverId,'dungeon-conduit','dungeon-linked',9999,1,user,now,now);
+  const cacheId=crypto.randomUUID();
+  sql.prepare('INSERT INTO wasteland_secret_caches(id,server_id,location_id,chance_basis_points,scrap_amount,enabled,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?)')
+    .run(cacheId,serverId,'dungeon-conduit',9999,2,1,user,now,now);
   assert.equal((await post({action:'start',pilot:1,source:'wastelands',region:'outskirts',locationId:'dungeon-linked'})).status,403,'The linked destination is locked before a guardian claim.');
   const secretId=crypto.randomUUID();
   sql.prepare('INSERT INTO wasteland_secret_branches(id,server_id,parent_location_id,name,chance_basis_points,enabled,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?)')
@@ -326,8 +329,15 @@ try {
     conduitState.enemy.hp=1;conduitState.enemy.dodge=0;conduitState.enemy.block=0;
     sql.prepare('UPDATE turn_battles SET state=? WHERE id=?').run(JSON.stringify(conduitState),conduit.id);
     assert.equal((await post({action:'turn',battleId:conduit.id,version:1,command:'skill',choice:'class-technique'})).data.battle.outcome,'victory');
+    const scrapBefore=save().find(Boolean).inventoryV2.materials?.scrap||0;
     const conduitClaim=await post({action:'claim',battleId:conduit.id,version:2});
     assert.equal(conduitClaim.status,200,'Each room still uses the existing single reward claim.');
+    if(room===1){
+      assert.equal(conduitClaim.data.secretCache?.scrap,2,'The configured cache awards Scrap only after a claimed room-one victory.');
+      assert.equal(save().find(Boolean).inventoryV2.materials.scrap,scrapBefore+2,'Cache Scrap is saved in the shared bank.');
+      assert.equal((await post({action:'claim',battleId:conduit.id,version:2})).status,409,'Retrying a claim cannot duplicate cache Scrap.');
+      assert.equal(save().find(Boolean).inventoryV2.materials.scrap,scrapBefore+2);
+    }
     if(room===2)assert.equal(conduitClaim.data.linkedDungeon?.name,'DUNGEON-LINKED','A guardian claim may reveal the configured destination.');
     if(room===1){
       const outcome=sql.prepare('SELECT revealed,cycle FROM wasteland_secret_outcomes WHERE branch_id=? AND character_id=?').get(secretId,save()[1].publicCharacterId);
@@ -350,11 +360,30 @@ try {
     }
   }
   assert.equal(sql.prepare('SELECT COUNT(*) AS count FROM wasteland_dungeon_link_outcomes WHERE link_id=?').get(linkId).count,1,'The guardian rolls the linked entrance once.');
+  const cacheOutcome=sql.prepare('SELECT revealed,scrap_awarded AS scrapAwarded FROM wasteland_secret_cache_outcomes WHERE cache_id=?').get(cacheId);
+  assert.equal(cacheOutcome.revealed,1);
+  assert.equal(cacheOutcome.scrapAwarded,2,'Cache outcome records its actual award once.');
   const linkedStart=await post({action:'start',pilot:1,source:'wastelands',region:'outskirts',locationId:'dungeon-linked'});
   assert.equal(linkedStart.status,200,JSON.stringify(linkedStart.data));
   assert.equal(linkedStart.data.battle.dungeonStage,1,'A linked destination starts its own ordinary dungeon progression.');
   assert.equal(linkedStart.data.battle.tier,'regular','The linked destination uses canonical room combat.');
   assert.equal((await post({action:'turn',battleId:linkedStart.data.battle.id,version:1,command:'run'})).status,200,'Retreating from a linked room cannot claim a reward.');
+  const capped=save();capped.find(Boolean).inventoryV2.materials={scrap:1000000000};
+  if(capped[1].inventoryV2.items.length>=I.backpackCapacity)capped[1].inventoryV2.items.pop();
+  sql.prepare('UPDATE server_robot_saves SET payload=?,revision=revision+1 WHERE user_id=? AND server_id=?').run(JSON.stringify(capped),user,serverId);
+  const cappedCacheId=crypto.randomUUID();
+  sql.prepare('INSERT INTO wasteland_secret_caches(id,server_id,location_id,chance_basis_points,scrap_amount,enabled,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?)')
+    .run(cappedCacheId,serverId,'dungeon-linked',9999,2,1,user,now,now);
+  const cappedStart=await post({action:'start',pilot:1,source:'wastelands',region:'outskirts',locationId:'dungeon-linked'});
+  assert.equal(cappedStart.status,200);
+  const cappedState=JSON.parse(sql.prepare('SELECT state FROM turn_battles WHERE id=?').get(cappedStart.data.battle.id).state);
+  cappedState.enemy.hp=1;cappedState.enemy.dodge=0;cappedState.enemy.block=0;
+  sql.prepare('UPDATE turn_battles SET state=? WHERE id=?').run(JSON.stringify(cappedState),cappedStart.data.battle.id);
+  assert.equal((await post({action:'turn',battleId:cappedStart.data.battle.id,version:1,command:'skill',choice:'class-technique'})).data.battle.outcome,'victory');
+  const cappedClaim=await post({action:'claim',battleId:cappedStart.data.battle.id,version:2});
+  assert.equal(cappedClaim.status,200,'Ordinary dungeon rewards still save when the material bank is full.');
+  assert.equal(cappedClaim.data.secretCache,null,'A cache cannot overflow the material cap.');
+  assert.equal(save().find(Boolean).inventoryV2.materials.scrap,1000000000);
   assert.equal(sql.prepare("SELECT COUNT(*) AS count FROM wasteland_world_events WHERE event_key='first-clear:dungeon-open' AND event_type='first_clear'").get().count,1,'Only a claimed guardian victory creates the dungeon first-clear record.');
   sql.prepare("DELETE FROM wasteland_world_events WHERE event_type='first_clear'").run();
   const backfill=await readFile('scripts/backfill-wasteland-first-clears.sql','utf8');
