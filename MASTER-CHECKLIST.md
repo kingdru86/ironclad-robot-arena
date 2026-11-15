@@ -360,6 +360,7 @@ Planning update (November 4, 2026). This is a long-term design backlog appended 
 - [x] Link guests to the working Hall of Fame, login, and registration routes.
 - [x] Keep `/login` visually continuous with the public index hero, navigation, robot backdrop, responsive access card, and registration action while preserving both sign-in providers.
 - [x] Replace the lower homepage marketing sections with one hero: three registry-driven world cycle cards in a row, the robot introduction, guest Hall of Fame access, and account login. Retain registration in the shared public navigation.
+- [x] Fit the complete guest homepage hero and login panel in common desktop viewports (1024×768, 1280×720, and 1465×720) by sizing the heading, panels, and spacing to the available height. Keep the mobile form and links at readable sizes.
 - [x] Add the public `ACTIVES` destination backed by the five-minute presence window; expose only callsign and active-world identity, never account IDs or authentication data.
 - [x] Add responsive two/three-column desktop layouts and stacked mobile layouts without changing game interfaces.
 - [x] Complete local and published desktop/390px phone-width visual verification; live version 112 preserves the responsive login, navigation, world status and public content flow.
