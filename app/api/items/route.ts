@@ -40,7 +40,14 @@ export async function POST(request:Request){
   else{
    if(!b.inventoryV2)return json({error:'Initialize equipment first.'},400);
    const inv=b.inventoryV2;
-   if(body.action==='craft'&&body.recipeId){
+   if(body.action==='buyVendor'){
+    if(body.confirmed!==true)return json({error:'Review and confirm this purchase first.'},400);
+    const purchase=I.vendorPurchase(b,body.stockId,()=>crypto.randomUUID());
+    body.itemId=purchase.item?.id??null;
+    itemName=purchase.item?.name??purchase.stock.name;
+    saleAmount=-purchase.stock.price;
+    outcome='purchased';
+   }else if(body.action==='craft'&&body.recipeId){
     if(body.confirmed!==true)return json({error:'Review and confirm the recipe first.'},400);
     const crafted=I.craftEquipment(b,builds.find(Boolean).inventoryV2,{id:crypto.randomUUID(),recipeId:body.recipeId,slot:body.slot,model:body.model,weaponKind:body.weaponKind},random);
     body.itemId=crafted.item.id;itemName=crafted.item.name;materialsSpent={scrap:crafted.cost};outcome='crafted';
@@ -135,9 +142,9 @@ export async function POST(request:Request){
   }
   if(!changed)return json({error:'Your save changed or this reward was already claimed. Reload the cloud version.'},409);
   await syncCurrentHallOfFame(env.DB,userId,serverId,builds,updatedAt);
-  const activityTitle:Record<string,string>={craft:'Crafted equipment',salvage:'Salvaged equipment',bankDeposit:'Deposited equipment',bankWithdraw:'Withdrew equipment',claim:'Claimed match loot',sell:'Sold equipment',discard:'Discarded equipment',equip:'Equipped item',equipOffhand:'Equipped offhand weapon',unequipOffhand:'Unequipped offhand weapon',unequip:'Unequipped item',enhance:'Enhanced equipment',endow:'Endowed equipment',socket:'Added socket',gem:'Changed socketed gem',repair:'Repaired equipment',enchant:'Enchanted equipment',temper:'Tempered equipment',transmute:'Transmuted equipment',saveLoadout:'Saved loadout',equipLoadout:'Equipped loadout',deleteLoadout:'Deleted loadout'};
+  const activityTitle:Record<string,string>={buyVendor:'Purchased from trader',craft:'Crafted equipment',salvage:'Salvaged equipment',bankDeposit:'Deposited equipment',bankWithdraw:'Withdrew equipment',claim:'Claimed match loot',sell:'Sold equipment',discard:'Discarded equipment',equip:'Equipped item',equipOffhand:'Equipped offhand weapon',unequipOffhand:'Unequipped offhand weapon',unequip:'Unequipped item',enhance:'Enhanced equipment',endow:'Endowed equipment',socket:'Added socket',gem:'Changed socketed gem',repair:'Repaired equipment',enchant:'Enchanted equipment',temper:'Tempered equipment',transmute:'Transmuted equipment',saveLoadout:'Saved loadout',equipLoadout:'Equipped loadout',deleteLoadout:'Deleted loadout'};
   const title=outcome==='reborn'?'Robot reborn':outcome==='temper-failed'?'Tempering attempt failed':outcome==='transmute-failed'?'Transmutation attempt failed':outcome==='transmute-locked'?'Transmutation locked equipment':activityTitle[body.action];
-  if(title)await recordActivity(userId,body.action==='sell'?'income':'equipment',title,`${itemName||body.name||'Equipment'} · ${b.name}${outcome?` · ${outcome}`:''}`,saleAmount,serverId,body.pilot);
+  if(title)await recordActivity(userId,body.action==='sell'?'income':body.action==='buyVendor'?'economy':'equipment',title,`${itemName||body.name||'Equipment'} · ${b.name}${outcome?` · ${outcome}`:''}`,saleAmount,serverId,body.pilot);
   return json({...(body.selectedOnly===true?characterPayload(builds,body.pilot):{builds}),revision:row.revision+1,updatedAt,itemId:body.itemId??null,outcome,rewards,mission,materialsEarned,materialsSpent});
  }catch(error){return json({error:error instanceof Error?error.message:'Unable to update equipment.'},400);}
 }

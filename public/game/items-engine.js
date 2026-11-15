@@ -169,6 +169,46 @@
    if(slot==='weapon'&&origin==='found'&&random()<hiddenTraitChance){const keys=Object.keys(hiddenWeaponTraits);item.hiddenTrait=keys[Math.floor(random()*keys.length)];}
    return item;
  }
+ // The town NPC sells a small, predictable common stock. Prices are fixed in
+ // credits, independent of world XP/reward multipliers and client input.
+ function vendorStock(build){
+  const level=Math.min(itemLevelMax,1+5*Math.floor((Math.max(1,build.progression?.level||1)-1)/5));
+  const gearPrice=100+20*level;
+  return [
+   {id:'weapon',name:'Common class weapon',level,price:gearPrice},
+   {id:'chassis',name:'Common frame plate',level,price:gearPrice},
+   {id:'head',name:'Common visor',level,price:gearPrice},
+   {id:'repair',name:'Repair Kit',price:50},
+   {id:'energy',name:'Energy Cell',price:50},
+  ];
+ }
+ function vendorPurchase(build,stockId,newId){
+  const stock=vendorStock(build).find(entry=>entry.id===stockId);
+  if(!stock)throw Error('This item is not sold by the trader.');
+  const inv=build.inventoryV2;
+  if(!inv)throw Error('Initialize equipment before visiting the trader.');
+  if(!Number.isSafeInteger(inv.silver||0)||inv.silver<stock.price)throw Error('Not enough credits.');
+  let item=null;
+  if(['weapon','chassis','head'].includes(stockId)){
+   if(inv.items.length>=30)throw Error('Backpack is full.');
+   const weapon=starterWeapons[build.archetype];
+   if(stockId==='weapon'&&!weapon)throw Error('No class weapon is available.');
+   item=makeItem({id:newId(),slot:stockId,model:stockId==='weapon'?weapon.model:0,weaponKind:stockId==='weapon'?weapon.kind:undefined,rarity:0,origin:'crafted',itemLevel:stock.level},()=>0);
+   item.name=stockId==='weapon'?weapon.label:item.name;
+   if(stockId==='weapon')item.requiredClass=build.archetype;
+   item.description='Standard equipment supplied by the Forge City trader.';
+   item.sellValue=Math.floor(stock.price/4);
+   item.acquired={source:'vendor',at:new Date().toISOString()};
+   inv.items.push(item);
+  }else{
+   const key=stockId==='repair'?'repairKits':'energyCells';
+   const supplies=build.combat?.consumables||{repairKits:3,energyCells:3};
+   if(supplies[key]>=99)throw Error('Supply stock is full (99).');
+   build.combat={passive:build.combat?.passive||'assault-calibration',skill:build.combat?.skill||'shock-burst',consumables:{...supplies,[key]:supplies[key]+1}};
+  }
+  inv.silver-=stock.price;
+  return {stock,item};
+ }
  // Starter gear is created once, only by the authenticated character-creation
  // endpoint. Fixed rolls cannot produce random-drop-only Hidden Traits or bonus
  // class-restricted loot. The class weapon is explicitly locked to its class.
@@ -403,5 +443,5 @@
   result.mitigation=result.damageReductions.physical;result.resist=result.damageReductions.lightning;result.fireResistance=result.resistances.fire;result.toughness=Math.min(...Object.values(result.toughnessByType));return result;
  }
  function baseCombatStats(build){return combatStats({...build,inventoryV2:{version:2,items:[],equipped:{}}});}
- root.IroncladItems={backfillStarterKit,starterKit,starterWeapons,classItemChance,classIds,canEquipClass,classProfiles,classTraining,offhandWeapon,equipOffhand,unequipOffhand,itemLevelMax,itemLevelMultiplier,itemLevelOf,hiddenTraitChance,hiddenWeaponTraits,backpackCapacity:30,recipes,craftQuote,craftEquipment,salvageQuote,salvage,materialCap,slots,rarities,weaponKinds,weaponProfile,rarityBaseline,baselineVersion,affixRange,baselineAffix,rebalanceItem,rebalanceBuilds,affixes,combatAffixes,gems,modifierTypes,rules,balance,progression,combatBase,baseCombatStats,combatStats,setSlots,gaCount,gemBP,bpParts,itemBP,equipped,setCount,power,factor,baseValue,affixValue,bonuses,itemForSlot,weaponDamage,voidAbility,makeItem,reference,migrate,pruneStatic,syncModels,equipItem,removeItem,wear,rollAffix,workshopReady,modify};
+ root.IroncladItems={backfillStarterKit,starterKit,starterWeapons,classItemChance,classIds,canEquipClass,classProfiles,classTraining,offhandWeapon,equipOffhand,unequipOffhand,itemLevelMax,itemLevelMultiplier,itemLevelOf,hiddenTraitChance,hiddenWeaponTraits,backpackCapacity:30,recipes,craftQuote,craftEquipment,vendorStock,vendorPurchase,salvageQuote,salvage,materialCap,slots,rarities,weaponKinds,weaponProfile,rarityBaseline,baselineVersion,affixRange,baselineAffix,rebalanceItem,rebalanceBuilds,affixes,combatAffixes,gems,modifierTypes,rules,balance,progression,combatBase,baseCombatStats,combatStats,setSlots,gaCount,gemBP,bpParts,itemBP,equipped,setCount,power,factor,baseValue,affixValue,bonuses,itemForSlot,weaponDamage,voidAbility,makeItem,reference,migrate,pruneStatic,syncModels,equipItem,removeItem,wear,rollAffix,workshopReady,modify};
 })(typeof window!=='undefined'?window:globalThis);

@@ -1,5 +1,14 @@
 # IRONCLAD Master Development Checklist
 
+## Core completion tracker (2026-11-15)
+
+The core game is **in progress**, not release complete. The latest reviewed `main` is `44dcf0d586`. Open draft PRs #8 and #9 contain older social/Wastelands branch work; #11 is a disabled autonomous-world planner and is deferred until after core completion. Existing Wastelands functionality on `main` is preserved.
+
+- [x] NPC trader local route verification: fixed common class weapon, visor and frame stock; Repair Kits and Energy Cells; server-owned prices and credit deductions; backpack and supply caps; 25% resale on trader gear; revision conflict protection. `scripts/test-database.mjs`, TypeScript and the production build pass for this increment.
+- [ ] Verify trader purchase, equip, sell, refresh and phone layout in a signed-in hosted session before marking the NPC shop complete.
+- [ ] Complete the remaining core journey: authenticated onboarding; saved character and equipment; PvE and rewards; persistent Wastelands dungeons and Raider Camps; workshop costs and approved mechanics; essential Arena; desktop and mobile release checks.
+
+
 ## ACTIVE DEVELOPMENT DIRECTIVE — WASTELANDS FIRST (2026-11-09)
 
 **Owner decision:** Start building the Wastelands as Ironclad's next playable milestone now. The core loop is **Explore (Town) → Wastelands (Hunt / Discover) → server-owned turn-based PvE → XP, credits and item drops → Garage upgrades → Arena**. This section supersedes the previous "finish every foundation task before any expansion" *work ordering* without discarding necessary class, save, inventory, security and reward-integrity requirements.
