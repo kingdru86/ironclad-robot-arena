@@ -399,6 +399,11 @@ try {
   assert.equal(chainedStart.status,200,'A character can enter a dungeon linked from another linked dungeon.');
   assert.equal(chainedStart.data.battle.dungeonStage,1);
   assert.equal((await post({action:'turn',battleId:chainedStart.data.battle.id,version:1,command:'run'})).status,200);
+  sql.prepare('UPDATE wasteland_dungeon_link_outcomes SET cycle=? WHERE link_id=?').run('expired',linkId);
+  assert.equal((await post({action:'start',pilot:1,source:'wastelands',region:'outskirts',locationId:'dungeon-chain-third'})).status,403,'An expired upstream entrance blocks chained entry.');
+  sql.prepare('UPDATE wasteland_dungeon_link_outcomes SET cycle=? WHERE link_id=?').run('initial',linkId);
+  sql.prepare('UPDATE wasteland_dungeon_links SET enabled=0 WHERE id=?').run(linkId);
+  assert.equal((await post({action:'start',pilot:1,source:'wastelands',region:'outskirts',locationId:'dungeon-chain-third'})).status,403,'Disabling an upstream entrance blocks chained entry.');
   assert.equal(sql.prepare("SELECT COUNT(*) AS count FROM wasteland_world_events WHERE event_key='first-clear:dungeon-open' AND event_type='first_clear'").get().count,1,'Only a claimed guardian victory creates the dungeon first-clear record.');
   sql.prepare("DELETE FROM wasteland_world_events WHERE event_type='first_clear'").run();
   const backfill=await readFile('scripts/backfill-wasteland-first-clears.sql','utf8');
