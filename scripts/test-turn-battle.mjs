@@ -376,8 +376,8 @@ try {
   if(capped[1].inventoryV2.items.length>=I.backpackCapacity)capped[1].inventoryV2.items.pop();
   sql.prepare('UPDATE server_robot_saves SET payload=?,revision=revision+1 WHERE user_id=? AND server_id=?').run(JSON.stringify(capped),user,serverId);
   const cappedCacheId=crypto.randomUUID();
-  sql.prepare('INSERT INTO wasteland_secret_caches(id,server_id,location_id,chance_basis_points,scrap_amount,enabled,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?)')
-    .run(cappedCacheId,serverId,'dungeon-linked',9999,2,1,user,now,now);
+  sql.prepare('INSERT INTO wasteland_secret_caches(id,server_id,location_id,chance_basis_points,scrap_amount,grant_equipment,enabled,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)')
+    .run(cappedCacheId,serverId,'dungeon-linked',9999,2,1,1,user,now,now);
   const cappedStart=await post({action:'start',pilot:1,source:'wastelands',region:'outskirts',locationId:'dungeon-linked'});
   assert.equal(cappedStart.status,200);
   const cappedState=JSON.parse(sql.prepare('SELECT state FROM turn_battles WHERE id=?').get(cappedStart.data.battle.id).state);
@@ -386,7 +386,13 @@ try {
   assert.equal((await post({action:'turn',battleId:cappedStart.data.battle.id,version:1,command:'skill',choice:'class-technique'})).data.battle.outcome,'victory');
   const cappedClaim=await post({action:'claim',battleId:cappedStart.data.battle.id,version:2});
   assert.equal(cappedClaim.status,200,'Ordinary dungeon rewards still save when the material bank is full.');
-  assert.equal(cappedClaim.data.secretCache,null,'A cache cannot overflow the material cap.');
+  assert.equal(cappedClaim.data.secretCache?.scrap,0,'A cache cannot overflow the material cap.');
+  assert.ok(cappedClaim.data.secretCache?.equipment?.name,'An enabled equipment reward still saves when the Scrap bank is full.');
+  const cappedOutcome=sql.prepare('SELECT equipment_item_id AS itemId,equipment_name AS name FROM wasteland_secret_cache_outcomes WHERE cache_id=?').get(cappedCacheId);
+  assert.equal(cappedOutcome.name,cappedClaim.data.secretCache.equipment.name);
+  assert.ok(save()[1].inventoryV2.items.some(found=>found.id===cappedOutcome.itemId),'The unique cache item is saved in the selected character’s backpack.');
+  assert.equal((await post({action:'claim',battleId:cappedStart.data.battle.id,version:2})).status,409,'Retrying a claim cannot grant a second cache item.');
+  assert.equal(sql.prepare('SELECT COUNT(*) AS count FROM wasteland_secret_cache_outcomes WHERE cache_id=?').get(cappedCacheId).count,1);
   assert.equal(save().find(Boolean).inventoryV2.materials.scrap,1000000000);
   addLocation('dungeon-chain-third',serverId,'dungeon');
   const chainId=crypto.randomUUID();
@@ -404,6 +410,28 @@ try {
   sql.prepare('UPDATE wasteland_dungeon_link_outcomes SET cycle=? WHERE link_id=?').run('initial',linkId);
   sql.prepare('UPDATE wasteland_dungeon_links SET enabled=0 WHERE id=?').run(linkId);
   assert.equal((await post({action:'start',pilot:1,source:'wastelands',region:'outskirts',locationId:'dungeon-chain-third'})).status,403,'Disabling an upstream entrance blocks chained entry.');
+  addLocation('dungeon-full-cache',serverId,'dungeon');discover('dungeon-full-cache');
+  const fullCacheId=crypto.randomUUID();
+  sql.prepare('INSERT INTO wasteland_secret_caches(id,server_id,location_id,chance_basis_points,scrap_amount,grant_equipment,enabled,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)')
+    .run(fullCacheId,serverId,'dungeon-full-cache',9999,2,1,1,user,now,now);
+  const fullBag=save();
+  while(fullBag[1].inventoryV2.items.length<I.backpackCapacity)
+    fullBag[1].inventoryV2.items.push(I.makeItem({id:crypto.randomUUID(),slot:'head',model:0,rarity:0,origin:'found',itemLevel:1},()=>.5));
+  sql.prepare('UPDATE server_robot_saves SET payload=?,revision=revision+1 WHERE user_id=? AND server_id=?').run(JSON.stringify(fullBag),user,serverId);
+  const fullStart=await post({action:'start',pilot:1,source:'wastelands',region:'outskirts',locationId:'dungeon-full-cache'});
+  assert.equal(fullStart.status,200);
+  const fullState=JSON.parse(sql.prepare('SELECT state FROM turn_battles WHERE id=?').get(fullStart.data.battle.id).state);
+  fullState.enemy.hp=1;fullState.enemy.dodge=0;fullState.enemy.block=0;
+  sql.prepare('UPDATE turn_battles SET state=? WHERE id=?').run(JSON.stringify(fullState),fullStart.data.battle.id);
+  assert.equal((await post({action:'turn',battleId:fullStart.data.battle.id,version:1,command:'skill',choice:'class-technique'})).data.battle.outcome,'victory');
+  const fullVictory=JSON.parse(sql.prepare('SELECT state FROM turn_battles WHERE id=?').get(fullStart.data.battle.id).state);
+  fullVictory.equipmentDrop=false;
+  sql.prepare('UPDATE turn_battles SET state=? WHERE id=?').run(JSON.stringify(fullVictory),fullStart.data.battle.id);
+  const fullClaim=await post({action:'claim',battleId:fullStart.data.battle.id,version:2});
+  assert.equal(fullClaim.status,200,'A full backpack does not block XP and credits when the ordinary fight has no item drop.');
+  assert.equal(fullClaim.data.secretCache,null,'A full backpack and full Scrap bank skip both cache rewards.');
+  assert.equal(save()[1].inventoryV2.items.length,I.backpackCapacity);
+  assert.equal(sql.prepare('SELECT revealed,equipment_item_id AS itemId FROM wasteland_secret_cache_outcomes WHERE cache_id=?').get(fullCacheId).revealed,0,'A skipped cache item cannot be rerolled after refresh.');
   assert.equal(sql.prepare("SELECT COUNT(*) AS count FROM wasteland_world_events WHERE event_key='first-clear:dungeon-open' AND event_type='first_clear'").get().count,1,'Only a claimed guardian victory creates the dungeon first-clear record.');
   sql.prepare("DELETE FROM wasteland_world_events WHERE event_type='first_clear'").run();
   const backfill=await readFile('scripts/backfill-wasteland-first-clears.sql','utf8');

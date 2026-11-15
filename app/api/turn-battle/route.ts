@@ -257,15 +257,19 @@ export async function POST(request:Request){
      .first<{id:string;chance:number;targetName:string}>():null;
   const linkRevealed=Boolean(dungeonLink&&Math.floor(makeRandom()*10000)<dungeonLink.chance);
   const cacheConfig=state.dungeonStage===1&&state.locationId
-   ?await db.prepare(`SELECT id,chance_basis_points AS chance,scrap_amount AS scrapAmount
+   ?await db.prepare(`SELECT id,chance_basis_points AS chance,scrap_amount AS scrapAmount,grant_equipment AS grantEquipment
       FROM wasteland_secret_caches WHERE server_id=? AND location_id=? AND enabled=1
        AND chance_basis_points BETWEEN 1 AND 9999 AND scrap_amount BETWEEN 1 AND 1000000000`)
-     .bind(serverId,state.locationId).first<{id:string;chance:number;scrapAmount:number}>():null;
+     .bind(serverId,state.locationId).first<{id:string;chance:number;scrapAmount:number;grantEquipment:number}>():null;
   const cacheRoll=Boolean(cacheConfig&&Math.floor(makeRandom()*10000)<cacheConfig.chance);
   const bank=builds.find(Boolean)?.inventoryV2,currentScrap=bank?.materials?.scrap??0;
   const cacheAwarded=cacheRoll&&bank&&Number.isSafeInteger(currentScrap)&&currentScrap>=0
    &&currentScrap+cacheConfig!.scrapAmount<=1000000000?cacheConfig!.scrapAmount:0;
   if(cacheAwarded){bank.materials??={scrap:0};bank.materials.scrap=currentScrap+cacheAwarded;}
+  const cacheItem=cacheRoll&&cacheConfig?.grantEquipment===1&&build.inventoryV2.items.length<I.backpackCapacity
+   ?I.makeItem({id:crypto.randomUUID(),slot:slots[Math.floor(makeRandom()*slots.length)],model:Math.floor(makeRandom()*3),
+     rarity:I.progression.rollRarity(tier,makeRandom),origin:'found',itemLevel},makeRandom):null;
+  if(cacheItem)build.inventoryV2.items.push(cacheItem);
   const firstClear=state.locationId&&(state.campStage===2||state.dungeonStage===2);
   const firstClearKind=state.campStage===2?'camp':'dungeon';
   const firstClearEvent=firstClear?db.prepare(`INSERT INTO wasteland_world_events(event_key,server_id,location_id,event_type,title,body,occurred_at)
@@ -296,20 +300,26 @@ export async function POST(request:Request){
     SELECT ?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM reward_claims WHERE match_id=? AND token=?)
     ON CONFLICT(link_id,server_id,character_id,cycle) DO NOTHING`)
     .bind(dungeonLink.id,serverId,userId,characterId,secretCycle,linkRevealed?1:0,now,row.id,token)]:[])
-   ,...(cacheConfig?[db.prepare(`INSERT INTO wasteland_secret_cache_outcomes(cache_id,server_id,user_id,character_id,cycle,revealed,scrap_awarded,rolled_at)
-    SELECT ?,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM reward_claims WHERE match_id=? AND token=?)
+   ,...(cacheConfig?[db.prepare(`INSERT INTO wasteland_secret_cache_outcomes(cache_id,server_id,user_id,character_id,cycle,revealed,scrap_awarded,equipment_item_id,equipment_name,rolled_at)
+    SELECT ?,?,?,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM reward_claims WHERE match_id=? AND token=?)
     ON CONFLICT(cache_id,server_id,character_id,cycle) DO NOTHING`)
-    .bind(cacheConfig.id,serverId,userId,characterId,secretCycle,cacheAwarded?1:0,cacheAwarded,now,row.id,token)]:[])
+    .bind(cacheConfig.id,serverId,userId,characterId,secretCycle,cacheAwarded||cacheItem?1:0,cacheAwarded,
+     cacheItem?.id||null,cacheItem?.name||null,now,row.id,token)]:[])
    ,...(cacheAwarded?[db.prepare(`INSERT INTO player_activity(id,user_id,category,title,detail,amount,server_id,pilot,occurred_at)
     SELECT ?,?,'loot','Secret Scrap cache',?,?,?, ?,? WHERE EXISTS(SELECT 1 FROM reward_claims WHERE match_id=? AND token=?)
     ON CONFLICT(id) DO NOTHING`).bind('cache:'+row.id+':'+characterId,userId,
      'Recovered '+cacheAwarded+' Scrap from a hidden dungeon cache.',cacheAwarded,serverId,row.pilot,now,row.id,token)]:[])
+   ,...(cacheItem?[db.prepare(`INSERT INTO player_activity(id,user_id,category,title,detail,amount,server_id,pilot,occurred_at)
+    SELECT ?,?,'loot','Secret cache equipment',?,NULL,?,?,? WHERE EXISTS(SELECT 1 FROM reward_claims WHERE match_id=? AND token=?)
+    ON CONFLICT(id) DO NOTHING`).bind('cache-item:'+row.id+':'+characterId,userId,
+     cacheItem.name+' · Level '+cacheItem.itemLevel+' '+I.rarities[cacheItem.rarity].name,serverId,row.pilot,now,row.id,token)]:[])
   ]);
   if(results.slice(0,3).some((x:any)=>!x.meta.changes))return json({error:'Reward was already claimed or the save changed. Reload the battle.'},409);
   return json({battle:{...state,id:row.id,version:row.version+1,claimed:true},reward:{xp:reward.xp,credits:reward.credits,levelsGained:gained,item:item?{name:item.name,itemLevel:item.itemLevel,rarity:I.rarities[item.rarity].name,hiddenTrait:item.hiddenTrait||null}:null},
    secretBranch:secretRevealed?{id:secretConfig!.id,name:secretConfig!.name}:null,
    objectiveEarned,
    linkedDungeon:linkRevealed?{name:dungeonLink!.targetName}:null,
-   secretCache:cacheAwarded?{scrap:cacheAwarded}:null});
+   secretCache:cacheAwarded||cacheItem?{scrap:cacheAwarded,equipment:cacheItem?{
+    name:cacheItem.name,itemLevel:cacheItem.itemLevel,rarity:I.rarities[cacheItem.rarity].name}:null}:null});
  }catch(e){return json({error:e instanceof Error?e.message:'Unable to process this turn.'},(e as any)?.status||400);}
 }

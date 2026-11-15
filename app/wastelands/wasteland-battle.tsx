@@ -18,7 +18,7 @@ type Battle={
  claimed:boolean;player:Fighter;enemy:Fighter;log:{turn:number;type:string;text:string}[];
 };
 type Reward={xp:number;credits:number;levelsGained:number;item:{name:string;itemLevel:number;rarity:string;hiddenTrait:string|null}|null};
-type Reply={battle?:Battle;reward?:Reward;secretBranch?:{id:string;name:string}|null;linkedDungeon?:{name:string}|null;secretCache?:{scrap:number}|null;objectiveEarned?:'conduit_clue'|'guardian_key'|null;resumed?:boolean;error?:string};
+type Reply={battle?:Battle;reward?:Reward;secretBranch?:{id:string;name:string}|null;linkedDungeon?:{name:string}|null;secretCache?:{scrap:number;equipment:{name:string;itemLevel:number;rarity:string}|null}|null;objectiveEarned?:'conduit_clue'|'guardian_key'|null;resumed?:boolean;error?:string};
 type Props={pilot:number;serverId:string;regionId:string;regionName:string;locked:boolean;site?:{id:string;name:string;kind:string;stageCleared:number;secretBranchId?:string;secretBranchName?:string}|null;onCancelSite:()=>void;onRewards:()=>void;onViewLocations:()=>void};
 function pct(v:number,max:number){return Math.max(0,Math.min(100,Math.round(v/(max||1)*100)));}
 function meter(value:number,max:number,label:string,tone:string){
@@ -31,6 +31,7 @@ export default function WastelandBattle({pilot,serverId,regionId,regionName,lock
  const [discoveredBranch,setDiscoveredBranch]=useState<string|null>(null);
  const [linkedDungeon,setLinkedDungeon]=useState<string|null>(null);
  const [cacheScrap,setCacheScrap]=useState(0);
+ const [cacheEquipment,setCacheEquipment]=useState<Reply['secretCache']>(null);
  const [objectiveEarned,setObjectiveEarned]=useState<'conduit_clue'|'guardian_key'|null>(null);
  const [dungeonPath,setDungeonPath]=useState<'perimeter'|'conduit'>('perimeter');
  const read=useCallback(async()=>{
@@ -56,13 +57,13 @@ export default function WastelandBattle({pilot,serverId,regionId,regionName,lock
     throw Error(result.error||'Combat command failed.');
    }
    if(result.battle)setBattle(result.battle);
-   if(result.reward){setReward(result.reward);setDiscoveredBranch(result.secretBranch?.name||null);setLinkedDungeon(result.linkedDungeon?.name||null);setCacheScrap(result.secretCache?.scrap||0);setObjectiveEarned(result.objectiveEarned||null);onRewards();}
+   if(result.reward){setReward(result.reward);setDiscoveredBranch(result.secretBranch?.name||null);setLinkedDungeon(result.linkedDungeon?.name||null);setCacheScrap(result.secretCache?.scrap||0);setCacheEquipment(result.secretCache||null);setObjectiveEarned(result.objectiveEarned||null);onRewards();}
    if(result.resumed&&result.battle?.mode!=='wastelands')
     setError('An Arena battle is already underway. Finish it in the Arena before starting a hunt.');
   }catch(e){setError(e instanceof Error?e.message:'Combat command failed.');}
   finally{setBusy(false);}
  }
- const start=()=>{setReward(null);setDiscoveredBranch(null);setLinkedDungeon(null);setCacheScrap(0);setObjectiveEarned(null);void command({action:'start',source:'wastelands',region:regionId,pilot,...(site?{locationId:site.id}:{}),...(site?.secretBranchId?{secretBranchId:site.secretBranchId}:site?.kind==='dungeon'&&site.stageCleared===0?{dungeonPath}:{})});};
+ const start=()=>{setReward(null);setDiscoveredBranch(null);setLinkedDungeon(null);setCacheScrap(0);setCacheEquipment(null);setObjectiveEarned(null);void command({action:'start',source:'wastelands',region:regionId,pilot,...(site?{locationId:site.id}:{}),...(site?.secretBranchId?{secretBranchId:site.secretBranchId}:site?.kind==='dungeon'&&site.stageCleared===0?{dungeonPath}:{})});};
  const act=(action:'attack'|'skill'|'item'|'run',choice?:string)=>{
   if(!active||!battle||busy)return;
   if(action==='run'&&!window.confirm('Retreat from the Wastelands encounter? No rewards will be earned.'))return;
@@ -116,6 +117,7 @@ export default function WastelandBattle({pilot,serverId,regionId,regionName,lock
      {discoveredBranch&&<p><strong>HIDDEN CHAMBER DISCOVERED · {discoveredBranch}</strong><br/><button type="button" className="wl-secondary-link" onClick={onViewLocations}>View the chamber in Discovered Locations →</button></p>}
      {linkedDungeon&&<p><strong>LINKED DUNGEON REVEALED · {linkedDungeon}</strong><br/><button type="button" className="wl-secondary-link" onClick={onViewLocations}>View its entrance in Discovered Locations →</button></p>}
      {cacheScrap>0&&<p><strong>SECRET CACHE FOUND · +{cacheScrap.toLocaleString()} Scrap</strong><br/>Saved to your shared material bank.</p>}
+     {cacheEquipment?.equipment&&<p><strong>SECRET CACHE EQUIPMENT · {cacheEquipment.equipment.rarity} {cacheEquipment.equipment.name}</strong><br/>Item Level {cacheEquipment.equipment.itemLevel} · Saved to your backpack.</p>}
      {objectiveEarned&&<p><strong>{objectiveEarned==='conduit_clue'?'CONDUIT CLUE RECOVERED':'GUARDIAN KEY RECOVERED'}</strong><br/>Saved for this dungeon cycle. Revealed chambers may require it for entry.</p>}
      <Link href="/garage">Inspect your equipment in Garage →</Link>
     </div>}

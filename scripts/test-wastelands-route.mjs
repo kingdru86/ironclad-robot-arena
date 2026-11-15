@@ -219,6 +219,12 @@ try{
  sql.prepare('UPDATE wasteland_secret_cache_outcomes SET cycle=? WHERE cache_id=?').run('2026-01-05T00:00:00.000Z',recoveredCache);
  assert.equal((await get('scout-a')).data.secretCaches.length,0,'An old replay-cycle cache does not appear in the current record.');
  sql.prepare('UPDATE wasteland_secret_cache_outcomes SET cycle=? WHERE cache_id=?').run(weeklyCycle.cycle,recoveredCache);
+ const gearCache=crypto.randomUUID();
+ sql.prepare('INSERT INTO wasteland_secret_caches(id,server_id,location_id,chance_basis_points,scrap_amount,grant_equipment,enabled,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)')
+  .run(gearCache,'vanguard',linkedTarget,9999,2,1,1,'owner',now,now);
+ sql.prepare('INSERT INTO wasteland_secret_cache_outcomes(cache_id,server_id,user_id,character_id,cycle,revealed,scrap_awarded,equipment_item_id,equipment_name,rolled_at) VALUES(?,?,?,?,?,?,?,?,?,?)')
+  .run(gearCache,'vanguard','scout-a',characterA.publicCharacterId,'initial',1,0,crypto.randomUUID(),'Test Cache Visor',now);
+ assert.equal((await get('scout-a')).data.secretCaches.find(cache=>cache.locationId===linkedTarget)?.equipmentName,'Test Cache Visor','A gear-only cache receipt persists in a linked dungeon.');
  assert.equal((await get('scout-b')).data.discoveries.some(location=>location.id==='camp-record'),false,'Other accounts cannot see camp progress.');
  assert.equal((await get('scout-b')).data.secretBranches.length,0,'Another account cannot see a secret branch.');
  assert.equal((await get('scout-b')).data.linkedDungeons.length,0,'Another account cannot see a linked entrance.');
@@ -354,7 +360,7 @@ try{
   .replace("'../../../../../lib/admin-audit'","'./admin-audit.mjs'");
  await compile('admin-secret-caches.mjs',cacheSource);
  const {POST:saveCache,GET:getCaches}=await import(pathToFileURL(path.join(temp,'admin-secret-caches.mjs')));
- const cacheRequest=(chanceBasisPoints,scrapAmount,enabled,revision)=>new Request('https://arena.example/api/admin/wastelands/secret-caches',{method:'POST',headers:{Origin:'https://arena.example','Content-Type':'application/json'},body:JSON.stringify({locationId:configDungeonId,chanceBasisPoints,scrapAmount,enabled,revision})});
+ const cacheRequest=(chanceBasisPoints,scrapAmount,enabled,revision,grantEquipment=false)=>new Request('https://arena.example/api/admin/wastelands/secret-caches',{method:'POST',headers:{Origin:'https://arena.example','Content-Type':'application/json'},body:JSON.stringify({locationId:configDungeonId,chanceBasisPoints,scrapAmount,grantEquipment,enabled,revision})});
  globalThis.__adminAllowed=false;
  assert.equal((await getCaches()).status,401,'Guests cannot inspect secret cache configuration.');
  assert.equal((await saveCache(cacheRequest(null,null,false,null))).status,401,'Guests cannot configure secret caches.');
@@ -365,5 +371,7 @@ try{
  assert.equal((await saveCache(cacheRequest(10000,2,true,1))).status,400,'A cache cannot be guaranteed.');
  assert.equal((await saveCache(cacheRequest(9999,2,true,1))).status,200,'Staff can enable a configured Scrap cache.');
  assert.equal((await saveCache(cacheRequest(9999,2,true,1))).status,409,'Stale cache edits are rejected.');
- console.log('PASS: Wastelands discovery, private secret bosses, linked dungeons and recovered caches, staff configuration, manual cycles, and authorized reconciliation.');
+ assert.equal((await saveCache(cacheRequest(9999,2,true,2,true))).status,200,'Staff can add an equipment reward to an existing cache.');
+ assert.equal(sql.prepare('SELECT grant_equipment AS grantEquipment FROM wasteland_secret_caches WHERE location_id=?').get(configDungeonId).grantEquipment,1);
+ console.log('PASS: Wastelands discovery, private secret bosses, linked dungeons and Scrap/equipment caches, staff configuration, manual cycles, and authorized reconciliation.');
 }finally{sql?.close();await rm(temp,{recursive:true,force:true});}

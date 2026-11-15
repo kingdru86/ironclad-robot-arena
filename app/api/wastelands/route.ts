@@ -142,11 +142,13 @@ export async function GET(request:Request){
         ORDER BY e.occurred_at DESC,e.event_key DESC LIMIT 1),'initial') ELSE 'initial' END
      ORDER BY o.rolled_at DESC LIMIT 50`).bind(userId,serverId,character.publicCharacterId,dailyCycle,weeklyCycle)
      .all<{id:string;sourceLocationId:string;targetLocationId:string;targetName:string;targetRegion:string;targetDescription:string;minimumLevel:number;targetResetMode:string;targetManualCycle:string|null;revealedAt:string}>(),
-   env.DB!.prepare(`SELECT c.location_id AS locationId,o.cycle,o.scrap_awarded AS scrapAwarded,o.rolled_at AS recoveredAt
+   env.DB!.prepare(`SELECT c.location_id AS locationId,o.cycle,o.scrap_awarded AS scrapAwarded,
+      o.equipment_name AS equipmentName,o.rolled_at AS recoveredAt
      FROM wasteland_secret_cache_outcomes o JOIN wasteland_secret_caches c ON c.id=o.cache_id AND c.server_id=o.server_id
-     WHERE o.user_id=? AND o.server_id=? AND o.character_id=? AND o.revealed=1 AND o.scrap_awarded>0
+     WHERE o.user_id=? AND o.server_id=? AND o.character_id=? AND o.revealed=1
+      AND (o.scrap_awarded>0 OR o.equipment_name IS NOT NULL)
      ORDER BY o.rolled_at DESC LIMIT 50`).bind(userId,serverId,character.publicCharacterId)
-     .all<{locationId:string;cycle:string;scrapAwarded:number;recoveredAt:string}>(),
+     .all<{locationId:string;cycle:string;scrapAwarded:number;equipmentName:string|null;recoveredAt:string}>(),
    env.DB!.prepare(`SELECT location_id AS locationId,cycle,objective,earned_at AS earnedAt
      FROM wasteland_dungeon_objectives WHERE user_id=? AND server_id=? AND character_id=?
      ORDER BY earned_at DESC LIMIT 100`).bind(userId,serverId,character.publicCharacterId)
