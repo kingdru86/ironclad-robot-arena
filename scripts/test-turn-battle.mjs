@@ -388,6 +388,17 @@ try {
   assert.equal(cappedClaim.status,200,'Ordinary dungeon rewards still save when the material bank is full.');
   assert.equal(cappedClaim.data.secretCache,null,'A cache cannot overflow the material cap.');
   assert.equal(save().find(Boolean).inventoryV2.materials.scrap,1000000000);
+  addLocation('dungeon-chain-third',serverId,'dungeon');
+  const chainId=crypto.randomUUID();
+  sql.prepare('INSERT INTO wasteland_dungeon_links(id,server_id,source_location_id,target_location_id,chance_basis_points,enabled,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?)')
+    .run(chainId,serverId,'dungeon-linked','dungeon-chain-third',9999,1,user,now,now);
+  assert.equal((await post({action:'start',pilot:1,source:'wastelands',region:'outskirts',locationId:'dungeon-chain-third'})).status,403,'A chained destination is locked before its guardian reveals the entrance.');
+  sql.prepare('INSERT INTO wasteland_dungeon_link_outcomes(link_id,server_id,user_id,character_id,cycle,revealed,rolled_at) VALUES(?,?,?,?,?,?,?)')
+    .run(chainId,serverId,user,save()[1].publicCharacterId,'initial',1,now);
+  const chainedStart=await post({action:'start',pilot:1,source:'wastelands',region:'outskirts',locationId:'dungeon-chain-third'});
+  assert.equal(chainedStart.status,200,'A character can enter a dungeon linked from another linked dungeon.');
+  assert.equal(chainedStart.data.battle.dungeonStage,1);
+  assert.equal((await post({action:'turn',battleId:chainedStart.data.battle.id,version:1,command:'run'})).status,200);
   assert.equal(sql.prepare("SELECT COUNT(*) AS count FROM wasteland_world_events WHERE event_key='first-clear:dungeon-open' AND event_type='first_clear'").get().count,1,'Only a claimed guardian victory creates the dungeon first-clear record.');
   sql.prepare("DELETE FROM wasteland_world_events WHERE event_type='first_clear'").run();
   const backfill=await readFile('scripts/backfill-wasteland-first-clears.sql','utf8');

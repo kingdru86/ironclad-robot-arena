@@ -1,7 +1,7 @@
 # IRONCLAD Robot Arena
 
 Public Battle Power rankings are available at `/hall-of-fame`. Architecture, API, synchronization, security, and backfill details are documented in [HALL-OF-FAME.md](./HALL-OF-FAME.md).
-The shorter guest homepage explains robot progression, equipment, PvE, and world formats while labeling future PvP and guild systems as planned. Public, selection, game, and administration pages share one responsive navigation header. In-game district links preserve the mounted game session and keep the browser route in sync.
+The guest homepage presents the three current world cycles, the robot-combat introduction, Hall of Fame access, and account login in one hero. World end dates and countdowns come from the live world registry; Eternal has no scheduled reset. Public, selection, game, and administration pages share one responsive navigation header. In-game district links preserve the mounted game session and keep the browser route in sync.
 
 An in-development 2D browser-based robot PvP RPG.
 

@@ -185,8 +185,28 @@ try{
  assert.equal((await get('scout-a')).data.linkedDungeons.length,0,'A failed linked-dungeon roll remains hidden.');
  sql.prepare('UPDATE wasteland_dungeon_link_outcomes SET revealed=1 WHERE link_id=?').run(linkedId);
  assert.equal((await get('scout-a')).data.linkedDungeons[0].targetName,'Linked Vault','A successful current-cycle link is visible to its character.');
+ const chainTarget=crypto.randomUUID(),chainId=crypto.randomUUID(),linkedBranch=crypto.randomUUID();
+ sql.prepare('INSERT INTO wasteland_locations(id,server_id,name,region,kind,description,minimum_level,discovery_chance,visibility,reveal_mode,reset_mode,created_at,updated_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+  .run(chainTarget,'vanguard','Deep Vault','outskirts','dungeon','A third hidden dungeon.',1,10000,'published','secret','never',now,now,'owner');
+ sql.prepare('INSERT INTO wasteland_dungeon_links(id,server_id,source_location_id,target_location_id,chance_basis_points,enabled,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?)')
+  .run(chainId,'vanguard',linkedTarget,chainTarget,9999,1,'owner',now,now);
+ sql.prepare('INSERT INTO wasteland_dungeon_link_outcomes(link_id,server_id,user_id,character_id,cycle,revealed,rolled_at) VALUES(?,?,?,?,?,?,?)')
+  .run(chainId,'vanguard','scout-a',characterA.publicCharacterId,'initial',1,now);
+ sql.prepare('INSERT INTO wasteland_secret_branches(id,server_id,parent_location_id,name,chance_basis_points,enabled,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?)')
+  .run(linkedBranch,'vanguard',linkedTarget,'Vault Guardian',9999,1,'owner',now,now);
+ sql.prepare('INSERT INTO wasteland_secret_outcomes(branch_id,server_id,user_id,character_id,cycle,revealed,rolled_at) VALUES(?,?,?,?,?,?,?)')
+  .run(linkedBranch,'vanguard','scout-a',characterA.publicCharacterId,'initial',1,now);
+ sql.prepare('INSERT INTO wasteland_dungeon_objectives(server_id,location_id,user_id,character_id,cycle,objective,earned_at) VALUES(?,?,?,?,?,?,?)')
+  .run('vanguard',linkedTarget,'scout-a',characterA.publicCharacterId,'initial','guardian_key',now);
+ const chained=(await get('scout-a')).data;
+ assert.equal(chained.discoveries.find(location=>location.id===linkedTarget)?.linked,true,'A linked destination gets its own location card.');
+ assert.equal(chained.discoveries.find(location=>location.id===chainTarget)?.linked,true,'A reachable second link gets its own location card.');
+ assert.equal(chained.linkedDungeons.length,2,'Both reachable links are shown.');
+ assert.equal(chained.secretBranches.find(branch=>branch.id===linkedBranch)?.entryReady,1,'A linked dungeon can show its private, unlocked secret chamber.');
+ assert.equal(chained.dungeonObjectives.find(objective=>objective.locationId===linkedTarget)?.objective,'guardian_key','Linked dungeon objectives appear after refresh.');
  sql.prepare('UPDATE wasteland_dungeon_link_outcomes SET cycle=? WHERE link_id=?').run('2026-01-05T00:00:00.000Z',linkedId);
  assert.equal((await get('scout-a')).data.linkedDungeons.length,0,'A previous replay cycle cannot reveal a linked entrance.');
+ assert.equal((await get('scout-a')).data.discoveries.some(location=>location.id===chainTarget),false,'A downstream link is hidden when the parent entrance expires.');
  sql.prepare('UPDATE wasteland_dungeon_link_outcomes SET cycle=? WHERE link_id=?').run(weeklyCycle.cycle,linkedId);
  const recoveredCache=crypto.randomUUID();
  sql.prepare('INSERT INTO wasteland_secret_caches(id,server_id,location_id,chance_basis_points,scrap_amount,enabled,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?)')
@@ -202,6 +222,7 @@ try{
  assert.equal((await get('scout-b')).data.discoveries.some(location=>location.id==='camp-record'),false,'Other accounts cannot see camp progress.');
  assert.equal((await get('scout-b')).data.secretBranches.length,0,'Another account cannot see a secret branch.');
  assert.equal((await get('scout-b')).data.linkedDungeons.length,0,'Another account cannot see a linked entrance.');
+ assert.equal((await get('scout-b')).data.discoveries.some(location=>location.id===linkedTarget||location.id===chainTarget),false,'Another account cannot see linked location cards.');
  assert.equal((await get('scout-b')).data.secretCaches.length,0,'Another account cannot see a recovered cache.');
  assert.equal((await get('scout-b')).data.dungeonObjectives.length,0,'Another account cannot see a dungeon objective.');
  const secondCharacter={publicCharacterId:crypto.randomUUID(),name:'scout-a-alt',progression:{level:1}};
@@ -212,6 +233,7 @@ try{
  assert.equal((await get('scout-a')).data.scanLog.length,0,'Another character cannot inherit scan reports.');
  assert.equal((await get('scout-a')).data.secretBranches.length,0,'Another character cannot inherit a secret branch unlock.');
  assert.equal((await get('scout-a')).data.linkedDungeons.length,0,'Another character cannot inherit a linked entrance.');
+ assert.equal((await get('scout-a')).data.discoveries.some(location=>location.id===linkedTarget||location.id===chainTarget),false,'Another character cannot inherit linked location cards.');
  assert.equal((await get('scout-a')).data.secretCaches.length,0,'Another character cannot inherit a recovered cache.');
  assert.equal((await get('scout-a')).data.dungeonObjectives.length,0,'Another character cannot inherit a dungeon objective.');
  sql.prepare('UPDATE server_robot_saves SET payload=? WHERE user_id=? AND server_id=?').run(JSON.stringify([characterA,{...secondCharacter,publicCharacterId:crypto.randomUUID()}]),'scout-a','vanguard');

@@ -84,6 +84,8 @@ Secret Scrap cache foundation (November 10, partial): Migration `0033_wasteland_
 
 Dungeon objective foundation (November 10, partial): Migration `0034_wasteland_dungeon_objectives.sql` records a Conduit clue after a claimed Conduit room-one victory and a guardian key after a claimed guardian victory. Both use the selected character's stable ID and current dungeon replay cycle. Staff may require either objective for entry to a revealed secret boss, while its independent discovery chance remains unchanged. Server-side entry checks prevent forged, other-character, unclaimed and stale-cycle objectives from opening the chamber. Existing branches default to no extra access requirement, and requirements cannot change after player outcomes exist. Tests cover both objective paths, private refresh data, staff validation and locked entry. Clue inventory, consumable keys, larger puzzles and hosted signed-in/mobile verification remain.
 
+Linked dungeon follow-up (November 15, code complete, live verification pending): a successful current-cycle link now gives its selected character a destination location card with room progress, objectives, caches and revealed secret chambers. Accessible chains of linked dungeons use the same persisted outcome checks for entry. Expired upstream links hide downstream cards and entry. Route tests cover a three-dungeon chain, another account, another character, and stale cycles. No live link or chance is seeded.
+
 **Release gate:** Do not merge or deploy based solely on green CI. Verify completed real authenticated gameplay, persistence, privacy, idempotent rewards and mobile usability on the hosted Site. Avoid assigning a new major subsystem until the first Wastelands hunt/upgrade loop passes.
 
 ---
@@ -353,7 +355,7 @@ Planning update (November 4, 2026). This is a long-term design backlog appended 
 - [x] Explain non-destructive competitive rounds and distinguish live current rankings from planned historical archives.
 - [x] Link guests to the working Hall of Fame, login, and registration routes.
 - [x] Keep `/login` visually continuous with the public index hero, navigation, robot backdrop, responsive access card, and registration action while preserving both sign-in providers.
-- [x] Shorten the lower homepage by consolidating repeated rounds and Hall of Fame sections into the world and gameplay cards; retain guest ranking and registration paths.
+- [x] Replace the lower homepage marketing sections with one hero: three registry-driven world cycle cards in a row, the robot introduction, guest Hall of Fame access, and account login. Retain registration in the shared public navigation.
 - [x] Add the public `ACTIVES` destination backed by the five-minute presence window; expose only callsign and active-world identity, never account IDs or authentication data.
 - [x] Add responsive two/three-column desktop layouts and stacked mobile layouts without changing game interfaces.
 - [x] Complete local and published desktop/390px phone-width visual verification; live version 112 preserves the responsive login, navigation, world status and public content flow.

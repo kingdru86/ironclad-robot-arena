@@ -274,7 +274,7 @@ inventory and salvage, keeping undefined recipe quantities and costs explicit.
 
 # Public competitive vision
 
-**COMPLETE (code):** the guest homepage uses a full-bleed Ironclad robot hero with a translucent game-introduction panel and dedicated credential/ChatGPT login card. It explains robot progression, equipment collection, Battle Power, PvE, current world formats, live Hall of Fame rankings, and round-based competition. Planned PvP, guilds, alliances, rivalries, guild warfare, historical archives, and future rankings are visibly labeled as planned.
+**COMPLETE (code):** the guest homepage uses a full-bleed Ironclad robot hero with a concise game introduction, a Hall of Fame link, and a dedicated credential/ChatGPT login card. A single row shows Seasonal, Blitz, and Eternal from the current world registry, including round numbers, actual cycle end dates, and remaining days where applicable. The former lower feature, guild, and world marketing sections were removed at the owner's request; future systems remain described in the roadmap rather than as playable homepage features.
 
 **COMPLETE (code):** the reference-inspired public header provides centered HOME, HOF, and ACTIVES navigation plus a far-right registration action. `/actives` reads the existing server presence projection with a five-minute window and publishes only callsign and active-world fields.
 

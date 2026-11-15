@@ -18,30 +18,24 @@ export default async function Home() {
     try { callsign = (await getPlayerAccount(user.userId))?.callsign ?? null; }
     catch { accountError = true; }
   }
-  const worldByMode = Object.fromEntries(worlds.map(world => [world.mode, world]));
-  const featuredWorld = worldByMode.seasonal ?? worlds[0];
-  const featuredEnd = featuredWorld?.cycleEndsAt ? new Date(featuredWorld.cycleEndsAt) : null;
-  const daysRemaining = featuredEnd ? Math.max(0, Math.ceil((featuredEnd.getTime() - Date.now()) / 86_400_000)) : null;
-  const highlights = [
-    ['IMPLEMENTED','BUILD YOUR ROBOT','Choose your combat class, customize equipment, develop attributes, and create your own fighting machine.'],
-    ['IMPLEMENTED','COLLECT POWERFUL EQUIPMENT','Discover Common, Uncommon, Rare, Legendary, and Mythic equipment with unique properties and randomized affixes.'],
-    ['PARTIAL','UPGRADE YOUR ARSENAL','Enhance components, customize builds, improve equipment, and increase your Battle Power as beta systems are completed.'],
-    ['IMPLEMENTED','BATTLE DANGEROUS ENEMIES','Challenge enemy robots, elite opponents, powerful bosses, and other PvE encounters.'],
-    ['PLANNED','COMPETE AGAINST PLAYERS','Future authoritative PvP will let rival pilots test their machines in competitive combat.'],
-    ['IMPLEMENTED','CLIMB THE HALL OF FAME','Earn recognition now through server-verified Battle Power rankings, with more competitive categories planned.'],
-  ];
+  const today = Date.now();
 
   return <div className="portal-shell welcome-shell">
     <PublicSiteHeader current="home" />
 
-    <main className="welcome-main welcome-login-layout">
+    <main className="welcome-main welcome-login-layout welcome-home-main">
       <div className="welcome-hero-backdrop" aria-hidden="true" />
+      <div className="welcome-world-status" aria-label="World cycle status">
+        {worlds.map(world => {
+          const end = world.cycleEndsAt ? new Date(world.cycleEndsAt) : null;
+          const days = end ? Math.max(0, Math.ceil((end.getTime() - today) / 86_400_000)) : null;
+          return <div className="welcome-world-card" key={world.id}>
+            <div><strong>{serverModeLabel(world)}</strong><span>{world.mode === 'eternal' ? 'PERMANENT WORLD' : end ? `${end.toLocaleDateString('en-US', {timeZone:'UTC',month:'short',day:'numeric',year:'numeric'}).toUpperCase()} CYCLE END` : 'CYCLE DATE UNAVAILABLE'}</span></div>
+            <small>{world.mode === 'eternal' ? 'NO SCHEDULED RESET' : days === null ? 'ROUND IN PROGRESS' : `${days} DAYS REMAINING`}</small>
+          </div>;
+        })}
+      </div>
       <section className="welcome-copy welcome-story-panel">
-        <div className="welcome-round-line">
-          <span>{serverModeLabel(featuredWorld)}</span>
-          <strong>{featuredEnd ? `${featuredEnd.toLocaleDateString('en-US', { timeZone:'UTC', month:'short', day:'numeric', year:'numeric' }).toUpperCase()} CYCLE END` : 'PERMANENT WORLD'}</strong>
-        </div>
-        {daysRemaining !== null && <div className="welcome-countdown">{daysRemaining} DAYS REMAINING</div>}
         <div className="portal-eyebrow">FREE ONLINE ROBOT COMBAT RPG</div>
         <h1>FORGE YOUR<br /><em>WAR MACHINE.</em></h1>
         <p className="welcome-description"><strong>Ironclad Robot Arena</strong> is a world-based combat RPG where every component, attribute, and tactical decision shapes your machine.</p>
@@ -70,30 +64,5 @@ export default async function Home() {
         </>}
       </aside>
     </main>
-
-    <section className="portal-strip welcome-strip" aria-label="Game overview">
-      <div><strong>01 / BUILD</strong><span>Equip and customize one of three linked characters</span></div>
-      <div><strong>02 / EXPLORE</strong><span>Use the bank, blacksmith, shops, and district services</span></div>
-      <div><strong>03 / FIGHT</strong><span>Face regular enemies, elites, bosses, and world bosses</span></div>
-    </section>
-
-    <div className="welcome-content">
-      <section className="welcome-section machine-section" aria-labelledby="machine-title">
-        <div className="welcome-section-heading"><div><span className="welcome-kicker">ROBOT PROGRESSION / CURRENT BETA</span><h2 id="machine-title">BUILD YOUR ULTIMATE<br/><em>WAR MACHINE.</em></h2></div><p>Choose a class, shape your build, recover equipment, and face increasingly dangerous machines. Your decisions determine how your robot fights.</p></div>
-        <div className="welcome-feature-grid">{highlights.map(([status,title,description],index)=><article key={title}><span className={`welcome-status status-${status.toLowerCase()}`}>{status}</span><b>{String(index+1).padStart(2,'0')}</b><h3>{title}</h3><p>{description}</p>{title==='CLIMB THE HALL OF FAME'&&<a href="/hall-of-fame">VIEW LIVE RANKINGS →</a>}</article>)}</div>
-      </section>
-
-      <section className="welcome-section guild-section" aria-labelledby="guild-title">
-        <div className="guild-copy"><span className="welcome-kicker">LONG-TERM COMPETITIVE VISION / PLANNED</span><h2 id="guild-title">GUILDS, ALLIANCES<br/><em>&amp; RIVAL MACHINES.</em></h2><p>Future guilds, alliances, rivalries, and PvP will bring team strategy to Ironclad. Builds and tactics will matter alongside Battle Power.</p></div>
-        <div className="guild-systems"><span className="welcome-status status-planned">PLANNED SYSTEMS</span><ul>{['Guild leadership and membership','Alliances and rivalries','Guild battles and rankings','Competitive PvP and achievements'].map(item=><li key={item}>{item}</li>)}</ul><small>These systems are development goals and are not yet playable.</small></div>
-      </section>
-
-      <section className="welcome-section worlds-section" aria-labelledby="worlds-title">
-        <div className="welcome-section-heading compact"><div><span className="welcome-kicker">ACTIVE WORLD REGISTRY</span><h2 id="worlds-title">CHOOSE YOUR<br/><em>FRONT.</em></h2></div><p>Each world has its own roster and Battle Power rankings. Completed competitive rounds keep their historical results.</p></div>
-        <div className="competition-worlds">{worlds.map(world=><article key={world.id}><span>{world.mode==='eternal'?'PERMANENT WORLD':`${world.durationMonths}-MONTH ROUND`}</span><h3>{world.mode==='seasonal'?`${world.name.toUpperCase()} / SEASONAL`:world.name.toUpperCase()}</h3><strong>{world.mode==='eternal'?'NO SCHEDULED RESET':`${world.rateMultiplier}× XP & CREDITS`}</strong><p>{world.mode==='seasonal'?'A measured competitive climb with a fresh start each round.':world.mode==='blitz'?'Faster progression in shorter competitive rounds.':'Persistent characters and equipment for long-term progression.'}</p><a href={`/hall-of-fame?world=${world.id}`}>VIEW {world.mode.toUpperCase()} RANKINGS →</a></article>)}</div>
-      </section>
-    </div>
-
-    <footer className="portal-footer"><span>IRONCLAD / SINGLE PLAYER ROBOT MMORPG</span><span><a className="portal-text-link" href="/hall-of-fame">HALL OF FAME</a> · YOUR MACHINE. YOUR WORLD.</span></footer>
   </div>;
 }

@@ -79,3 +79,15 @@
 
 /* Keep the public three-part header in one row at ordinary desktop widths. */
 @media(min-width:901px) and (max-width:1400px){.public-site-header.site-header-public{height:78px;min-height:78px;grid-template-columns:minmax(230px,1fr) auto minmax(170px,1fr);gap:12px;padding-top:0;padding-bottom:0}.public-site-header.site-header-public .welcome-nav{grid-column:auto;grid-row:auto;width:auto;max-width:none;justify-self:center;overflow:visible}.public-site-header.site-header-public .welcome-nav a{flex:none;min-width:78px}.public-site-header.site-header-public .welcome-header-action{grid-column:auto;grid-row:auto;justify-self:end}}
+
+.welcome-home-main{grid-template-rows:auto 1fr;align-content:center;column-gap:clamp(30px,4vw,62px);row-gap:clamp(28px,4vw,46px)}
+.welcome-world-status{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;position:relative;z-index:2}
+.welcome-world-card{min-width:0;padding:17px 19px;background:#0b1119e8;border:1px solid #46515b;box-shadow:0 16px 36px #0008;backdrop-filter:blur(8px)}
+.welcome-world-card>div{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.welcome-world-card strong{color:#ff8a4f;font:900 11px ui-monospace,Consolas,monospace;letter-spacing:1.2px}
+.welcome-world-card span{color:#c9d0d2;font:700 10px ui-monospace,Consolas,monospace;letter-spacing:.45px}
+.welcome-world-card small{display:block;margin-top:11px;color:#a6d980;font:800 11px ui-monospace,Consolas,monospace;letter-spacing:.9px}
+.welcome-home-main .welcome-copy{grid-column:1;grid-row:2}
+.welcome-home-main .welcome-access-panel{grid-column:2;grid-row:2}
+@media(max-width:1000px){.welcome-home-main{grid-template-rows:auto auto auto}.welcome-home-main .welcome-copy,.welcome-home-main .welcome-access-panel{grid-column:1;grid-row:auto}.welcome-world-status{gap:8px}.welcome-world-card{padding:14px 12px}.welcome-world-card>div{display:block}.welcome-world-card span{display:block;margin-top:6px}}
+@media(max-width:700px){.welcome-home-main{padding-top:28px}.welcome-world-status{display:flex;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:8px;scrollbar-width:thin}.welcome-world-card{flex:0 0 min(72vw,240px);scroll-snap-align:start}}

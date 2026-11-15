@@ -79,7 +79,7 @@ export async function GET(request:Request){
       (SELECT e.event_key FROM wasteland_world_events e WHERE e.server_id=l.server_id AND e.location_id=l.id AND e.event_type='manual_reset' ORDER BY e.occurred_at DESC,e.event_key DESC LIMIT 1) AS manualCycle
       FROM wasteland_player_discoveries p JOIN wasteland_locations l ON l.id=p.location_id
       LEFT JOIN wasteland_discoveries d ON d.location_id=l.id
-      WHERE p.user_id=? AND p.server_id=? ORDER BY p.discovered_at DESC LIMIT 50`).bind(userId,serverId).all<any>(),
+      WHERE p.user_id=? AND p.server_id=? ORDER BY p.discovered_at DESC LIMIT 200`).bind(userId,serverId).all<any>(),
    env.DB!.prepare(`SELECT d.location_id AS locationId,CASE WHEN l.reveal_mode='global' THEN l.name ELSE 'Uncharted anomaly' END AS name,
       l.region,l.kind,d.callsign,d.character_name AS characterName,d.discovered_at AS discoveredAt
       FROM wasteland_discoveries d JOIN wasteland_locations l ON l.id=d.location_id
@@ -124,23 +124,24 @@ export async function GET(request:Request){
      JOIN wasteland_locations l ON l.id=b.parent_location_id AND l.server_id=o.server_id
      WHERE o.user_id=? AND o.server_id=? AND o.character_id=? AND o.revealed=1
        AND b.enabled=1 AND l.visibility='published'
-       AND EXISTS(SELECT 1 FROM wasteland_player_discoveries p WHERE p.user_id=o.user_id AND p.server_id=o.server_id AND p.location_id=l.id)
      ORDER BY o.rolled_at DESC LIMIT 50`).bind(userId,serverId,character.publicCharacterId).all<{id:string;parentLocationId:string;name:string;cycle:string;accessRequirement:string;entryReady:number;clearedAt:string|null}>(),
    env.DB!.prepare(`SELECT k.id,k.source_location_id AS sourceLocationId,t.id AS targetLocationId,
       t.name AS targetName,t.region AS targetRegion,t.description AS targetDescription,
-      t.minimum_level AS minimumLevel,o.rolled_at AS revealedAt
+      t.minimum_level AS minimumLevel,t.reset_mode AS targetResetMode,
+      (SELECT e.event_key FROM wasteland_world_events e WHERE e.server_id=t.server_id AND e.location_id=t.id
+       AND e.event_type='manual_reset' ORDER BY e.occurred_at DESC,e.event_key DESC LIMIT 1) AS targetManualCycle,
+      o.rolled_at AS revealedAt
      FROM wasteland_dungeon_link_outcomes o JOIN wasteland_dungeon_links k ON k.id=o.link_id AND k.server_id=o.server_id
      JOIN wasteland_locations s ON s.id=k.source_location_id AND s.server_id=k.server_id
      JOIN wasteland_locations t ON t.id=k.target_location_id AND t.server_id=k.server_id
      WHERE o.user_id=? AND o.server_id=? AND o.character_id=? AND o.revealed=1 AND k.enabled=1
       AND s.visibility='published' AND t.visibility='published' AND t.kind='dungeon'
-      AND EXISTS(SELECT 1 FROM wasteland_player_discoveries p WHERE p.user_id=o.user_id AND p.server_id=o.server_id AND p.location_id=s.id)
       AND o.cycle=CASE s.reset_mode WHEN 'daily' THEN ? WHEN 'weekly' THEN ?
        WHEN 'manual' THEN COALESCE((SELECT e.event_key FROM wasteland_world_events e
         WHERE e.server_id=s.server_id AND e.location_id=s.id AND e.event_type='manual_reset'
         ORDER BY e.occurred_at DESC,e.event_key DESC LIMIT 1),'initial') ELSE 'initial' END
      ORDER BY o.rolled_at DESC LIMIT 50`).bind(userId,serverId,character.publicCharacterId,dailyCycle,weeklyCycle)
-     .all<{id:string;sourceLocationId:string;targetLocationId:string;targetName:string;targetRegion:string;targetDescription:string;minimumLevel:number;revealedAt:string}>(),
+     .all<{id:string;sourceLocationId:string;targetLocationId:string;targetName:string;targetRegion:string;targetDescription:string;minimumLevel:number;targetResetMode:string;targetManualCycle:string|null;revealedAt:string}>(),
    env.DB!.prepare(`SELECT c.location_id AS locationId,o.cycle,o.scrap_awarded AS scrapAwarded,o.rolled_at AS recoveredAt
      FROM wasteland_secret_cache_outcomes o JOIN wasteland_secret_caches c ON c.id=o.cache_id AND c.server_id=o.server_id
      WHERE o.user_id=? AND o.server_id=? AND o.character_id=? AND o.revealed=1 AND o.scrap_awarded>0
@@ -153,14 +154,29 @@ export async function GET(request:Request){
   ]);
   const patrolByLocation=new Map(patrols.results.map(entry=>[entry.locationId,entry]));
   const scanLog=scanRows.results.flatMap(row=>{try{const detail=JSON.parse(row.detail);return typeof detail?.region==='string'&&typeof detail?.message==='string'?[{title:row.title,region:detail.region,kind:detail.kind,category:detail.category||'DISCOVERY',message:detail.message,occurredAt:row.occurredAt}]:[];}catch{return[];}});
-  const locationsById=new Map(found.results.map(location=>[location.id,location]));
+  const accessible=new Set<string>(found.results.map(location=>location.id));
+  for(let pass=0;pass<linkedRows.results.length;pass++){
+   let changed=false;
+   for(const link of linkedRows.results)if(accessible.has(link.sourceLocationId)&&!accessible.has(link.targetLocationId)){
+    accessible.add(link.targetLocationId);changed=true;
+   }
+   if(!changed)break;
+  }
+  const visibleLinks=linkedRows.results.filter(link=>accessible.has(link.sourceLocationId));
+  const linkedLocations=visibleLinks.filter(link=>!found.results.some(location=>location.id===link.targetLocationId))
+   .filter((link,index,all)=>all.findIndex(other=>other.targetLocationId===link.targetLocationId)===index)
+   .map(link=>({id:link.targetLocationId,name:link.targetName,kind:'dungeon',region:link.targetRegion,
+    description:link.targetDescription,visibility:'published',minimumLevel:link.minimumLevel,
+    resetMode:link.targetResetMode,manualCycle:link.targetManualCycle,discoveredAt:link.revealedAt,linked:true}));
+  const allLocations=[...found.results,...linkedLocations];
+  const locationsById=new Map(allLocations.map(location=>[location.id,location]));
   const secretBranches=secretRows.results.filter(branch=>{
    const parent=locationsById.get(branch.parentLocationId);
    if(!parent)return false;
    const cycle=parent.resetMode==='daily'?dailyCycle:parent.resetMode==='weekly'?weeklyCycle:parent.resetMode==='manual'?parent.manualCycle||'initial':'initial';
    return branch.cycle===cycle;
   }).map(({cycle,...branch})=>branch);
-  const linkedDungeons=linkedRows.results.map(link=>({...link,
+  const linkedDungeons=visibleLinks.map(({targetResetMode,targetManualCycle,...link})=>({...link,
    dungeonRoomsCleared:patrolByLocation.get(link.targetLocationId)?.dungeonRoomsCleared||0}));
   const secretCaches=cacheRows.results.filter(cache=>{
    const location=locationsById.get(cache.locationId);
@@ -177,7 +193,7 @@ export async function GET(request:Request){
    return objective.cycle===cycle;
   }).map(({cycle,...objective})=>objective);
   return json({serverId,pilot,character:{name:character.name,level:character.progression?.level||1},regions:wastelandRegionDetails,
-   discoveries:found.results.map(location=>({...location,patrolsCleared:patrolByLocation.get(location.id)?.patrolsCleared||0,lastPatrolAt:patrolByLocation.get(location.id)?.lastPatrolAt||null,firstCampClearAt:patrolByLocation.get(location.id)?.firstCampClearAt||null,firstDungeonClearAt:patrolByLocation.get(location.id)?.firstDungeonClearAt||null,campStageCleared:patrolByLocation.get(location.id)?.stageCleared||0,dungeonRoomsCleared:patrolByLocation.get(location.id)?.dungeonRoomsCleared||0,nextCampResetAt:campResetWindow(location.resetMode,nowMs).nextResetAt})),worldFirsts:worldFirst.results,events:events.results,scanLog,
+   discoveries:allLocations.map(location=>({...location,patrolsCleared:patrolByLocation.get(location.id)?.patrolsCleared||0,lastPatrolAt:patrolByLocation.get(location.id)?.lastPatrolAt||null,firstCampClearAt:patrolByLocation.get(location.id)?.firstCampClearAt||null,firstDungeonClearAt:patrolByLocation.get(location.id)?.firstDungeonClearAt||null,campStageCleared:patrolByLocation.get(location.id)?.stageCleared||0,dungeonRoomsCleared:patrolByLocation.get(location.id)?.dungeonRoomsCleared||0,nextCampResetAt:campResetWindow(location.resetMode,nowMs).nextResetAt})),worldFirsts:worldFirst.results,events:events.results,scanLog,
    secretBranches,linkedDungeons,secretCaches,dungeonObjectives,nextExploreAt:cooldown?cooldown.explored_at_ms+exploreCooldownMs:0});
  }catch(e){return json({error:e instanceof Error?e.message:'Wasteland data unavailable.'},(e as any)?.status||503);}
 }

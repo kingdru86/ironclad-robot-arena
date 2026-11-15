@@ -82,19 +82,23 @@ export async function POST(request:Request){
      const discovered=await db.prepare(`SELECT 1 AS found FROM wasteland_player_discoveries
       WHERE user_id=? AND server_id=? AND location_id=?`).bind(userId,serverId,site.id).first<{found:number}>();
      if(!discovered){
-      const linked=await db.prepare(`SELECT 1 AS found FROM wasteland_dungeon_links k
-       JOIN wasteland_dungeon_link_outcomes o ON o.link_id=k.id AND o.server_id=k.server_id
-       JOIN wasteland_locations s ON s.id=k.source_location_id AND s.server_id=k.server_id
-       WHERE k.target_location_id=? AND k.server_id=? AND k.enabled=1 AND s.visibility='published'
-        AND o.user_id=? AND o.character_id=? AND o.revealed=1
-        AND EXISTS(SELECT 1 FROM wasteland_player_discoveries p WHERE p.user_id=? AND p.server_id=? AND p.location_id=s.id)
+      const linked=await db.prepare(`WITH RECURSIVE accessible(id) AS (
+       SELECT location_id FROM wasteland_player_discoveries WHERE user_id=? AND server_id=?
+       UNION
+       SELECT k.target_location_id FROM accessible a
+        JOIN wasteland_dungeon_links k ON k.source_location_id=a.id AND k.server_id=? AND k.enabled=1
+        JOIN wasteland_dungeon_link_outcomes o ON o.link_id=k.id AND o.server_id=k.server_id
+        JOIN wasteland_locations s ON s.id=k.source_location_id AND s.server_id=k.server_id AND s.visibility='published'
+        JOIN wasteland_locations t ON t.id=k.target_location_id AND t.server_id=k.server_id AND t.visibility='published'
+       WHERE o.user_id=? AND o.character_id=? AND o.revealed=1
         AND o.cycle=CASE s.reset_mode
          WHEN 'daily' THEN ? WHEN 'weekly' THEN ? WHEN 'manual' THEN COALESCE(
           (SELECT e.event_key FROM wasteland_world_events e WHERE e.server_id=s.server_id AND e.location_id=s.id
            AND e.event_type='manual_reset' ORDER BY e.occurred_at DESC,e.event_key DESC LIMIT 1),'initial')
-         ELSE 'initial' END LIMIT 1`)
-       .bind(site.id,serverId,userId,characterId,userId,serverId,
-        campResetWindow('daily',Date.parse(now)).cycle,campResetWindow('weekly',Date.parse(now)).cycle).first<{found:number}>();
+         ELSE 'initial' END)
+       SELECT 1 AS found FROM accessible WHERE id=? LIMIT 1`)
+       .bind(userId,serverId,serverId,userId,characterId,
+        campResetWindow('daily',Date.parse(now)).cycle,campResetWindow('weekly',Date.parse(now)).cycle,site.id).first<{found:number}>();
       if(!linked)return json({error:'This location is not available to your character.'},403);
      }
      siteCycle=campResetWindow(site.reset_mode,Date.parse(now)).cycle;
