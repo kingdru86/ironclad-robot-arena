@@ -8,6 +8,10 @@ The core game is **in progress**, not release complete. The latest reviewed `mai
 - [ ] Verify trader purchase, equip, sell, refresh and phone layout in a signed-in hosted session before marking the NPC shop complete.
 - [ ] Complete the remaining core journey: authenticated onboarding; saved character and equipment; PvE and rewards; persistent Wastelands dungeons and Raider Camps; workshop costs and approved mechanics; essential Arena; desktop and mobile release checks.
 
+Local browser check: `/shop` correctly redirects guests to `/login`. Local test registration returned `503` with “A verified connection address is required to register,” so this environment could not complete the signed-in Shop journey. The route and database tests above use authenticated test fixtures; they are not a substitute for the hosted gameplay check.
+
+Recovery note: `feature/raider-occupation-ascension-20261109` contains a camp-occupation schema and capped Ascension rule tests, but no capture/expiry integration. Its migration is numbered `0030`, which conflicts with the social branch's separate `0030`. Integrate the useful rules only with a new migration number and a fully tested occupation loop; do not apply either `0030` blindly.
+
 
 ## ACTIVE DEVELOPMENT DIRECTIVE — WASTELANDS FIRST (2026-11-09)
 
