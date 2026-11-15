@@ -124,7 +124,11 @@ export async function GET(request:Request){
      JOIN wasteland_locations l ON l.id=b.parent_location_id AND l.server_id=o.server_id
      WHERE o.user_id=? AND o.server_id=? AND o.character_id=? AND o.revealed=1
        AND b.enabled=1 AND l.visibility='published'
-     ORDER BY o.rolled_at DESC LIMIT 50`).bind(userId,serverId,character.publicCharacterId).all<{id:string;parentLocationId:string;name:string;cycle:string;accessRequirement:string;entryReady:number;clearedAt:string|null}>(),
+       AND o.cycle=CASE l.reset_mode WHEN 'daily' THEN ? WHEN 'weekly' THEN ?
+        WHEN 'manual' THEN COALESCE((SELECT e.event_key FROM wasteland_world_events e
+         WHERE e.server_id=l.server_id AND e.location_id=l.id AND e.event_type='manual_reset'
+         ORDER BY e.occurred_at DESC,e.event_key DESC LIMIT 1),'initial') ELSE 'initial' END
+     ORDER BY o.rolled_at DESC LIMIT 50`).bind(userId,serverId,character.publicCharacterId,dailyCycle,weeklyCycle).all<{id:string;parentLocationId:string;name:string;cycle:string;accessRequirement:string;entryReady:number;clearedAt:string|null}>(),
    env.DB!.prepare(`SELECT k.id,k.source_location_id AS sourceLocationId,t.id AS targetLocationId,
       t.name AS targetName,t.region AS targetRegion,t.description AS targetDescription,
       t.minimum_level AS minimumLevel,t.reset_mode AS targetResetMode,
@@ -145,13 +149,23 @@ export async function GET(request:Request){
    env.DB!.prepare(`SELECT c.location_id AS locationId,o.cycle,o.scrap_awarded AS scrapAwarded,
       o.equipment_name AS equipmentName,o.rolled_at AS recoveredAt
      FROM wasteland_secret_cache_outcomes o JOIN wasteland_secret_caches c ON c.id=o.cache_id AND c.server_id=o.server_id
+     JOIN wasteland_locations l ON l.id=c.location_id AND l.server_id=c.server_id
      WHERE o.user_id=? AND o.server_id=? AND o.character_id=? AND o.revealed=1
       AND (o.scrap_awarded>0 OR o.equipment_name IS NOT NULL)
-     ORDER BY o.rolled_at DESC LIMIT 50`).bind(userId,serverId,character.publicCharacterId)
+      AND o.cycle=CASE l.reset_mode WHEN 'daily' THEN ? WHEN 'weekly' THEN ?
+       WHEN 'manual' THEN COALESCE((SELECT e.event_key FROM wasteland_world_events e
+        WHERE e.server_id=l.server_id AND e.location_id=l.id AND e.event_type='manual_reset'
+        ORDER BY e.occurred_at DESC,e.event_key DESC LIMIT 1),'initial') ELSE 'initial' END
+     ORDER BY o.rolled_at DESC LIMIT 50`).bind(userId,serverId,character.publicCharacterId,dailyCycle,weeklyCycle)
      .all<{locationId:string;cycle:string;scrapAwarded:number;equipmentName:string|null;recoveredAt:string}>(),
-   env.DB!.prepare(`SELECT location_id AS locationId,cycle,objective,earned_at AS earnedAt
-     FROM wasteland_dungeon_objectives WHERE user_id=? AND server_id=? AND character_id=?
-     ORDER BY earned_at DESC LIMIT 100`).bind(userId,serverId,character.publicCharacterId)
+   env.DB!.prepare(`SELECT q.location_id AS locationId,q.cycle,q.objective,q.earned_at AS earnedAt
+     FROM wasteland_dungeon_objectives q JOIN wasteland_locations l ON l.id=q.location_id AND l.server_id=q.server_id
+     WHERE q.user_id=? AND q.server_id=? AND q.character_id=?
+      AND q.cycle=CASE l.reset_mode WHEN 'daily' THEN ? WHEN 'weekly' THEN ?
+       WHEN 'manual' THEN COALESCE((SELECT e.event_key FROM wasteland_world_events e
+        WHERE e.server_id=l.server_id AND e.location_id=l.id AND e.event_type='manual_reset'
+        ORDER BY e.occurred_at DESC,e.event_key DESC LIMIT 1),'initial') ELSE 'initial' END
+     ORDER BY q.earned_at DESC LIMIT 100`).bind(userId,serverId,character.publicCharacterId,dailyCycle,weeklyCycle)
      .all<{locationId:string;cycle:string;objective:string;earnedAt:string}>(),
   ]);
   const patrolByLocation=new Map(patrols.results.map(entry=>[entry.locationId,entry]));

@@ -225,6 +225,19 @@ try{
  sql.prepare('INSERT INTO wasteland_secret_cache_outcomes(cache_id,server_id,user_id,character_id,cycle,revealed,scrap_awarded,equipment_item_id,equipment_name,rolled_at) VALUES(?,?,?,?,?,?,?,?,?,?)')
   .run(gearCache,'vanguard','scout-a',characterA.publicCharacterId,'initial',1,0,crypto.randomUUID(),'Test Cache Visor',now);
  assert.equal((await get('scout-a')).data.secretCaches.find(cache=>cache.locationId===linkedTarget)?.equipmentName,'Test Cache Visor','A gear-only cache receipt persists in a linked dungeon.');
+ const oldBranch=sql.prepare('INSERT INTO wasteland_secret_outcomes(branch_id,server_id,user_id,character_id,cycle,revealed,rolled_at) VALUES(?,?,?,?,?,?,?)');
+ const oldCache=sql.prepare('INSERT INTO wasteland_secret_cache_outcomes(cache_id,server_id,user_id,character_id,cycle,revealed,scrap_awarded,rolled_at) VALUES(?,?,?,?,?,?,?,?)');
+ const oldObjective=sql.prepare('INSERT INTO wasteland_dungeon_objectives(server_id,location_id,user_id,character_id,cycle,objective,earned_at) VALUES(?,?,?,?,?,?,?)');
+ for(let index=0;index<55;index++){
+  const cycle='old-'+index,late=`2099-01-01T00:00:${String(index).padStart(2,'0')}.000Z`;
+  oldBranch.run(hiddenBranch,'vanguard','scout-a',characterA.publicCharacterId,cycle,1,late);
+  oldCache.run(recoveredCache,'vanguard','scout-a',characterA.publicCharacterId,cycle,1,2,late);
+  oldObjective.run('vanguard','dungeon-record','scout-a',characterA.publicCharacterId,cycle,'guardian_key',late);
+ }
+ const currentRecords=(await get('scout-a')).data;
+ assert.ok(currentRecords.secretBranches.some(branch=>branch.id===hiddenBranch),'Old secret outcomes cannot crowd the current branch out of a bounded query.');
+ assert.ok(currentRecords.secretCaches.some(cache=>cache.locationId==='dungeon-record'),'Old caches cannot crowd the current reward out of a bounded query.');
+ assert.ok(currentRecords.dungeonObjectives.some(objective=>objective.locationId==='dungeon-record'),'Old objectives cannot crowd the current key out of a bounded query.');
  assert.equal((await get('scout-b')).data.discoveries.some(location=>location.id==='camp-record'),false,'Other accounts cannot see camp progress.');
  assert.equal((await get('scout-b')).data.secretBranches.length,0,'Another account cannot see a secret branch.');
  assert.equal((await get('scout-b')).data.linkedDungeons.length,0,'Another account cannot see a linked entrance.');
