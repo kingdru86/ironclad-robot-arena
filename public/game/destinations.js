@@ -6,7 +6,7 @@
     'text-arena':['TEXT ARENA','Turn-based robot combat. Every action is described in text.'],
     blacksmith: ['BLACKSMITH', 'Enhance, endow, repair, enchant, temper and transmute your equipment.'],
     gems: ['GEMWORKS', 'Select equipment to add sockets, fit gems or remove them.'],
-    shop: ["TRADER’S SHOP", 'Inspect equipment and sell eligible items. Stock and prices remain pending.'],
+    shop: ["TRADER’S SHOP", 'Buy standard class equipment and supplies from the Forge City trader.'],
     bank: ['THE BANK', 'A shared vault for your three characters on this server.'],
     bounties: ['BOUNTY BOARD', 'Choose your next enemy encounter.'],
     'arena-hub': ['ARENA GATE', 'Choose a battleground and combat mode.'],
@@ -28,6 +28,20 @@
     document.querySelector('body > footer').before(scene);
     scenes[id] = scene;
   }
+  const trader = document.createElement('section');
+  trader.className = 'panel trader-panel';
+  trader.innerHTML = '<div class="eyebrow">NPC TRADER / STANDARD STOCK</div><h2>ESSENTIAL GEAR & SUPPLIES</h2><p>Fixed prices for each level band. Purchases are saved with your character.</p><div id="traderSummary" class="explore-summary"></div><div id="traderBody"></div><p id="traderMessage" role="status" aria-live="polite"></p>';
+  scenes.shop.append(trader);
+  scenes.shop.addEventListener('click', async event => {
+    const button = event.target.closest('[data-vendor-buy]');
+    if (!button || button.disabled) return;
+    const entry = Items.vendorStock(builds[pilot]).find(row => row.id === button.dataset.vendorBuy);
+    if (!entry || !confirm('Buy '+entry.name+' for '+entry.price.toLocaleString()+' credits?')) return;
+    button.disabled = true;
+    const success = await equipmentAction('buyVendor', {stockId:entry.id, confirmed:true});
+    $('traderMessage').textContent = success ? 'Purchase saved to your account.' : $('itemMessage').textContent;
+    renderTrader();
+  });
   const move = (selector, scene) => document.querySelector(selector) && scenes[scene].append(document.querySelector(selector));
   move('#customize', 'appearance');
   $('customize').open = true;
@@ -105,6 +119,7 @@
     (itemScreen ? scenes[next] : garage).append(armory);
     for (const [id, scene] of Object.entries(scenes)) scene.classList.toggle('hidden', id !== next);
     originalSetPage(next);
+    if (next === 'shop') renderTrader();
     if (itemScreen) openInspector();
     renderEquipment();
     const nav = document.querySelector('[data-page="battle"]');
