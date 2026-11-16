@@ -73,8 +73,9 @@ function ensureItemDetailUI(){
  itemDetailDialog.addEventListener('click',async event=>{
   if(event.target===itemDetailDialog||event.target.closest('[data-close-item-details]')){itemDetailDialog.close();return;}
   const button=event.target.closest('[data-detail-action]');if(!button||button.disabled)return;
+  if(button.dataset.detailAction==='sell'&&!confirm('Sell '+(equipmentItemById(button.dataset.detailItem)?.name||'this item')+' for '+(equipmentItemById(button.dataset.detailItem)?.sellValue??0).toLocaleString()+' credits?'))return;
   button.disabled=true;
-  const success=await equipmentAction(button.dataset.detailAction,{itemId:button.dataset.detailItem});
+  const success=await equipmentAction(button.dataset.detailAction,{itemId:button.dataset.detailItem,...(button.dataset.detailAction==='sell'?{confirmed:true}:{})});
   if(success)itemDetailDialog.close();
   else{itemDetailDialog.querySelector('.item-detail-message').textContent=$('itemMessage').textContent;button.disabled=false;}
  });
@@ -114,7 +115,9 @@ function showEquipmentDetails(id){
  itemDetailDialog.querySelector('.item-detail-content').innerHTML=GearUI.card(item,builds[pilot]);
  itemDetailDialog.querySelector('.item-detail-comparison').innerHTML=renderEquipmentComparison(builds[pilot],item,Items.itemForSlot(builds[pilot],item.slot));
  const worn=builds[pilot].inventoryV2.equipped[item.slot]===item.id;
- itemDetailDialog.querySelector('.item-detail-actions').innerHTML='<button type="button" class="primary" data-detail-action="'+(worn?'unequip':'equip')+'" data-detail-item="'+GearUI.escape(item.id)+'" '+(!cloudReady||itemBusy?'disabled':'')+'>'+(worn?'UNEQUIP ITEM':'EQUIP ITEM')+'</button>';
+ const offhand=builds[pilot].inventoryV2.offhandWeaponId===item.id,saved=(builds[pilot].inventoryV2.loadouts||[]).some(entry=>Object.values(entry.equipped).includes(item.id)||entry.offhandWeaponId===item.id);
+ const selling=document.body.dataset.view==='shop'&&!$('armory').classList.contains('hidden');
+ itemDetailDialog.querySelector('.item-detail-actions').innerHTML=selling?'<button type="button" class="primary" data-detail-action="sell" data-detail-item="'+GearUI.escape(item.id)+'" '+(!cloudReady||itemBusy||worn||offhand||saved||item.sellValue===null?'disabled':'')+'>SELL FOR '+(item.sellValue===null?'—':item.sellValue.toLocaleString())+' CREDITS</button>':'<button type="button" class="primary" data-detail-action="'+(worn?'unequip':'equip')+'" data-detail-item="'+GearUI.escape(item.id)+'" '+(!cloudReady||itemBusy?'disabled':'')+'>'+(worn?'UNEQUIP ITEM':'EQUIP ITEM')+'</button>';
  itemDetailDialog.querySelector('.item-detail-message').textContent='';
  if(!itemDetailDialog.open)itemDetailDialog.showModal();
 }
@@ -159,7 +162,7 @@ function renderTrader(){
  $('traderBody').innerHTML='<div class="bank-toolbar"><strong>TRADER STOCK</strong><span>Repair Kits '+supplies.repairKits+' / 99 · Energy Cells '+supplies.energyCells+' / 99</span></div><div class="bank-list">'+stock.map(entry=>{
   const full=entry.id==='repair'?supplies.repairKits>=99:entry.id==='energy'?supplies.energyCells>=99:(inv?.items.length||0)>=Items.backpackCapacity;
   return '<div class="bank-item"><span><strong>'+GearUI.escape(entry.name)+'</strong><small>'+(entry.level?'Item Level '+entry.level+' · ':'')+entry.price.toLocaleString()+' credits</small></span><button class="outline" data-vendor-buy="'+entry.id+'" '+(!cloudReady||full||(inv?.silver||0)<entry.price?'disabled':'')+'>BUY</button></div>';
- }).join('')+'</div><p class="rules-note">Trader equipment resells for 25% of its purchase price. Select it in the Garage to sell. Other equipment awaits approved appraisal values.</p>';
+ }).join('')+'</div><p class="rules-note">Trader equipment resells for 25% of its purchase price. Open Sell Your Items to choose gear from your backpack. Other equipment awaits approved appraisal values.</p>';
 }
 const explorePlaces={bank:{kicker:'01 / STORAGE',title:'THE BANK',description:'Keep spare equipment in this server’s shared vault. Its three characters can use the vault; other servers cannot.'},blacksmith:{kicker:'02 / FORGE',title:'BLACKSMITH',description:'Enhance, endow, repair, enchant, temper, and transmute equipment at your existing workbench.'},shop:{kicker:'03 / MARKET',title:"TRADER'S SHOP",description:'Browse the gear you found and inspect its value. Item prices are awaiting the final economy rules.'},gems:{kicker:'04 / CRAFT',title:'GEMWORKS',description:'Add sockets and fit ten-rank gems to the item selected in your armory.'},bounties:{kicker:'05 / CONTRACTS',title:'BOUNTY BOARD',description:'Pick a robot enemy and hunt regular, elite, enhanced, boss, Uber Boss, or World Boss targets.'},arena:{kicker:'06 / COMBAT',title:'ARENA GATE',description:'Fight AI enemies, train against a target, or challenge a boss.'}};
 function bankRow(item,action,disabled){const rarity=Items.rarities[item.rarity];return '<div class="bank-item" style="--item-color:'+rarity.color+'"><span class="bank-symbol">'+GearUI.component(item)+'</span><span><strong>'+GearUI.escape(item.name)+'</strong><small>'+rarity.name+' · '+Items.slots[item.slot]+' · '+item.origin.toUpperCase()+' · '+Items.itemBP(item)+' BP</small></span><button class="outline" data-bank-action="'+action+'" data-bank-item="'+GearUI.escape(item.id)+'" '+(disabled?'disabled':'')+'>'+ (action==='bankDeposit'?'DEPOSIT':'WITHDRAW')+'</button></div>';}

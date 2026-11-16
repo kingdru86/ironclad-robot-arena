@@ -7,6 +7,9 @@
 .trader-panel .bank-item{min-width:0;gap:10px}
 .trader-panel .bank-item span{min-width:0}
 .trader-panel .bank-item small{display:block;line-height:1.4}
+.trader-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+.trader-tabs button[aria-pressed="true"]{background:#a66b3529;border-color:#e7aa76;color:#ffd3ae}
+#traderBody[hidden]{display:none}
 #traderMessage{min-height:1.5em}
 .district-page{max-width:1440px;min-height:calc(100vh - 220px)}
 .district-page>.heading{margin:20px 0;gap:20px;flex-wrap:wrap}

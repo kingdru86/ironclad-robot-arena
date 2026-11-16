@@ -30,9 +30,20 @@
   }
   const trader = document.createElement('section');
   trader.className = 'panel trader-panel';
-  trader.innerHTML = '<div class="eyebrow">NPC TRADER / STANDARD STOCK</div><h2>ESSENTIAL GEAR & SUPPLIES</h2><p>Fixed prices for each level band. Purchases are saved with your character.</p><div id="traderSummary" class="explore-summary"></div><div id="traderBody"></div><p id="traderMessage" role="status" aria-live="polite"></p>';
+  trader.innerHTML = '<div class="eyebrow">NPC TRADER / STANDARD STOCK</div><h2>ESSENTIAL GEAR & SUPPLIES</h2><p>Fixed prices for each level band. Purchases and sales are saved with your character.</p><nav class="trader-tabs" aria-label="Shop views"><button type="button" class="outline" data-trader-view="buy" aria-pressed="true">BUY FROM TRADER</button><button type="button" class="outline" data-trader-view="sell" aria-pressed="false">SELL YOUR ITEMS</button></nav><div id="traderSummary" class="explore-summary"></div><div id="traderBody"></div><p id="traderMessage" role="status" aria-live="polite"></p>';
   scenes.shop.append(trader);
+  let shopMode = 'buy';
+  function showShopMode(mode) {
+    shopMode = mode;
+    trader.querySelectorAll('[data-trader-view]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.traderView === mode)));
+    $('traderBody').hidden = mode === 'sell';
+    armory.classList.toggle('hidden', document.body.dataset.view === 'shop' && mode === 'buy');
+    $('traderMessage').textContent = mode === 'sell' ? 'Select an item in your backpack to see its sale price. Equipped and loadout items must be removed first.' : '';
+    if (mode === 'sell') renderEquipment();
+  }
   scenes.shop.addEventListener('click', async event => {
+    const view = event.target.closest('[data-trader-view]');
+    if (view) { showShopMode(view.dataset.traderView); return; }
     const button = event.target.closest('[data-vendor-buy]');
     if (!button || button.disabled) return;
     const entry = Items.vendorStock(builds[pilot]).find(row => row.id === button.dataset.vendorBuy);
@@ -118,13 +129,15 @@
   let restoring = false;
   setPage = function(next) {
     if (!['garage','explore','help','battle',...Object.keys(destinations)].includes(next)) return;
+    if (next === 'shop' && document.body.dataset.view !== 'shop') shopMode = 'buy';
     if (next !== 'garage' && activeEquipSlot) { activeEquipSlot = null; renderRobotEquip(); }
     document.body.dataset.view = next;
     const itemScreen = ['blacksmith','gems','shop'].includes(next);
     (itemScreen ? scenes[next] : garage).append(armory);
+    armory.classList.toggle('hidden', next === 'shop' && shopMode === 'buy');
     for (const [id, scene] of Object.entries(scenes)) scene.classList.toggle('hidden', id !== next);
     originalSetPage(next);
-    if (next === 'shop') renderTrader();
+    if (next === 'shop') { renderTrader(); showShopMode(shopMode); }
     if (itemScreen) openInspector();
     renderEquipment();
     const nav = document.querySelector('[data-page="battle"]');
