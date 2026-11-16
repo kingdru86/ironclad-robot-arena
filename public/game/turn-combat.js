@@ -37,7 +37,8 @@
   if(!['regular','elite','enhanced','boss','uber','world'].includes(options.tier||'regular'))throw Error('Unknown enemy tier.');
   const tier=options.tier||'regular',difficulty=['rookie','veteran','elite'].includes(options.difficulty)?options.difficulty:'veteran';
   const enemyBuild=structuredClone(build);
-  enemyBuild.inventoryV2={version:2,items:[],equipped:{}};
+  // Mirror the equipped item tier. Clearing inventory silently gave the enemy
+  // legacy fallback weapon damage, far above a starter's actual item damage.
   enemyBuild.name=({'regular':'Patrol Unit','elite':'Elite Sentinel','enhanced':'Enhanced Reaver','boss':'Arena Commander','uber':'Uber Guardian','world':'World Destroyer'})[tier];
   enemyBuild.weapon=({'regular':0,'elite':1,'enhanced':2,'boss':1,'uber':1,'world':1})[tier];
   enemyBuild.archetype='strength';
