@@ -115,17 +115,26 @@
   #garage #characterOverview .robot-equip-box{width:82px;min-height:50px}
   #garage #characterOverview .robot-equip-box strong{font-size:10px}
 }
-/* Keep the equipment cluster close to the smaller robot preview. */
+/* Frame the robot with four compact slot pairs and close head/drive anchors. */
 #garage #characterOverview .stage{min-height:650px}
-#garage .robot-equip-box.slot-head{top:11%}
-#garage .robot-equip-box.slot-drive{top:67%}
-#garage .robot-equip-box.slot-chassis,#garage .robot-equip-box.slot-shoulders{top:22%}
-#garage .robot-equip-box.slot-arms,#garage .robot-equip-box.slot-hands{top:31%}
-#garage .robot-equip-box.slot-legs,#garage .robot-equip-box.slot-weapon{top:40%}
-#garage .robot-equip-box.slot-reactor,#garage .robot-equip-box.slot-module{top:49%}
+#garage .robot-equip-box.slot-head{top:calc(48% - 190px)}
+#garage .robot-equip-box.slot-drive{top:calc(48% + 140px)}
+#garage .robot-equip-box.slot-chassis,#garage .robot-equip-box.slot-shoulders{top:calc(48% - 120px)}
+#garage .robot-equip-box.slot-arms,#garage .robot-equip-box.slot-hands{top:calc(48% - 60px)}
+#garage .robot-equip-box.slot-legs,#garage .robot-equip-box.slot-weapon{top:48%}
+#garage .robot-equip-box.slot-reactor,#garage .robot-equip-box.slot-module{top:calc(48% + 60px)}
 @media(min-width:1041px){
   #garage .robot-equip-box.slot-chassis,#garage .robot-equip-box.slot-arms,#garage .robot-equip-box.slot-legs,#garage .robot-equip-box.slot-reactor{left:6%}
   #garage .robot-equip-box.slot-shoulders,#garage .robot-equip-box.slot-hands,#garage .robot-equip-box.slot-weapon,#garage .robot-equip-box.slot-module{right:6%}
 }
 @media(max-width:1040px){#garage #characterOverview .stage{min-height:600px}}
+@media(max-width:1040px){#garage .robot-equip-box.slot-chassis,#garage .robot-equip-box.slot-arms,#garage .robot-equip-box.slot-legs,#garage .robot-equip-box.slot-reactor{left:5%}#garage .robot-equip-box.slot-shoulders,#garage .robot-equip-box.slot-hands,#garage .robot-equip-box.slot-weapon,#garage .robot-equip-box.slot-module{right:5%}}
 @media(max-width:600px){#garage #characterOverview .stage{min-height:530px}}
+@media(max-width:600px){
+  #garage .robot-equip-box.slot-head{top:calc(48% - 170px)}
+  #garage .robot-equip-box.slot-drive{top:calc(48% + 120px)}
+  #garage .robot-equip-box.slot-chassis,#garage .robot-equip-box.slot-shoulders{top:calc(48% - 112px)}
+  #garage .robot-equip-box.slot-arms,#garage .robot-equip-box.slot-hands{top:calc(48% - 56px)}
+  #garage .robot-equip-box.slot-legs,#garage .robot-equip-box.slot-weapon{top:48%}
+  #garage .robot-equip-box.slot-reactor,#garage .robot-equip-box.slot-module{top:calc(48% + 56px)}
+}

@@ -2,7 +2,7 @@
 
 ## Core completion tracker (2026-11-15)
 
-The core game is **in progress**, not release complete. The latest merged `main` is `ef9bfb20` (PR #15). Open draft PRs #8 and #9 contain older social/Wastelands branch work; #11 is a disabled autonomous-world planner and is deferred until after core completion. Existing Wastelands functionality on `main` is preserved.
+The core game is **in progress**, not release complete. The latest reviewed `main` before this increment is `19aea8ae` (PR #16). Open draft PRs #8 and #9 contain older social/Wastelands branch work; #11 is a disabled autonomous-world planner and is deferred until after core completion. Existing Wastelands functionality on `main` is preserved.
 
 - [x] NPC trader local route verification: fixed common class weapon, visor and frame stock; Repair Kits and Energy Cells; server-owned prices and credit deductions; backpack and supply caps; 25% resale on trader gear; revision conflict protection. `scripts/test-database.mjs`, TypeScript and the production build pass for this increment.
 - [x] Local browser journey: register a disposable pilot, select Eternal, create a Juggernaut, enter the Shop, buy a class weapon and Repair Kit, then refresh. The stock, credit balance, supply count, and purchased item persisted. The local test character received fixture credits because combat farming was outside this Shop check.
@@ -10,6 +10,7 @@ The core game is **in progress**, not release complete. The latest merged `main`
 - [x] Trader Shop Buy/Sell navigation: Buy opens the NPC's current stock and prices; Sell switches to the selected character's backpack. The item detail view shows the server-owned resale value and requires confirmation. Existing equipped-item and loadout protections apply. Database, cloud-client, TypeScript and build checks pass; signed-in hosted desktop and mobile interaction still needs verification after deployment.
 - [x] Trader stock now shows the Repair Kit and Energy Cell icons and describes the actual fixed-price Buy/Sell flow. The client render test checks both icons. Hosted signed-in purchase and sale checks remain open.
 - [x] Repair Kit, Energy Cell, and Scrap icons appear in the character resource summary; combat item controls use the supply icons. Static game asset URLs were versioned for this visual release. Authenticated combat and phone layout review remain open.
+- [x] Garage equipment slots are clustered around the existing robot size: four pairs flank its body, with Head and Drive brought near the top and bottom. Alloy, Core Shards, and Data Keys have distinct resource icons. The three pending resources remain display-only until approved item rules exist. Signed-in phone and desktop visual review is still required.
 - [ ] Verify trader purchase, equip, sell, refresh and phone layout in a signed-in hosted session before marking the NPC shop complete.
 - [ ] Complete the remaining core journey: authenticated onboarding; saved character and equipment; PvE and rewards; persistent Wastelands dungeons and Raider Camps; workshop costs and approved mechanics; essential Arena; desktop and mobile release checks.
 
