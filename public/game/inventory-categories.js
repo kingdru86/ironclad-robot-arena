@@ -6,7 +6,10 @@
  tabs.innerHTML=['equipment','consumables','materials'].map(key=>'<button class="outline" type="button" data-inventory-category="'+key+'" aria-pressed="'+(key==='equipment')+'" aria-controls="'+(key==='equipment'?'choices':'inventorySupplies')+'">'+key[0].toUpperCase()+key.slice(1)+' <span data-category-count="'+key+'"></span></button>').join('');
  armory.querySelector('header').after(tabs);
  const panel=document.createElement('section');panel.id='inventorySupplies';panel.className='inventory-supplies';panel.hidden=true;armory.append(panel);
+ const details=document.createElement('dialog');details.className='supply-dialog';details.setAttribute('aria-label','Item details');document.body.append(details);
  let category='equipment';
+ const icon=item=>item.name==='Repair Kit'?'repair-kit.svg':item.name==='Energy Cell'?'energy-cell.svg':item.name==='Scrap'?'scrap.svg':null;
+ const iconMarkup=item=>icon(item)?'<img src="assets/'+icon(item)+'" alt="" aria-hidden="true">':'<span aria-hidden="true">◆</span>';
  function renderCategories(){
   const b=builds[pilot],consumables=b.inventoryV2?.consumableItems||[],materials=sharedBank?.materialItems||[];
   armory.dataset.inventoryCategory=category;
@@ -16,16 +19,17 @@
   tabs.querySelector('[data-category-count="materials"]').textContent='('+materials.length+'/'+Items.backpackCapacity+')';
   panel.hidden=category==='equipment';
   if(panel.hidden)return;
-  const card=(item)=>'<article class="supply-card"><span class="supply-icon" aria-hidden="true">'+(item.category==='materials'?'⚙':item.name==='Repair Kit'?'✚':'ϟ')+'</span><div><h3>'+GearUI.escape(item.name)+'</h3><strong>'+item.quantity.toLocaleString()+' <small>/ '+item.maxStack.toLocaleString()+' in stack</small></strong></div><p>'+GearUI.escape(item.description)+'</p><p class="supply-detail">Level '+item.itemLevel+' · '+Items.rarities[item.rarity].name+' · '+Object.entries(item.stats).map(([key,value])=>GearUI.escape(key.replace(/([A-Z])/g,' $1'))+' '+value).join(' · ')+'</p></article>';
   const bag=category==='consumables'?consumables:materials;
-  const slots='<div class="supply-slots" aria-label="'+category+' bag, '+bag.length+' of '+Items.backpackCapacity+' slots used">'+Array.from({length:Items.backpackCapacity},(_,index)=>{const item=bag[index];return '<div class="supply-slot'+(item?' occupied':'')+'" aria-label="'+(item?GearUI.escape(item.name)+' × '+item.quantity:'Empty slot '+(index+1))+'">'+(item?'<b>'+GearUI.escape(item.name[0])+'</b><small>'+item.quantity.toLocaleString()+'</small>':'')+'</div>';}).join('')+'</div>';
+  const slots='<div class="supply-slots" aria-label="'+category+' bag, '+bag.length+' of '+Items.backpackCapacity+' slots used">'+Array.from({length:Items.backpackCapacity},(_,index)=>{const item=bag[index];return item?'<button type="button" class="supply-slot occupied" data-supply-index="'+index+'" aria-label="Inspect '+GearUI.escape(item.name)+', '+item.quantity+' in stack">'+iconMarkup(item)+'<small>'+item.quantity.toLocaleString()+'</small></button>':'<div class="supply-slot" aria-label="Empty slot '+(index+1)+'"></div>';}).join('')+'</div>';
   const ready=cloudReady?'':'<p role="status">Waiting for your account save. Balances may change when loading finishes.</p>';
   panel.innerHTML=ready+(category==='consumables'?
-   '<h3>COMBAT SUPPLIES · '+GearUI.escape(b.name)+'</h3><p>'+bag.length+' of '+Items.backpackCapacity+' consumables bag slots used. Owned by this character.</p>'+slots+'<div class="supply-grid">'+(bag.map(card).join('')||'<p>No consumables in this bag.</p>')+
-   '</div><p class="rules-note">Claiming rewards from a saved enemy victory replenishes one Repair Kit and one Energy Cell. Supplies are spent only after the server confirms the use.</p><a class="outline supply-link" href="/arena" data-district="arena-hub">GO TO ARENA →</a>':
-   '<h3>SHARED MATERIALS</h3><p>'+bag.length+' of '+Items.backpackCapacity+' materials bag slots used. Shared by all three characters on this server.</p>'+slots+'<div class="supply-grid">'+(bag.map(card).join('')||'<p>No materials in this bag.</p>')+
-   '</div><p class="rules-note">Salvage spare equipment at the Blacksmith and spend Scrap on recipes.</p><div class="supply-links"><a class="outline supply-link" href="/blacksmith" data-district="blacksmith">OPEN BLACKSMITH →</a><a class="outline supply-link" href="/bank" data-district="bank">OPEN SHARED BANK →</a></div>');
+   '<h3>COMBAT SUPPLIES · '+GearUI.escape(b.name)+'</h3><p>'+bag.length+' of '+Items.backpackCapacity+' consumables bag slots used. Select an item for details.</p>'+slots+
+   '<p class="rules-note">Claimed enemy victories replenish supplies. Combat use is confirmed by the server.</p><a class="outline supply-link" href="/arena" data-district="arena-hub">GO TO ARENA →</a>':
+   '<h3>SHARED MATERIALS</h3><p>'+bag.length+' of '+Items.backpackCapacity+' materials bag slots used. Shared by this server’s characters. Select an item for details.</p>'+slots+
+   '<p class="rules-note">Salvage equipment at the Blacksmith and spend Scrap on recipes.</p><div class="supply-links"><a class="outline supply-link" href="/blacksmith" data-district="blacksmith">OPEN BLACKSMITH →</a><a class="outline supply-link" href="/bank" data-district="bank">OPEN SHARED BANK →</a></div>');
  }
+ panel.addEventListener('click',event=>{const button=event.target.closest('[data-supply-index]');if(!button)return;const bag=category==='consumables'?builds[pilot].inventoryV2?.consumableItems||[]:sharedBank?.materialItems||[];const item=bag[Number(button.dataset.supplyIndex)];if(!item)return;details.innerHTML='<div class="supply-dialog-head">'+iconMarkup(item)+'<div><span>'+GearUI.escape(item.category.toUpperCase())+' · LEVEL '+item.itemLevel+'</span><h2>'+GearUI.escape(item.name)+'</h2></div><button type="button" data-close-supply aria-label="Close item details">×</button></div><p>'+GearUI.escape(item.description)+'</p><dl><div><dt>Stack</dt><dd>'+item.quantity.toLocaleString()+' / '+item.maxStack.toLocaleString()+'</dd></div>'+Object.entries(item.stats).map(([key,value])=>'<div><dt>'+GearUI.escape(key.replace(/([A-Z])/g,' $1'))+'</dt><dd>'+value+'</dd></div>').join('')+'</dl>';details.showModal();});
+ details.addEventListener('click',event=>{if(event.target===details||event.target.closest('[data-close-supply]'))details.close();});
  function choose(next){category=next;document.dispatchEvent(new Event('ironclad:inventory-category'));renderCategories();}
  tabs.addEventListener('click',event=>{const button=event.target.closest('[data-inventory-category]');if(button)choose(button.dataset.inventoryCategory);});
  // Buttons remain native keyboard controls; arrow keys also move and activate.
