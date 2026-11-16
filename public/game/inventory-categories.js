@@ -9,7 +9,7 @@
  const details=document.createElement('dialog');details.className='supply-dialog';details.setAttribute('aria-label','Item details');document.body.append(details);
  let category='equipment';
  const icon=item=>item.name==='Repair Kit'?'repair-kit.svg':item.name==='Energy Cell'?'energy-cell.svg':item.name==='Scrap'?'scrap.svg':null;
- const iconMarkup=item=>icon(item)?'<img src="assets/'+icon(item)+'" alt="" aria-hidden="true">':'<span aria-hidden="true">◆</span>';
+ const iconMarkup=item=>icon(item)?'<img src="assets/'+icon(item)+'?v=165" alt="" aria-hidden="true">':'<span aria-hidden="true">◆</span>';
  function renderCategories(){
   const b=builds[pilot],consumables=b.inventoryV2?.consumableItems||[],materials=sharedBank?.materialItems||[];
   armory.dataset.inventoryCategory=category;
