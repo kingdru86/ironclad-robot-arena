@@ -47,7 +47,7 @@ function normalizeProgression(builds:any[]):boolean {
 async function balanceSave(userId:string,serverId:ServerId,row:ServerSaveRow|null):Promise<ServerSaveRow|null>{
   for(let attempt=0;row&&attempt<3;attempt++){
     const builds=JSON.parse(row.payload);if(!Array.isArray(builds))return row;
-    const rebalanced=Items.rebalanceBuilds(builds),normalized=normalizeBackpacks(builds),progressionNormalized=normalizeProgression(builds),identityAdded=ensurePublicCharacterIds(builds);
+    const rebalanced=Items.rebalanceBuilds(builds),normalized=normalizeBackpacks(builds),progressionNormalized=normalizeProgression(builds),identityAdded=ensurePublicCharacterIds(builds),stackItemsAdded=Items.ensureStackItems(builds);
     // Upgrade old level-1 characters when their server save is first opened.
     // The per-inventory marker prevents future duplication if a player later
     // sells or moves their starter items. Full backpacks are left untouched.
@@ -57,7 +57,7 @@ async function balanceSave(userId:string,serverId:ServerId,row:ServerSaveRow|nul
       const result=Items.backfillStarterKit(build,()=>crypto.randomUUID());
       if(result.changed)starterBackfilled=true;
     }
-    if(!rebalanced&&!normalized&&!progressionNormalized&&!identityAdded&&!starterBackfilled){await reconcileHallOfFame(env.DB!,userId,serverId,builds,row.updated_at);return row;}
+    if(!rebalanced&&!normalized&&!progressionNormalized&&!identityAdded&&!starterBackfilled&&!stackItemsAdded){await reconcileHallOfFame(env.DB!,userId,serverId,builds,row.updated_at);return row;}
     const updatedAt=new Date().toISOString(),payload=JSON.stringify(builds);
     const result=await env.DB!.prepare('UPDATE server_robot_saves SET payload=?,revision=revision+1,updated_at=? WHERE user_id=? AND server_id=? AND revision=?').bind(payload,updatedAt,userId,serverId,row.revision).run();
     if(result.meta.changes){await syncCurrentHallOfFame(env.DB!,userId,serverId,builds,updatedAt);return{payload,revision:row.revision+1,updated_at:updatedAt};}

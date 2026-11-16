@@ -206,7 +206,7 @@ export async function POST(request:Request){
    const isItem=body.command==='item';
    if(isItem){const key=body.choice==='repair'?'repairKits':body.choice==='energy'?'energyCells':null;
     if(!key)return json({error:'Unknown supply.'},400);
-    if((build.combat?.consumables?.[key]??3)<1)return json({error:'No supplies left in your inventory.'},409);
+    if(I.stackCount(build,body.choice)<1)return json({error:'No supplies left in your inventory.'},409);
    }
    C.act(state,{action:body.command,choice:body.choice},makeRandom);
    // Lock the Wastelands loot roll into the victorious battle state before
@@ -217,9 +217,7 @@ export async function POST(request:Request){
    const actionId=isItem?crypto.randomUUID():null;
    if(actionId)state.actionId=actionId;
    steps.push(db.prepare('UPDATE turn_battles SET state=?,version=version+1,status=?,updated_at=? WHERE id=? AND user_id=? AND server_id=? AND version=? AND EXISTS(SELECT 1 FROM server_robot_saves WHERE user_id=? AND server_id=? AND revision=?) AND EXISTS(SELECT 1 FROM player_play_context WHERE user_id=? AND server_id=? AND pilot=?)').bind(JSON.stringify(state),state.status,now,row.id,userId,serverId,row.version,userId,serverId,save.revision,userId,serverId,pilot));
-   if(isItem){const key=body.choice==='repair'?'repairKits':'energyCells';
-    build.combat??={passive:'assault-calibration',skill:'shock-burst',consumables:{repairKits:3,energyCells:3}};
-    build.combat.consumables??={repairKits:3,energyCells:3};build.combat.consumables[key]=(build.combat.consumables[key]??3)-1;
+   if(isItem){I.setStackCount(build,body.choice,I.stackCount(build,body.choice)-1);
     steps.push(db.prepare("UPDATE server_robot_saves SET payload=?,revision=revision+1,updated_at=? WHERE user_id=? AND server_id=? AND revision=? AND EXISTS(SELECT 1 FROM turn_battles WHERE id=? AND version=? AND json_extract(state,'$.actionId')=?)").bind(JSON.stringify(builds),now,userId,serverId,save.revision,row.id,row.version+1,actionId));
    }
    const results=await db.batch(steps);
@@ -262,10 +260,10 @@ export async function POST(request:Request){
        AND chance_basis_points BETWEEN 1 AND 9999 AND scrap_amount BETWEEN 1 AND 1000000000`)
      .bind(serverId,state.locationId).first<{id:string;chance:number;scrapAmount:number;grantEquipment:number}>():null;
   const cacheRoll=Boolean(cacheConfig&&Math.floor(makeRandom()*10000)<cacheConfig.chance);
-  const bank=builds.find(Boolean)?.inventoryV2,currentScrap=bank?.materials?.scrap??0;
+  const bank=builds.find(Boolean)?.inventoryV2,currentScrap=I.stackCount(bank,'scrap');
   const cacheAwarded=cacheRoll&&bank&&Number.isSafeInteger(currentScrap)&&currentScrap>=0
    &&currentScrap+cacheConfig!.scrapAmount<=1000000000?cacheConfig!.scrapAmount:0;
-  if(cacheAwarded){bank.materials??={scrap:0};bank.materials.scrap=currentScrap+cacheAwarded;}
+  if(cacheAwarded)I.setStackCount(bank,'scrap',currentScrap+cacheAwarded);
   const cacheItem=cacheRoll&&cacheConfig?.grantEquipment===1&&build.inventoryV2.items.length<I.backpackCapacity
    ?I.makeItem({id:crypto.randomUUID(),slot:slots[Math.floor(makeRandom()*slots.length)],model:Math.floor(makeRandom()*3),
      rarity:I.progression.rollRarity(tier,makeRandom),origin:'found',itemLevel},makeRandom):null;

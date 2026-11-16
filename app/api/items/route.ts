@@ -26,14 +26,12 @@ export async function POST(request:Request){
   if(!row)return json({error:'Load your robots before managing gear.'},404);
   if(row.revision!==body.revision)return json({error:'Your save changed on another device. Reload the cloud version.'},409);
   const builds=JSON.parse(row.payload),b=builds[body.pilot];if(!Array.isArray(builds)||builds.length<1||builds.length>3||!b)return json({error:'Load your character save first.'},409);ensurePublicCharacterIds(builds);let outcome:string|null=null,claimedMatchId:string|null=null,itemName:string|null=null,itemDetail:string|null=null,saleAmount:number|null=null,rewards:any=null,mission:any=null,materialsEarned:any=null,materialsSpent:any=null;
-  if(body.action==='init'){builds.forEach((build:any,index:number)=>{if(build){I.migrate(build,index,body.names,{fresh:body.fresh===true||index===2});I.backfillStarterKit(build,()=>crypto.randomUUID());}});}
+  if(body.action==='init'){builds.forEach((build:any,index:number)=>{if(build){I.migrate(build,index,body.names,{fresh:body.fresh===true||index===2});I.backfillStarterKit(build,()=>crypto.randomUUID());}});I.ensureStackItems(builds);const bank=builds.find(Boolean)?.inventoryV2;if(bank)bank.stash??=[];}
   else if(body.action==='consume'){
    if(!['repair','energy'].includes(body.consumable))return json({error:'Select a repair kit or energy cell.'},400);
-   const supplies={repairKits:b.combat?.consumables?.repairKits??3,energyCells:b.combat?.consumables?.energyCells??3};
-   const key=body.consumable==='repair'?'repairKits':'energyCells';
-   if(supplies[key]<1)return json({error:'No supplies of this type remain.'},409);
-   supplies[key]--;
-   b.combat={passive:b.combat?.passive||'assault-calibration',skill:b.combat?.skill||'shock-burst',consumables:supplies};outcome='consumed';
+   const count=I.stackCount(b,body.consumable);
+   if(count<1)return json({error:'No supplies of this type remain.'},409);
+   I.setStackCount(b,body.consumable,count-1);outcome='consumed';
   }
   else if(body.action==='prune'){builds.forEach((build:any)=>{if(build)I.pruneStatic(build);});outcome='inventory-cleaned';}
   else if(body.action==='rebirth'){I.progression.rebirth(b,crypto.randomUUID());outcome='reborn';}
@@ -104,13 +102,13 @@ export async function POST(request:Request){
      if(snapshot.cycle!==current.cycle||snapshot.rebirth!==current.rebirth)return json({error:'This encounter belongs to an earlier rebirth cycle.'},409);
      const server=await getPlayableServer(serverId);if(!server)return json({error:'This round is no longer accepting rewards. Select an active server.'},409);
      rewards=applyServerRate(I.progression.matchRewards(summary),server.rateMultiplier);mission=PVE.recordMissionWin(b,rewards.tier);if(mission.completed){rewards.baseXp=rewards.xp;rewards.baseCredits=rewards.credits;rewards.xp=Math.round(rewards.xp*mission.rewardMultiplier);rewards.credits=Math.round(rewards.credits*mission.rewardMultiplier);}rewards.levelsGained=I.progression.addExperience(b,rewards.xp);inv.silver=(inv.silver||0)+rewards.credits;
-     b.combat={passive:b.combat?.passive||'assault-calibration',skill:b.combat?.skill||'shock-burst',consumables:{repairKits:Math.min(99,(b.combat?.consumables?.repairKits??3)+1),energyCells:Math.min(99,(b.combat?.consumables?.energyCells??3)+1)}};
+     for(const type of ['repair','energy'])I.setStackCount(b,type,Math.min(99,I.stackCount(b,type)+1));
     }
     if(inv.items.length>=I.backpackCapacity)return json({error:`Inventory is full (${I.backpackCapacity} items). Bank or discard unused gear first.`},400);
     const plan=PVE.dropPlan(rewards?.tier||'regular',random),slot=plan.slot,rarity=I.progression.rollRarity(plan.tier,random),model=Math.floor(random()*3);
     const earnedLevel=Math.min(I.progression.rules.levelCap,Math.max(1,Math.trunc(summary.progressionSnapshot?.level||b.progression?.level||1)));
     const itemLevel=earnedLevel===I.progression.rules.levelCap?earnedLevel:Math.max(1,Math.min(I.progression.rules.levelCap,earnedLevel+Math.floor(random()*15)-7));
-    const item=I.makeItem({id:crypto.randomUUID(),slot,model,rarity,origin:'found',itemLevel},random);item.acquired={source:'encounter',tier:plan.tier,matchId:body.matchId,at:new Date().toISOString()};inv.items.push(item);const bank=builds.find(Boolean).inventoryV2;bank.materials??={scrap:0};bank.materials.scrap=Math.min(I.materialCap,(bank.materials.scrap||0)+plan.scrap);materialsEarned={scrap:plan.scrap};body.itemId=item.id;itemName=item.name;itemDetail=item.name+' · Level '+item.itemLevel+' '+I.rarities[item.rarity].name;claimedMatchId=body.matchId;outcome='loot-claimed';
+    const item=I.makeItem({id:crypto.randomUUID(),slot,model,rarity,origin:'found',itemLevel},random);item.acquired={source:'encounter',tier:plan.tier,matchId:body.matchId,at:new Date().toISOString()};inv.items.push(item);const bank=builds.find(Boolean).inventoryV2;I.setStackCount(bank,'scrap',Math.min(I.materialCap,I.stackCount(bank,'scrap')+plan.scrap));materialsEarned={scrap:plan.scrap};body.itemId=item.id;itemName=item.name;itemDetail=item.name+' · Level '+item.itemLevel+' '+I.rarities[item.rarity].name;claimedMatchId=body.matchId;outcome='loot-claimed';
    }else if(body.action==='found'||body.action==='craft'){
     return json({error:'Equipment is earned from completed matches.'},422);
    }else{

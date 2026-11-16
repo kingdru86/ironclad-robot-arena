@@ -7,7 +7,7 @@
   const b=builds[pilot],item=inspectedItem(),quote=Items.salvageQuote(b,item),scrap=sharedBank?.materials?.scrap||0;
   if(review&&(review.id!==item?.id||review.pilot!==pilot||review.revision!==cloudRevision))review=null;
   const disabled=!quote.allowed||!cloudReady||itemBusy||scrap+quote.scrap>Items.materialCap;
-  bankPanel.innerHTML='<div class="section-label">SHARED MATERIAL VAULT</div><h2>'+scrap.toLocaleString()+' SCRAP</h2><p>Shared by your three characters on this server. Materials do not occupy equipment slots.</p><a href="/blacksmith" data-district="blacksmith">SALVAGE EQUIPMENT →</a>';
+  bankPanel.innerHTML='<div class="section-label">SHARED MATERIALS BAG</div><h2>'+scrap.toLocaleString()+' SCRAP</h2><p>Shared by your three characters on this server. Materials use their own 30-slot bag.</p><a href="/blacksmith" data-district="blacksmith">SALVAGE EQUIPMENT →</a>';
   panel.innerHTML='<div class="section-label">BLACKSMITH / SALVAGE</div><h2>RECOVER YOUR MATERIALS.</h2><p>Choose equipment in the inventory above. Common / Uncommon / Rare / Legendary / Mythic return 1 / 2 / 3 / 4 / 5 Scrap.</p><p>Shared Scrap: <strong>'+scrap.toLocaleString()+'</strong></p>'+
    (item?'<h3>'+GearUI.escape(item.name)+' +'+item.enhancement+'</h3><p>You receive <strong>'+quote.scrap+' Scrap</strong> · shared balance after salvage: '+(scrap+quote.scrap).toLocaleString()+'</p>':'')+
    '<p>'+GearUI.escape(quote.reason)+'</p>'+(review?'<p class="salvage-warning">This permanently destroys '+GearUI.escape(item.name)+' and all its upgrades. No enhancement materials or currency are refunded.</p>':'')+

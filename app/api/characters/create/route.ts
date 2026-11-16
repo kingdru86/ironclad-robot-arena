@@ -52,8 +52,10 @@ export async function POST(request: Request) {
   Items.starterKit(newCharacter,()=>crypto.randomUUID());
   const build = buildSchema.parse(newCharacter);
   const held = await env.DB!.prepare('SELECT stash,materials FROM empty_roster_vaults WHERE user_id=? AND server_id=?').bind(userId,serverId).first<{stash:string;materials:string}>();
-  const heldVault: Vault | undefined = held ? { stash: JSON.parse(held.stash), materials: JSON.parse(held.materials) } : undefined;
+  const heldMaterials=held?JSON.parse(held.materials):null;
+  const heldVault: Vault | undefined = held ? { stash: JSON.parse(held.stash), materials: {scrap:heldMaterials.scrap||0}, materialItems:heldMaterials.materialItems||[] } : undefined;
   const next = createInSlot(roster,slot,build,heldVault);
+  Items.ensureStackItems(next);
   const updatedAt = new Date().toISOString();
   const statement = save
     ? env.DB!.prepare('UPDATE server_robot_saves SET payload=?,revision=revision+1,updated_at=? WHERE user_id=? AND server_id=? AND revision=?').bind(JSON.stringify(next),updatedAt,userId,serverId,save.revision)

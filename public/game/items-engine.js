@@ -50,9 +50,60 @@
   'uncommon-equipment':{name:'Uncommon equipment',rarity:1,scrap:10},
   'rare-equipment':{name:'Rare equipment',rarity:2,scrap:20}
  };
+ const backpackCapacity=30;
+ const stackDefinitions={
+  repair:{id:'stack:repair',name:'Repair Kit',category:'consumables',description:'Restores 35% of maximum Life, modified by healing bonuses.',maxStack:99,stats:{lifeRestorePercent:35}},
+  energy:{id:'stack:energy',name:'Energy Cell',category:'consumables',description:'Restores 60 Energy plus 0.4 Energy per Intelligence.',maxStack:99,stats:{energyRestore:60,intelligenceScaling:0.4}},
+  scrap:{id:'stack:scrap',name:'Scrap',category:'materials',description:'Recovered metal used for equipment crafting.',maxStack:1000000000,stats:{craftingValue:1}}
+ };
+ function stackBag(inv,category){
+  if(!inv)throw Error('Inventory is unavailable.');
+  const key=category==='consumables'?'consumableItems':'materialItems';
+  inv[key]??=[];return inv[key];
+ }
+ function stackCount(holder,type){
+  const def=stackDefinitions[type],inv=holder?.inventoryV2||holder;
+  if(!def||!inv)return 0;
+  const key=def.category==='consumables'?'consumableItems':'materialItems';
+  if(Array.isArray(inv[key]))return inv[key].filter(item=>item.id.startsWith(def.id+':')).reduce((sum,item)=>sum+item.quantity,0);
+  if(type==='scrap')return inv.materials?.scrap??0;
+  return holder?.combat?.consumables?.[type==='repair'?'repairKits':'energyCells']??3;
+ }
+ function setStackCount(holder,type,quantity){
+  const def=stackDefinitions[type],inv=holder?.inventoryV2||holder;
+  if(!def||!inv||!Number.isSafeInteger(quantity)||quantity<0)throw Error('Invalid item quantity.');
+  const bag=stackBag(inv,def.category),existing=bag.filter(item=>item.id.startsWith(def.id+':'));
+  const needed=Math.ceil(quantity/def.maxStack);
+  if(bag.length-existing.length+needed>backpackCapacity)throw Error(def.category==='consumables'?'Consumables bag is full.':'Materials bag is full.');
+  if(quantity>def.maxStack*backpackCapacity)throw Error('Item stack capacity exceeded.');
+  const kept=new Set();
+  for(let index=0;index<needed;index++){
+   const record={...def,id:existing[index]?.id||def.id+':'+crypto.randomUUID(),kind:'stack',itemLevel:1,rarity:0,quantity:Math.min(def.maxStack,quantity-index*def.maxStack)};
+   if(existing[index]){Object.assign(existing[index],record);kept.add(existing[index]);}
+   else{bag.push(record);kept.add(record);}
+  }
+  for(let i=bag.length-1;i>=0;i--)if(bag[i].id.startsWith(def.id+':')&&!kept.has(bag[i]))bag.splice(i,1);
+  if(type==='scrap')inv.materials={...inv.materials,scrap:quantity};
+  else{holder.combat??={passive:'assault-calibration',skill:'shock-burst',consumables:{repairKits:3,energyCells:3}};holder.combat.consumables??={repairKits:3,energyCells:3};holder.combat.consumables[type==='repair'?'repairKits':'energyCells']=quantity;}
+ }
+ function ensureStackItems(builds){
+  let changed=false;
+  for(const build of builds){
+   if(!build?.inventoryV2)continue;
+   const legacyCounts={repair:stackCount(build,'repair'),energy:stackCount(build,'energy')};
+   const before=JSON.stringify([build.inventoryV2.consumableItems,build.combat?.consumables]);
+   for(const type of ['repair','energy']){
+    setStackCount(build,type,legacyCounts[type]);
+   }
+   if(before!==JSON.stringify([build.inventoryV2.consumableItems,build.combat?.consumables]))changed=true;
+  }
+  const bank=builds.find(build=>build?.inventoryV2)?.inventoryV2;
+  if(bank){const quantity=stackCount(bank,'scrap'),before=JSON.stringify([bank.materialItems,bank.materials]);setStackCount(bank,'scrap',quantity);if(before!==JSON.stringify([bank.materialItems,bank.materials]))changed=true;}
+  return changed;
+ }
  function craftQuote(build,bank,recipeId,slot,model,weaponKind){
   if(!Object.hasOwn(recipes,recipeId))return{allowed:false,reason:'Recipe is unavailable.'};
-  const recipe=recipes[recipeId],scrap=bank?.materials?.scrap||0;
+  const recipe=recipes[recipeId],scrap=stackCount(bank,'scrap');
   let reason='';
   if(!Object.hasOwn(slots,slot)||!Number.isInteger(model)||model<0||model>2)reason='Select a valid equipment slot and model.';
   else if(slot==='weapon'&&(!Object.hasOwn(weaponKinds,weaponKind)||(['pulse','rail','scatter'].includes(weaponKind)&&['pulse','rail','scatter'][model]!==weaponKind)))reason='Select a matching weapon type and model.';
@@ -67,7 +118,7 @@
   if(typeof input.id!=='string'||!input.id||build.inventoryV2.items.some(i=>i.id===input.id))throw Error('Invalid new equipment ID.');
   const item=makeItem({id:input.id,slot:input.slot,model:input.model,weaponKind:input.weaponKind,rarity:quote.recipe.rarity,origin:'crafted',itemLevel:Math.min(progressionRules.levelCap,Math.max(1,Math.trunc(build.progression?.level||1)))},random);
   item.description='Forged at the Blacksmith with rarity-scaled stats.';
-  bank.materials={...bank.materials,scrap:quote.remaining};build.inventoryV2.items.push(item);
+  setStackCount(bank,'scrap',quote.remaining);build.inventoryV2.items.push(item);
   return{item,cost:quote.cost};
  }
  const materialCap=1000000000;
@@ -84,9 +135,9 @@
   const item=build.inventoryV2?.items.find(i=>i.id===itemId),quote=salvageQuote(build,item);
   if(!quote.allowed)throw Error(quote.reason);
   if(!bank)throw Error('Shared material storage is unavailable.');
-  const current=bank.materials?.scrap||0;
+  const current=stackCount(bank,'scrap');
   if(!Number.isSafeInteger(current)||current<0||current+quote.scrap>materialCap)throw Error('Shared Scrap storage is full.');
-  bank.materials={...bank.materials,scrap:current+quote.scrap};
+  setStackCount(bank,'scrap',current+quote.scrap);
   build.inventoryV2.items=build.inventoryV2.items.filter(i=>i.id!==itemId);
   return{scrap:quote.scrap};
  }
@@ -201,10 +252,9 @@
    item.acquired={source:'vendor',at:new Date().toISOString()};
    inv.items.push(item);
   }else{
-   const key=stockId==='repair'?'repairKits':'energyCells';
-   const supplies=build.combat?.consumables||{repairKits:3,energyCells:3};
-   if(supplies[key]>=99)throw Error('Supply stock is full (99).');
-   build.combat={passive:build.combat?.passive||'assault-calibration',skill:build.combat?.skill||'shock-burst',consumables:{...supplies,[key]:supplies[key]+1}};
+   const count=stackCount(build,stockId);
+   if(count>=99)throw Error('Supply stock is full (99).');
+   setStackCount(build,stockId,count+1);
   }
   inv.silver-=stock.price;
   return {stock,item};
@@ -443,5 +493,5 @@
   result.mitigation=result.damageReductions.physical;result.resist=result.damageReductions.lightning;result.fireResistance=result.resistances.fire;result.toughness=Math.min(...Object.values(result.toughnessByType));return result;
  }
  function baseCombatStats(build){return combatStats({...build,inventoryV2:{version:2,items:[],equipped:{}}});}
- root.IroncladItems={backfillStarterKit,starterKit,starterWeapons,classItemChance,classIds,canEquipClass,classProfiles,classTraining,offhandWeapon,equipOffhand,unequipOffhand,itemLevelMax,itemLevelMultiplier,itemLevelOf,hiddenTraitChance,hiddenWeaponTraits,backpackCapacity:30,recipes,craftQuote,craftEquipment,vendorStock,vendorPurchase,salvageQuote,salvage,materialCap,slots,rarities,weaponKinds,weaponProfile,rarityBaseline,baselineVersion,affixRange,baselineAffix,rebalanceItem,rebalanceBuilds,affixes,combatAffixes,gems,modifierTypes,rules,balance,progression,combatBase,baseCombatStats,combatStats,setSlots,gaCount,gemBP,bpParts,itemBP,equipped,setCount,power,factor,baseValue,affixValue,bonuses,itemForSlot,weaponDamage,voidAbility,makeItem,reference,migrate,pruneStatic,syncModels,equipItem,removeItem,wear,rollAffix,workshopReady,modify};
+ root.IroncladItems={backfillStarterKit,starterKit,starterWeapons,classItemChance,classIds,canEquipClass,classProfiles,classTraining,offhandWeapon,equipOffhand,unequipOffhand,itemLevelMax,itemLevelMultiplier,itemLevelOf,hiddenTraitChance,hiddenWeaponTraits,backpackCapacity,stackDefinitions,stackCount,setStackCount,ensureStackItems,recipes,craftQuote,craftEquipment,vendorStock,vendorPurchase,salvageQuote,salvage,materialCap,slots,rarities,weaponKinds,weaponProfile,rarityBaseline,baselineVersion,affixRange,baselineAffix,rebalanceItem,rebalanceBuilds,affixes,combatAffixes,gems,modifierTypes,rules,balance,progression,combatBase,baseCombatStats,combatStats,setSlots,gaCount,gemBP,bpParts,itemBP,equipped,setCount,power,factor,baseValue,affixValue,bonuses,itemForSlot,weaponDamage,voidAbility,makeItem,reference,migrate,pruneStatic,syncModels,equipItem,removeItem,wear,rollAffix,workshopReady,modify};
 })(typeof window!=='undefined'?window:globalThis);
