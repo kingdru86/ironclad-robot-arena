@@ -1,0 +1,57 @@
+import { getPlayableServer } from './servers';
+import { aiPilotLimit, createAiPilot, advanceAiPilot } from './active-ai-engine.js';
+
+const tickMs = 45_000;
+const humanWindowMs = 90_000;
+
+/** A human heartbeat drives one bounded action for each AI pilot in that world. */
+export async function advanceActiveAi(db: any, serverId: string, now = Date.now()) {
+  const server = await getPlayableServer(serverId);
+  if (!server) return 0;
+  const active = await db.prepare(`SELECT 1 AS present FROM player_presence p
+    JOIN player_accounts a ON a.user_id=p.user_id AND a.server_id=p.server_id
+    WHERE p.server_id=? AND p.last_seen>=? LIMIT 1`)
+    .bind(serverId, new Date(now - humanWindowMs).toISOString()).first();
+  if (!active) return 0;
+
+  await db.prepare('INSERT INTO active_ai_ticks(server_id,next_tick_at) VALUES (?,0) ON CONFLICT(server_id) DO NOTHING')
+    .bind(serverId).run();
+  const claimed = await db.prepare('UPDATE active_ai_ticks SET next_tick_at=? WHERE server_id=? AND next_tick_at<=?')
+    .bind(now + tickMs, serverId, now).run();
+  if (Number(claimed.meta?.changes ?? 0) !== 1) return 0;
+
+  const rows = (await db.prepare('SELECT slot,state,version FROM active_ai_pilots WHERE server_id=? ORDER BY slot')
+    .bind(serverId).all()).results ?? [];
+  const bySlot = new Map<number, { state: string; version: number }>(rows.map((row: any) => [Number(row.slot), row]));
+  const timestamp = new Date(now).toISOString();
+  const updates = [];
+  for (let slot = 0; slot < aiPilotLimit; slot++) {
+    const existing = bySlot.get(slot);
+    const pilot = existing ? JSON.parse(existing.state) : createAiPilot(slot, timestamp);
+    const advanced = advanceAiPilot(pilot, { now: timestamp, rateMultiplier: server.rateMultiplier }).pilot;
+    updates.push(db.prepare(`INSERT INTO active_ai_pilots(server_id,slot,state,version,last_action_at)
+      VALUES (?,?,?,1,?) ON CONFLICT(server_id,slot) DO UPDATE SET state=excluded.state,
+      version=active_ai_pilots.version+1,last_action_at=excluded.last_action_at`)
+      .bind(serverId, slot, JSON.stringify(advanced), timestamp));
+  }
+  await db.batch(updates);
+  return updates.length;
+}
+
+export type ActiveAiPilot = { callsign: string; worldId: string; level: number; wins: number };
+
+export async function readActiveAi(db: any, now = Date.now()): Promise<ActiveAiPilot[]> {
+  if (!db) return [];
+  const cutoff = new Date(now - humanWindowMs).toISOString();
+  const rows = (await db.prepare(`SELECT b.server_id, b.slot,
+      CAST(json_extract(b.state,'$.build.progression.level') AS INTEGER) AS level,
+      CAST(json_extract(b.state,'$.wins') AS INTEGER) AS wins
+    FROM active_ai_pilots b JOIN server_settings s ON s.server_id=b.server_id
+    WHERE s.is_active=1 AND s.is_open=1 AND s.status='online' AND b.last_action_at>=?
+      AND EXISTS (SELECT 1 FROM player_presence p JOIN player_accounts a
+        ON a.user_id=p.user_id AND a.server_id=p.server_id
+        WHERE p.server_id=b.server_id AND p.last_seen>=?)
+    ORDER BY b.server_id,b.slot LIMIT 30`).bind(cutoff, cutoff).all()).results ?? [];
+  return rows.map((row: any) => ({ callsign: `AI Pilot ${String(Number(row.slot) + 1).padStart(2, '0')}`,
+    worldId: String(row.server_id), level: Math.max(1, Number(row.level) || 1), wins: Math.max(0, Number(row.wins) || 0) }));
+}

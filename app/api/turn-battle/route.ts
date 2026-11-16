@@ -235,7 +235,7 @@ export async function POST(request:Request){
   build.inventoryV2.silver=(build.inventoryV2.silver||0)+reward.credits;
   const slots=Object.keys(I.slots),slot=slots[Math.floor(makeRandom()*slots.length)],rarity=I.progression.rollRarity(tier,makeRandom),model=Math.floor(makeRandom()*3);
   const itemLevel=state.startLevel===I.progression.rules.levelCap?I.progression.rules.levelCap:Math.max(1,Math.min(I.progression.rules.levelCap,state.startLevel+Math.floor(makeRandom()*15)-7));
-  const item=dropsItem?I.makeItem({id:crypto.randomUUID(),slot,model,rarity,origin:'found',itemLevel},makeRandom):null;
+  let item=dropsItem?I.makeItem({id:crypto.randomUUID(),slot,model,rarity,origin:'found',itemLevel},makeRandom):null;
   if(item)build.inventoryV2.items.push(item);
   const token=crypto.randomUUID();
   const secretConfig=state.dungeonStage===1&&state.locationId
@@ -264,6 +264,10 @@ export async function POST(request:Request){
   const cacheAwarded=cacheRoll&&bank&&Number.isSafeInteger(currentScrap)&&currentScrap>=0
    &&currentScrap+cacheConfig!.scrapAmount<=1000000000?cacheConfig!.scrapAmount:0;
   if(cacheAwarded)I.setStackCount(bank,'scrap',currentScrap+cacheAwarded);
+  // The unique cache item takes the last free slot ahead of an ordinary drop.
+  if(cacheRoll&&cacheConfig?.grantEquipment===1&&item&&build.inventoryV2.items.length>=I.backpackCapacity){
+   build.inventoryV2.items.pop();item=null;
+  }
   const cacheItem=cacheRoll&&cacheConfig?.grantEquipment===1&&build.inventoryV2.items.length<I.backpackCapacity
    ?I.makeItem({id:crypto.randomUUID(),slot:slots[Math.floor(makeRandom()*slots.length)],model:Math.floor(makeRandom()*3),
      rarity:I.progression.rollRarity(tier,makeRandom),origin:'found',itemLevel},makeRandom):null;
