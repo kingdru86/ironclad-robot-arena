@@ -44,9 +44,8 @@ vm.runInContext(`
  assert.ok($('stats').innerHTML.includes('Energy per Attack'));
  build.inventoryV2.silver=1234;renderCharacterProgression(build,stats(build));
  assert.ok($('characterProgression').innerHTML.includes('1,234'));
- assert.ok($('characterProgression').innerHTML.includes('assets/repair-kit.svg?v=165'));
- assert.ok($('characterProgression').innerHTML.includes('assets/energy-cell.svg?v=165'));
- assert.ok($('characterProgression').innerHTML.includes('assets/scrap.svg?v=165'));
+ for(const name of ['repair-kit','energy-cell','scrap','alloy','core-shard','data-key'])
+  assert.ok($('characterProgression').innerHTML.includes('assets/'+name+'.svg?v=169'));
  assert.ok($('characterProgression').innerHTML.includes('Battle Power breakdown'));
  assert.ok($('characterProgression').innerHTML.includes('XP to level'));
  builds[0]=build;pilot=0;candidate.name='Iron Gauntlets';
