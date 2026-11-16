@@ -7,6 +7,7 @@
 .trader-panel .bank-item{min-width:0;gap:10px}
 .trader-panel .bank-item span{min-width:0}
 .trader-panel .bank-item small{display:block;line-height:1.4}
+.trader-stock-icon{width:34px;height:38px;flex:none;object-fit:contain;display:grid;place-items:center;color:#e7aa76;font-size:23px}
 .trader-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
 .trader-tabs button[aria-pressed="true"]{background:#a66b3529;border-color:#e7aa76;color:#ffd3ae}
 #traderBody[hidden]{display:none}
