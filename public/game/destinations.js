@@ -109,6 +109,11 @@
     originalEquipment();
     document.querySelectorAll('[data-active-character]').forEach(el => { el.textContent = builds[pilot].name+' · CHAR '+String(pilot+1).padStart(2,'0'); });
   };
+  const originalGarage = renderGarage;
+  renderGarage = function() {
+    originalGarage();
+    renderTrader();
+  };
   const originalSetPage = setPage;
   let restoring = false;
   setPage = function(next) {

@@ -5,10 +5,11 @@
 The core game is **in progress**, not release complete. The latest reviewed `main` is `44dcf0d586`. Open draft PRs #8 and #9 contain older social/Wastelands branch work; #11 is a disabled autonomous-world planner and is deferred until after core completion. Existing Wastelands functionality on `main` is preserved.
 
 - [x] NPC trader local route verification: fixed common class weapon, visor and frame stock; Repair Kits and Energy Cells; server-owned prices and credit deductions; backpack and supply caps; 25% resale on trader gear; revision conflict protection. `scripts/test-database.mjs`, TypeScript and the production build pass for this increment.
+- [x] Local browser journey: register a disposable pilot, select Eternal, create a Juggernaut, enter the Shop, buy a class weapon and Repair Kit, then refresh. The stock, credit balance, supply count, and purchased item persisted. The local test character received fixture credits because combat farming was outside this Shop check.
 - [ ] Verify trader purchase, equip, sell, refresh and phone layout in a signed-in hosted session before marking the NPC shop complete.
 - [ ] Complete the remaining core journey: authenticated onboarding; saved character and equipment; PvE and rewards; persistent Wastelands dungeons and Raider Camps; workshop costs and approved mechanics; essential Arena; desktop and mobile release checks.
 
-Local browser check: `/shop` correctly redirects guests to `/login`. Local test registration returned `503` with “A verified connection address is required to register,” so this environment could not complete the signed-in Shop journey. The route and database tests above use authenticated test fixtures; they are not a substitute for the hosted gameplay check.
+Local browser setup required the existing loopback demo gateway, a local-only `ACCOUNT_IP_SALT`, and a freshly migrated local D1 fixture. Direct Wrangler registration initially returned `503` without the trusted address/salt. Production authentication was not changed. The local run does not verify hosted sign-in, resale UI, mobile layout, or the full earned-credit combat-to-shop journey.
 
 Recovery note: `feature/raider-occupation-ascension-20261109` contains a camp-occupation schema and capped Ascension rule tests, but no capture/expiry integration. Its migration is numbered `0030`, which conflicts with the social branch's separate `0030`. Integrate the useful rules only with a new migration number and a fully tested occupation loop; do not apply either `0030` blindly.
 
