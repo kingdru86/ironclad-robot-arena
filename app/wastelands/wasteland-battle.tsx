@@ -100,8 +100,8 @@ export default function WastelandBattle({pilot,serverId,regionId,regionName,lock
       <button disabled={busy||battle.player.energy<20} onClick={()=>act('skill','repair-pulse')}>✚ Repair Pulse</button>
       <button disabled={busy||battle.player.energy<15} onClick={()=>act('skill','phase-drive')}>◇ Phase Drive</button>
       <button disabled={busy} onClick={()=>act('skill','guard')}>⬡ Guard</button>
-      <button disabled={busy||battle.player.supplies?.repair<1} onClick={()=>act('item','repair')}>⚕ Repair Kit ({battle.player.supplies?.repair||0})</button>
-      <button disabled={busy||battle.player.supplies?.energy<1} onClick={()=>act('item','energy')}>ϟ Energy Cell ({battle.player.supplies?.energy||0})</button>
+      <button disabled={busy||battle.player.supplies?.repair<1} onClick={()=>act('item','repair')}><img src="/game/assets/repair-kit.svg?v=165" alt=""/> Repair Kit ({battle.player.supplies?.repair||0})</button>
+      <button disabled={busy||battle.player.supplies?.energy<1} onClick={()=>act('item','energy')}><img src="/game/assets/energy-cell.svg?v=165" alt=""/> Energy Cell ({battle.player.supplies?.energy||0})</button>
       <button className="wl-run" disabled={busy} onClick={()=>act('run')}>↩ Retreat</button>
      </div>}
      {battle.status==='finished'&&<div className="wl-hunt-finished">
