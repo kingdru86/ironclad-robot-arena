@@ -33,6 +33,7 @@
 .wl-combat-log span{color:#efb56b;margin-right:10px;font-weight:850}
 .wl-combat-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
 .wl-combat-controls button{min-height:45px;border:1px solid #73849a;border-radius:5px;color:#f3f4f6;background:linear-gradient(#2b394c,#142031);font-size:12px;font-weight:800}
+.wl-combat-controls button img{width:20px;height:20px;vertical-align:middle;object-fit:contain;margin-right:4px}
 .wl-combat-controls button:hover:not(:disabled),.wl-combat-controls button:focus-visible{border-color:#f1be75;background:#46301e}
 .wl-combat-controls button:disabled{opacity:.43;cursor:not-allowed}
 .wl-combat-controls .wl-run{border-color:#a76662;color:#f1a7a3}
