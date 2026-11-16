@@ -36,7 +36,7 @@ export async function POST(request: Request) {
     ];
     if (heldVault) statements.push(env.DB.prepare(`INSERT INTO empty_roster_vaults(user_id,server_id,stash,materials,updated_at)
       SELECT ?,?,?,?,? WHERE EXISTS (SELECT 1 FROM server_robot_saves WHERE user_id=? AND server_id=? AND revision=?)
-      ON CONFLICT(user_id,server_id) DO UPDATE SET stash=excluded.stash,materials=excluded.materials,updated_at=excluded.updated_at`).bind(user.userId,serverId,JSON.stringify(heldVault.stash),JSON.stringify(heldVault.materials),at,...guards));
+      ON CONFLICT(user_id,server_id) DO UPDATE SET stash=excluded.stash,materials=excluded.materials,updated_at=excluded.updated_at`).bind(user.userId,serverId,JSON.stringify(heldVault.stash),JSON.stringify({...heldVault.materials,materialItems:heldVault.materialItems}),at,...guards));
     const results = await env.DB.batch(statements);
     if (!results[0]?.meta.changes) return json({ error: 'Roster changed. Reload character select.' }, 409);
     await syncCurrentHallOfFame(env.DB, user.userId, serverId, next, at);

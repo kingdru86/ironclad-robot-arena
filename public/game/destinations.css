@@ -1,4 +1,16 @@
 /* District pages and compact inventory inspection, using the existing item art and order. */
+.trader-panel{padding:20px;margin:18px 0;border-radius:12px}
+.trader-panel h2{font-size:clamp(20px,3vw,28px);margin:7px 0}
+.trader-panel p{font-size:12px;line-height:1.5;color:#bac6d0}
+.trader-panel .explore-summary{display:flex;gap:18px;flex-wrap:wrap;margin:14px 0;color:#ffc294;font:11px monospace}
+.trader-panel .bank-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:10px;max-height:none}
+.trader-panel .bank-item{min-width:0;gap:10px}
+.trader-panel .bank-item span{min-width:0}
+.trader-panel .bank-item small{display:block;line-height:1.4}
+.trader-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+.trader-tabs button[aria-pressed="true"]{background:#a66b3529;border-color:#e7aa76;color:#ffd3ae}
+#traderBody[hidden]{display:none}
+#traderMessage{min-height:1.5em}
 .district-page{max-width:1440px;min-height:calc(100vh - 220px)}
 .district-page>.heading{margin:20px 0;gap:20px;flex-wrap:wrap}
 .district-page .heading h1{font-size:clamp(32px,4vw,48px)}

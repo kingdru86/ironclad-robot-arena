@@ -6,7 +6,7 @@
     'text-arena':['TEXT ARENA','Turn-based robot combat. Every action is described in text.'],
     blacksmith: ['BLACKSMITH', 'Enhance, endow, repair, enchant, temper and transmute your equipment.'],
     gems: ['GEMWORKS', 'Select equipment to add sockets, fit gems or remove them.'],
-    shop: ["TRADER’S SHOP", 'Inspect equipment and sell eligible items. Stock and prices remain pending.'],
+    shop: ["TRADER’S SHOP", 'Buy standard class equipment and supplies from the Forge City trader.'],
     bank: ['THE BANK', 'A shared vault for your three characters on this server.'],
     bounties: ['BOUNTY BOARD', 'Choose your next enemy encounter.'],
     'arena-hub': ['ARENA GATE', 'Choose a battleground and combat mode.'],
@@ -28,6 +28,31 @@
     document.querySelector('body > footer').before(scene);
     scenes[id] = scene;
   }
+  const trader = document.createElement('section');
+  trader.className = 'panel trader-panel';
+  trader.innerHTML = '<div class="eyebrow">NPC TRADER / STANDARD STOCK</div><h2>ESSENTIAL GEAR & SUPPLIES</h2><p>Fixed prices for each level band. Purchases and sales are saved with your character.</p><nav class="trader-tabs" aria-label="Shop views"><button type="button" class="outline" data-trader-view="buy" aria-pressed="true">BUY FROM TRADER</button><button type="button" class="outline" data-trader-view="sell" aria-pressed="false">SELL YOUR ITEMS</button></nav><div id="traderSummary" class="explore-summary"></div><div id="traderBody"></div><p id="traderMessage" role="status" aria-live="polite"></p>';
+  scenes.shop.append(trader);
+  let shopMode = 'buy';
+  function showShopMode(mode) {
+    shopMode = mode;
+    trader.querySelectorAll('[data-trader-view]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.traderView === mode)));
+    $('traderBody').hidden = mode === 'sell';
+    armory.classList.toggle('hidden', document.body.dataset.view === 'shop' && mode === 'buy');
+    $('traderMessage').textContent = mode === 'sell' ? 'Select an item in your backpack to see its sale price. Equipped and loadout items must be removed first.' : '';
+    if (mode === 'sell') renderEquipment();
+  }
+  scenes.shop.addEventListener('click', async event => {
+    const view = event.target.closest('[data-trader-view]');
+    if (view) { showShopMode(view.dataset.traderView); return; }
+    const button = event.target.closest('[data-vendor-buy]');
+    if (!button || button.disabled) return;
+    const entry = Items.vendorStock(builds[pilot]).find(row => row.id === button.dataset.vendorBuy);
+    if (!entry || !confirm('Buy '+entry.name+' for '+entry.price.toLocaleString()+' credits?')) return;
+    button.disabled = true;
+    const success = await equipmentAction('buyVendor', {stockId:entry.id, confirmed:true});
+    $('traderMessage').textContent = success ? 'Purchase saved to your account.' : $('itemMessage').textContent;
+    renderTrader();
+  });
   const move = (selector, scene) => document.querySelector(selector) && scenes[scene].append(document.querySelector(selector));
   move('#customize', 'appearance');
   $('customize').open = true;
@@ -95,16 +120,24 @@
     originalEquipment();
     document.querySelectorAll('[data-active-character]').forEach(el => { el.textContent = builds[pilot].name+' · CHAR '+String(pilot+1).padStart(2,'0'); });
   };
+  const originalGarage = renderGarage;
+  renderGarage = function() {
+    originalGarage();
+    renderTrader();
+  };
   const originalSetPage = setPage;
   let restoring = false;
   setPage = function(next) {
     if (!['garage','explore','help','battle',...Object.keys(destinations)].includes(next)) return;
+    if (next === 'shop' && document.body.dataset.view !== 'shop') shopMode = 'buy';
     if (next !== 'garage' && activeEquipSlot) { activeEquipSlot = null; renderRobotEquip(); }
     document.body.dataset.view = next;
     const itemScreen = ['blacksmith','gems','shop'].includes(next);
     (itemScreen ? scenes[next] : garage).append(armory);
+    armory.classList.toggle('hidden', next === 'shop' && shopMode === 'buy');
     for (const [id, scene] of Object.entries(scenes)) scene.classList.toggle('hidden', id !== next);
     originalSetPage(next);
+    if (next === 'shop') { renderTrader(); showShopMode(shopMode); }
     if (itemScreen) openInspector();
     renderEquipment();
     const nav = document.querySelector('[data-page="battle"]');

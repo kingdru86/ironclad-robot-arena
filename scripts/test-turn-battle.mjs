@@ -372,7 +372,7 @@ try {
   assert.equal(linkedStart.data.battle.dungeonStage,1,'A linked destination starts its own ordinary dungeon progression.');
   assert.equal(linkedStart.data.battle.tier,'regular','The linked destination uses canonical room combat.');
   assert.equal((await post({action:'turn',battleId:linkedStart.data.battle.id,version:1,command:'run'})).status,200,'Retreating from a linked room cannot claim a reward.');
-  const capped=save();capped.find(Boolean).inventoryV2.materials={scrap:1000000000};
+  const capped=save();I.setStackCount(capped.find(Boolean).inventoryV2,'scrap',1000000000);
   if(capped[1].inventoryV2.items.length>=I.backpackCapacity)capped[1].inventoryV2.items.pop();
   sql.prepare('UPDATE server_robot_saves SET payload=?,revision=revision+1 WHERE user_id=? AND server_id=?').run(JSON.stringify(capped),user,serverId);
   const cappedCacheId=crypto.randomUUID();

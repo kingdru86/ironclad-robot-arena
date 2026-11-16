@@ -4,6 +4,8 @@ import { getPlayContext } from '../../../lib/play-context';
 import { getPlayableServer } from '../../../lib/servers';
 import { rollDiscovery,canExploreLocation,discoveryNotice,exploreCooldownMs,fieldReportFor,wastelandRegions,wastelandRegionDetails,wastelandRegionFor,campResetWindow,type WastelandLocation } from '../../../lib/wastelands';
 import { POST as startTurnBattle } from '../turn-battle/route';
+import '../../../public/game/items-engine.js';
+const I=(globalThis as any).IroncladItems;
 
 export const dynamic='force-dynamic';
 const headers={'Cache-Control':'private, no-store','Vary':'oai-authenticated-user-id'};
@@ -33,10 +35,9 @@ async function quietOutcome(userId:string,serverId:string,pilot:number,character
  // material; world XP/credit multipliers do not apply to it.
  if(eventRoll<.35){
   const builds=JSON.parse(save.payload),bank=builds.find(Boolean)?.inventoryV2;
-  const current=bank?.materials?.scrap??0;
+  const current=I.stackCount(bank,'scrap');
   if(bank&&Number.isSafeInteger(current)&&current>=0&&current<1_000_000_000){
-   bank.materials??={scrap:0};
-   bank.materials.scrap=current+1;
+   I.setStackCount(bank,'scrap',current+1);
    const nextPayload=JSON.stringify(builds);
    const id=scanId(characterId),detail=JSON.stringify({kind:'scavenge',region,category:'SALVAGE',message:'Recovered 1 Scrap while sweeping the region.'});
    const results=await env.DB!.batch([

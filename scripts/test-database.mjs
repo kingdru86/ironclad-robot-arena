@@ -45,7 +45,7 @@ try {
   console.log('PASS: 8-month Seasonal, 5-month Blitz, persistent Eternal, 4.5x Blitz and active-round end-date extension.');
   for(const [user,callsign] of [['owner-a','OWNER A'],['owner-b','OWNER B'],['owner-legacy','OWNER LEGACY']])sql.prepare('INSERT INTO player_accounts (user_id,callsign,server_id,created_at) VALUES (?,?,?,?)').run(user,callsign,'vanguard',new Date().toISOString());
   const {GET,PUT}=await import(pathToFileURL(path.join(temp,'route.mjs')));
-  const elements=new Map();const element=()=>({style:{},dataset:{},classList:{toggle(){},add(){},remove(){}},querySelectorAll(){return[]}});
+  const elements=new Map();const element=()=>({style:{},dataset:{},classList:{toggle(){},add(){},remove(){}},querySelectorAll(){return[]},addEventListener(){}});
   const context={document:{getElementById(id){if(!elements.has(id))elements.set(id,element());return elements.get(id)},querySelectorAll(){return[]},createElement(){return{...element(),setAttribute(){},addEventListener(){}}},addEventListener(){},body:{append(){}}},localStorage:{getItem(){return null}},window:{addEventListener(){}},requestAnimationFrame(){},structuredClone,Math,console};
   for(const k of ['preview','arena']){const e=element();e.getContext=()=>({});elements.set(k,e);}
   vm.createContext(context);vm.runInContext(await readFile('public/game/combat-balance.js','utf8'),context);vm.runInContext(await readFile('public/game/items-engine.js','utf8'),context);vm.runInContext(await readFile('public/game/equipment-ui.js','utf8'),context);vm.runInContext(await readFile('public/game/class-system.js','utf8'),context);vm.runInContext(await readFile('public/game/pve-system.js','utf8'),context);vm.runInContext(await readFile('public/game/npc-ai.js','utf8'),context);vm.runInContext(await readFile('public/game/enemy-tiers.js','utf8'),context);let game=await readFile('public/game/game.js','utf8');game=game.replace("renderGarage();$('garage').inert=true;loadCloud();requestAnimationFrame(frame);",'');vm.runInContext(game,context);
@@ -81,12 +81,16 @@ try {
   const {POST}=await import(pathToFileURL(path.join(temp,'items.mjs')));
   let itemRev=2;const action=async(command,args={})=>{const r=await POST(new Request('https://arena.example/api/items',{method:'POST',headers:{'Content-Type':'application/json','oai-authenticated-user-id':'owner-a'},body:JSON.stringify({revision:itemRev,pilot:0,action:command,...args})}));const data=await r.json();if(r.ok)itemRev=data.revision;return{status:r.status,data};};
   let itemResult=await action('init');assert.equal(itemResult.status,200);assert.equal(itemResult.data.builds[0].inventoryV2.items.length,10);assert.equal(itemResult.data.builds[0].inventoryV2.items.some(i=>i.id.startsWith('reference-')),false);
+  assert.equal(itemResult.data.builds[0].inventoryV2.consumableItems.length,2);
+  assert.equal(itemResult.data.builds[0].inventoryV2.consumableItems[0].quantity,3);
   itemResult=await action('saveLoadout',{name:'Brawler'});assert.equal(itemResult.status,200);assert.equal(itemResult.data.builds[0].inventoryV2.loadouts[0].name,'Brawler');
   itemResult=await action('equipLoadout',{loadoutIndex:0});assert.equal(itemResult.status,200);assert.equal(itemResult.data.outcome,'loadout-equipped');
   itemResult=await action('deleteLoadout',{loadoutIndex:0});assert.equal(itemResult.status,200);assert.equal(itemResult.data.builds[0].inventoryV2.loadouts.length,0);
   const I=globalThis.IroncladItems,mainId='legacy-0-chassis-0';assert.equal(I.itemBP(I.reference()),58);
   const migrated=itemResult.data.builds[0].inventoryV2.items.find(i=>i.id===mainId);assert.equal(migrated.baseType,'armor');assert.equal(migrated.balanceOriginal.affixes[0].value,4);assert.equal(migrated.sellValue,null);
   const freshBuild=structuredClone(builds[0]);I.migrate(freshBuild,0,{}, {fresh:true});assert.equal(freshBuild.inventoryV2.items.length,0);
+  const legacyStacks=structuredClone(freshBuild);legacyStacks.combat={passive:'assault-calibration',skill:'shock-burst',consumables:{repairKits:2,energyCells:7}};legacyStacks.inventoryV2.materials={scrap:23};
+  assert.equal(I.ensureStackItems([legacyStacks]),true);assert.equal(I.stackCount(legacyStacks,'repair'),2);assert.equal(I.stackCount(legacyStacks,'energy'),7);assert.equal(I.stackCount(legacyStacks.inventoryV2,'scrap'),23);assert.equal(I.ensureStackItems([legacyStacks]),false);
   const oldBuild=structuredClone(itemResult.data.builds[0]);oldBuild.inventoryV2.items.push(I.reference('reference-0'));oldBuild.inventoryV2.items.push({...migrated,id:'legacy-0-chassis-1'});assert.equal(I.pruneStatic(oldBuild),2);assert.equal(oldBuild.inventoryV2.items.length,10);
   assert.equal(I.gemBP({type:'core',rank:9}),0);assert.equal(I.gemBP({type:'core',rank:10}),15);
   const twice=I.reference();twice.transmutations=2;assert.ok(Math.abs(I.baseValue(twice)-1124*1.09*1.21)<.01);
@@ -246,7 +250,7 @@ try {
   // Recipes are server-owned; material debit and randomized output commit together.
   const craftArgs={pilot:1,recipeId:'rare-equipment',slot:'weapon',model:0,weaponKind:'sword',confirmed:true};
   assert.equal((await action('craft',craftArgs)).status,400); // Four Scrap is insufficient.
-  latest=await (await GET(request('owner-a'))).json();latest.builds[0].inventoryV2.materials.scrap=100;putFixture();
+  latest=await (await GET(request('owner-a'))).json();I.setStackCount(latest.builds[0].inventoryV2,'scrap',100);putFixture();
   assert.equal((await action('craft',{...craftArgs,confirmed:false})).status,400);
   assert.equal((await action('craft',{...craftArgs,recipeId:'mythic-equipment'})).status,400);
   assert.equal((await action('craft',{...craftArgs,slot:'constructor'})).status,400);
@@ -302,9 +306,10 @@ try {
   const startingSupplies=JSON.parse(scopedSnapshot.payload)[1].combat?.consumables?.energyCells??3;
   const consumed=await consume(supplyRevision);assert.equal(consumed.status,200);const consumedData=await consumed.json();assert.equal(consumedData.build.combat.consumables.energyCells,startingSupplies-1);
   assert.equal((await consume(supplyRevision)).status,409);supplyRevision=consumedData.revision;
-  const forgedSupplies=structuredClone(consumedData.build);forgedSupplies.combat.consumables.energyCells=99;
+  const forgedSupplies=structuredClone(consumedData.build);forgedSupplies.combat.consumables.energyCells=99;forgedSupplies.inventoryV2.consumableItems.find(item=>item.name==='Energy Cell').quantity=99;
   const forgedSave=await PUT(request('owner-a',{revision:supplyRevision,pilot:1,serverId:'vanguard',builds:[forgedSupplies]}));assert.equal(forgedSave.status,200);supplyRevision=(await forgedSave.json()).revision;
   assert.equal(JSON.parse(sql.prepare('SELECT payload FROM server_robot_saves WHERE user_id=? AND server_id=?').get('owner-a','vanguard').payload)[1].combat.consumables.energyCells,startingSupplies-1);
+  assert.equal(I.stackCount(JSON.parse(sql.prepare('SELECT payload FROM server_robot_saves WHERE user_id=? AND server_id=?').get('owner-a','vanguard').payload)[1],'energy'),startingSupplies-1);
   for(let count=startingSupplies-1;count>0;count--){const used=await consume(supplyRevision);assert.equal(used.status,200);supplyRevision=(await used.json()).revision;}
   assert.equal((await consume(supplyRevision)).status,409);
   assert.equal(sql.prepare('SELECT revision FROM server_robot_saves WHERE user_id=? AND server_id=?').get('owner-a','vanguard').revision,supplyRevision);
@@ -330,7 +335,7 @@ try {
   assert.equal((await createCharacter(createRequest('FOURTH'))).status,409);
   let creatorSave=sql.prepare('SELECT payload,revision FROM server_robot_saves WHERE user_id=?').get('creator');
   assert.deepEqual(JSON.parse(creatorSave.payload).map(b=>b.name),['FIRST','SECOND','THIRD']);
-  const withVault=JSON.parse(creatorSave.payload);withVault[0].inventoryV2.materials={scrap:23};
+  const withVault=JSON.parse(creatorSave.payload);I.ensureStackItems(withVault);I.setStackCount(withVault[0].inventoryV2,'scrap',23);
   sql.prepare('UPDATE server_robot_saves SET payload=? WHERE user_id=?').run(JSON.stringify(withVault),'creator');
   const deleteSource=(await readFile('app/api/characters/delete/route.ts','utf8')).replace("import { env } from 'cloudflare:workers';","const env=globalThis.__ironcladTestEnv;").replace("import { getChatGPTUser } from '../../../chatgpt-auth';",'const getChatGPTUser=async()=>globalThis.__ironcladTestUser;').replace("'../../../../lib/server-saves'","'./server-saves.mjs'").replace("'../../../../lib/hall-of-fame'","'./hall-of-fame.mjs'").replace("'../../../../lib/character-mutations'","'./character-mutations.mjs'");
   await writeFile(path.join(temp,'delete.mjs'),ts.transpileModule(deleteSource,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText);
@@ -366,6 +371,43 @@ try {
   assert.equal((await createCharacter(createRequest('RETURNED','creator','https://arena.example',{slot:'0'}))).status,303);
   assert.equal(JSON.parse(sql.prepare('SELECT payload FROM server_robot_saves WHERE user_id=?').get('creator').payload)[0].inventoryV2.materials.scrap,23);
   assert.equal(sql.prepare('SELECT count(*) AS count FROM empty_roster_vaults WHERE user_id=?').get('creator').count,0);
+  // A funded fixture exercises the real vendor route and persisted revision gate.
+  const vendorRow=sql.prepare('SELECT payload,revision FROM server_robot_saves WHERE user_id=? AND server_id=?').get('creator','vanguard');
+  const vendorBuilds=JSON.parse(vendorRow.payload);vendorBuilds[0].inventoryV2.silver=1000;
+  sql.prepare('UPDATE server_robot_saves SET payload=? WHERE user_id=? AND server_id=?').run(JSON.stringify(vendorBuilds),'creator','vanguard');
+  const buy=(revision,stockId,confirmed=true)=>POST(new Request('https://arena.example/api/items',{method:'POST',headers:{'Content-Type':'application/json','oai-authenticated-user-id':'creator'},body:JSON.stringify({revision,pilot:0,serverId:'vanguard',action:'buyVendor',stockId,confirmed})}));
+  assert.equal((await buy(vendorRow.revision,'weapon',false)).status,400);
+  assert.equal((await buy(vendorRow.revision,'mythic')).status,400);
+  const vendorPrice=I.vendorStock(vendorBuilds[0]).find(row=>row.id==='weapon').price;
+  const poor=structuredClone(vendorBuilds[0]);poor.inventoryV2.silver=vendorPrice-1;
+  assert.throws(()=>I.vendorPurchase(poor,'weapon',()=>crypto.randomUUID()),/Not enough credits/);
+  assert.equal(poor.inventoryV2.silver,vendorPrice-1);
+  const packed=structuredClone(vendorBuilds[0]);packed.inventoryV2.items=Array.from({length:30},(_,index)=>({...packed.inventoryV2.items[0],id:'packed-'+index}));
+  assert.throws(()=>I.vendorPurchase(packed,'weapon',()=>crypto.randomUUID()),/Backpack is full/);
+  assert.equal(packed.inventoryV2.silver,1000);
+  const stocked=structuredClone(vendorBuilds[0]);I.setStackCount(stocked,'repair',99);
+  assert.throws(()=>I.vendorPurchase(stocked,'repair',()=>crypto.randomUUID()),/Supply stock is full/);
+  assert.equal(stocked.inventoryV2.silver,1000);
+  const fullSupplyBag=structuredClone(vendorBuilds[0]);fullSupplyBag.inventoryV2.consumableItems=Array.from({length:30},(_,index)=>({...fullSupplyBag.inventoryV2.consumableItems[0],id:'other-supply-'+index}));
+  assert.throws(()=>I.vendorPurchase(fullSupplyBag,'energy',()=>crypto.randomUUID()),/Consumables bag is full/);
+  assert.equal(fullSupplyBag.inventoryV2.silver,1000);
+  const fullMaterialBag=structuredClone(vendorBuilds[0].inventoryV2);fullMaterialBag.materialItems=Array.from({length:30},(_,index)=>({...I.stackDefinitions.scrap,id:'other-material-'+index,kind:'stack',itemLevel:1,rarity:0,quantity:1}));
+  assert.throws(()=>I.setStackCount(fullMaterialBag,'scrap',1),/Materials bag is full/);
+  const bought=await buy(vendorRow.revision,'weapon');assert.equal(bought.status,200);
+  const boughtData=await bought.json();const boughtItem=boughtData.builds[0].inventoryV2.items.find(item=>item.id===boughtData.itemId);
+  assert.equal(boughtItem.requiredClass,vendorBuilds[0].archetype);assert.equal(boughtItem.rarity,0);
+  assert.equal(boughtItem.sellValue,Math.floor(vendorPrice/4));assert.equal(boughtData.builds[0].inventoryV2.silver,1000-vendorPrice);
+  assert.equal((await buy(vendorRow.revision,'weapon')).status,409);
+  const supplied=await buy(boughtData.revision,'repair');assert.equal(supplied.status,200);
+  const suppliedData=await supplied.json();assert.equal(suppliedData.builds[0].combat.consumables.repairKits,boughtData.builds[0].combat.consumables.repairKits+1);
+  assert.equal(I.stackCount(suppliedData.builds[0],'repair'),suppliedData.builds[0].combat.consumables.repairKits);
+  assert.equal(suppliedData.builds[0].inventoryV2.consumableItems.find(item=>item.name==='Repair Kit').stats.lifeRestorePercent,35);
+  assert.equal(suppliedData.builds[0].inventoryV2.silver,950-vendorPrice);
+  const sale=await POST(new Request('https://arena.example/api/items',{method:'POST',headers:{'Content-Type':'application/json','oai-authenticated-user-id':'creator'},body:JSON.stringify({revision:suppliedData.revision,pilot:0,serverId:'vanguard',action:'sell',itemId:boughtItem.id,confirmed:true})}));
+  assert.equal(sale.status,200);const saleData=await sale.json();assert.equal(saleData.builds[0].inventoryV2.silver,950-vendorPrice+boughtItem.sellValue);
+  assert.equal(saleData.builds[0].inventoryV2.items.some(item=>item.id===boughtItem.id),false);
+  assert.equal((await buy(suppliedData.revision,'energy')).status,409);
+  console.log('PASS: NPC vendor gear and supplies, fixed prices, class restriction, resale, confirmation, and duplicate-revision rejection.');
   console.log('PASS: three character slots, confirmed deletion, stale revision rejection, match reward forfeiture, and shared vault survival across an empty roster.');
   console.log('PASS: previously selected closed, maintenance, offline and invalid-state servers reject reads and equipment writes without changing saved data; reopening restores access.');
   console.log('PASS: atomic crafting, insufficient funds, capacity, recipe validation, forged-cost/rarity rejection, duplicate revisions and persisted random rolls.');

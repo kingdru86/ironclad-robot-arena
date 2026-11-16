@@ -5,6 +5,7 @@ import os from 'node:os';
 import {pathToFileURL} from 'node:url';
 import {DatabaseSync} from 'node:sqlite';
 import ts from 'typescript';
+import '../public/game/items-engine.js';
 
 const temp=await mkdtemp(path.join(os.tmpdir(),'ironclad-wastelands-route-'));
 let sql;
@@ -21,7 +22,8 @@ try{
   .replace("'../../../lib/play-context'","'./play-context.mjs'")
   .replace("'../../../lib/servers'","'./servers.mjs'")
   .replace("'../turn-battle/route'","'./turn-battle.mjs'")
-  .replace("'../../../lib/wastelands'","'./wastelands.mjs'");
+  .replace("'../../../lib/wastelands'","'./wastelands.mjs'")
+  .replace("import '../../../public/game/items-engine.js';",'');
  await compile('route.mjs',source);
  sql=new DatabaseSync(path.join(temp,'wastelands.sqlite'));
  for(const file of (await readdir('drizzle')).filter(file=>/^\d{4}_.*\.sql$/.test(file)).sort())sql.exec(await readFile(path.join('drizzle',file),'utf8'));

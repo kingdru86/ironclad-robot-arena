@@ -1,5 +1,21 @@
 # IRONCLAD Master Development Checklist
 
+## Core completion tracker (2026-11-15)
+
+The core game is **in progress**, not release complete. The latest reviewed `main` is `44dcf0d586`. Open draft PRs #8 and #9 contain older social/Wastelands branch work; #11 is a disabled autonomous-world planner and is deferred until after core completion. Existing Wastelands functionality on `main` is preserved.
+
+- [x] NPC trader local route verification: fixed common class weapon, visor and frame stock; Repair Kits and Energy Cells; server-owned prices and credit deductions; backpack and supply caps; 25% resale on trader gear; revision conflict protection. `scripts/test-database.mjs`, TypeScript and the production build pass for this increment.
+- [x] Local browser journey: register a disposable pilot, select Eternal, create a Juggernaut, enter the Shop, buy a class weapon and Repair Kit, then refresh. The stock, credit balance, supply count, and purchased item persisted. The local test character received fixture credits because combat farming was outside this Shop check.
+- [x] Consumables and materials are persisted as item records with names, descriptions, stats, quantities, and stack limits. Equipment, consumables, and materials each have a separate 30-slot bag. Server purchases, combat spending, rewards, scavenging, salvage, crafting, and character vault transfers update the records atomically with their legacy counters. Existing saves are migrated on read without discarding quantities. Database and Wastelands route tests cover persistence, full bags, and revision conflicts; signed-in desktop and mobile bag layout checks remain pending.
+- [x] Trader Shop Buy/Sell navigation: Buy opens the NPC's current stock and prices; Sell switches to the selected character's backpack. The item detail view shows the server-owned resale value and requires confirmation. Existing equipped-item and loadout protections apply. Database, cloud-client, TypeScript and build checks pass; signed-in hosted desktop and mobile interaction still needs verification after deployment.
+- [ ] Verify trader purchase, equip, sell, refresh and phone layout in a signed-in hosted session before marking the NPC shop complete.
+- [ ] Complete the remaining core journey: authenticated onboarding; saved character and equipment; PvE and rewards; persistent Wastelands dungeons and Raider Camps; workshop costs and approved mechanics; essential Arena; desktop and mobile release checks.
+
+Local browser setup required the existing loopback demo gateway, a local-only `ACCOUNT_IP_SALT`, and a freshly migrated local D1 fixture. Direct Wrangler registration initially returned `503` without the trusted address/salt. Production authentication was not changed. The local run does not verify hosted sign-in, resale UI, mobile layout, or the full earned-credit combat-to-shop journey.
+
+Recovery note: `feature/raider-occupation-ascension-20261109` contains a camp-occupation schema and capped Ascension rule tests, but no capture/expiry integration. Its migration is numbered `0030`, which conflicts with the social branch's separate `0030`. Integrate the useful rules only with a new migration number and a fully tested occupation loop; do not apply either `0030` blindly.
+
+
 ## ACTIVE DEVELOPMENT DIRECTIVE — WASTELANDS FIRST (2026-11-09)
 
 **Owner decision:** Start building the Wastelands as Ironclad's next playable milestone now. The core loop is **Explore (Town) → Wastelands (Hunt / Discover) → server-owned turn-based PvE → XP, credits and item drops → Garage upgrades → Arena**. This section supersedes the previous "finish every foundation task before any expansion" *work ordering* without discarding necessary class, save, inventory, security and reward-integrity requirements.

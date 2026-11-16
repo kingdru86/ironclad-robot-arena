@@ -38,6 +38,11 @@ body:not([data-view="garage"]) .inventory-categories{display:none}
 .inventory-supplies>h3{font-size:20px;letter-spacing:.8px;margin:0}
 .inventory-supplies>p{font-size:13px;line-height:1.7;color:#b4c3d1}
 .supply-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:20px 0}
+.supply-slots{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px;margin:16px 0}
+.supply-slot{aspect-ratio:1;border:1px solid #35414e;background:#0b1118;border-radius:5px;display:flex;align-items:center;justify-content:center;position:relative;color:#f3ce97}
+.supply-slot.occupied{border-color:#b17b4a;background:#29313a}
+.supply-slot b{font-size:20px}
+.supply-slot small{position:absolute;right:3px;bottom:2px;font-size:10px;color:#fff}
 .supply-card{display:grid;grid-template-columns:60px minmax(0,1fr);gap:12px;padding:22px;border:1px solid #45576b;background:linear-gradient(145deg,#243341,#161f2a);border-radius:12px}
 .supply-icon{font-size:36px;color:#83d5e7;align-self:center;text-align:center}
 .supply-card h3{font-size:22px;margin:0 0 5px}
@@ -48,5 +53,5 @@ body:not([data-view="garage"]) .inventory-categories{display:none}
 .supply-empty strong{color:#b4c3d1}
 .supply-links{display:flex;gap:12px;flex-wrap:wrap}
 .supply-link{display:inline-flex;align-items:center;text-decoration:none}
-@media(max-width:760px){.supply-grid{grid-template-columns:1fr}.inventory-supplies{padding:14px}.supply-card{padding:16px}.inventory-categories{gap:6px}.inventory-categories button{flex:1;padding-inline:8px!important;font-size:10px!important}}
+@media(max-width:760px){.supply-grid{grid-template-columns:1fr}.supply-slots{grid-template-columns:repeat(5,minmax(0,1fr))}.inventory-supplies{padding:14px}.supply-card{padding:16px}.inventory-categories{gap:6px}.inventory-categories button{flex:1;padding-inline:8px!important;font-size:10px!important}}
 .tile-origin{display:block;margin-top:2px;color:#e3c18f;font:700 8px/1.2 ui-monospace,monospace;letter-spacing:.04em}

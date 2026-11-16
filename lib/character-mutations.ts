@@ -1,5 +1,5 @@
 type Build = Record<string, any>;
-export type Vault = { stash: unknown[]; materials: { scrap: number } };
+export type Vault = { stash: unknown[]; materials: { scrap: number }; materialItems: unknown[] };
 
 export function rosterFromPayload(payload: string | null): (Build | null)[] {
   const parsed = payload ? JSON.parse(payload) : [];
@@ -13,13 +13,14 @@ export function firstFreeSlot(roster: (Build | null)[]): number {
 
 export function vaultFrom(build: Build | null | undefined): Vault {
   const inventory = build?.inventoryV2;
-  return { stash: Array.isArray(inventory?.stash) ? inventory.stash : [], materials: inventory?.materials && Number.isInteger(inventory.materials.scrap) ? inventory.materials : { scrap: 0 } };
+  return { stash: Array.isArray(inventory?.stash) ? inventory.stash : [], materials: inventory?.materials && Number.isInteger(inventory.materials.scrap) ? inventory.materials : { scrap: 0 }, materialItems: Array.isArray(inventory?.materialItems) ? inventory.materialItems : [] };
 }
 
 export function putVault(build: Build, vault: Vault) {
   build.inventoryV2 ??= { version: 2, items: [], equipped: {}, prunedStatic: true };
   build.inventoryV2.stash = vault.stash;
   build.inventoryV2.materials = vault.materials;
+  build.inventoryV2.materialItems = vault.materialItems;
 }
 
 export function createInSlot(roster: (Build | null)[], slot: number, build: Build, heldVault?: Vault): (Build | null)[] {
@@ -33,6 +34,7 @@ export function createInSlot(roster: (Build | null)[], slot: number, build: Buil
     if (next[priorFirst]?.inventoryV2) {
       delete next[priorFirst].inventoryV2.stash;
       delete next[priorFirst].inventoryV2.materials;
+      delete next[priorFirst].inventoryV2.materialItems;
     }
   }
   return next;
