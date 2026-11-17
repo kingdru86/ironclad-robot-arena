@@ -27,7 +27,7 @@ try {
   await writeFile(path.join(dir,'hall.mjs'),ts.transpileModule(hall,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText);
   await writeFile(path.join(dir,'servers.mjs'),"export async function getPlayableServer(id){return ['vanguard','forge'].includes(id)?{id,mode:id==='forge'?'blitz':'seasonal',roundNumber:1,rateMultiplier:id==='forge'?4.5:1}:null};export async function getServer(id){return getPlayableServer(id)}");
   const {advanceActiveAi,readActiveAi} = await import(pathToFileURL(path.join(dir,'active-ai.mjs')));
-  const {readHallOfFame,readPublicRobotProfile,hallOfFameStatements} = await import(pathToFileURL(path.join(dir,'hall.mjs')));
+  const {readHallOfFame,readPublicRobotProfile,hallOfFameStatements,reconcileAiHallOfFame} = await import(pathToFileURL(path.join(dir,'hall.mjs')));
   const db = {
     prepare(query) { return { bind(...args) { return {
       async first() { return sql.prepare(query).get(...args) ?? null; },
@@ -76,6 +76,12 @@ try {
   assert.equal((await readActiveAi(db,now+100_000)).length,0);
   assert.equal((await readHallOfFame(db,'vanguard',{page:1,pageSize:25,search:'AI Pilot'})).entries.length,10,
     'Saved AI competitors remain ranked while they are idle.');
+  sql.prepare("DELETE FROM hall_of_fame_entries WHERE user_id='__ironclad_ai_pilots__'").run();
+  assert.equal(await reconcileAiHallOfFame(db,{id:'vanguard',mode:'seasonal',roundNumber:1}),10,
+    'A public ranking read can restore missing AI projections without a new AI turn.');
+  assert.equal((await readHallOfFame(db,'vanguard',{page:1,pageSize:25,search:'AI Pilot'})).entries.length,10);
+  assert.equal(await reconcileAiHallOfFame(db,{id:'vanguard',mode:'seasonal',roundNumber:1}),0,
+    'Repeated ranking reads do not rewrite current AI entries.');
   console.log('PASS: active human presence advances ten saved pilots only in that world and only once per tick.');
   console.log('PASS: pilot activity stops when human presence expires and stays out of other worlds.');
   console.log('PASS: human and AI Battle Power share rankings; AI profiles and idle ranking history persist.');
