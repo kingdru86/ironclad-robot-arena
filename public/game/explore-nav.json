@@ -24,6 +24,14 @@
     "group": "services"
   },
   {
+    "id": "law-enforcement",
+    "href": "/law-enforcement",
+    "label": "Law Enforcement",
+    "description": "Crime · Heat · Raids · Jail",
+    "icon": "⚖",
+    "group": "services"
+  },
+  {
     "id": "shop",
     "href": "/shop",
     "label": "Trader's Shop",
