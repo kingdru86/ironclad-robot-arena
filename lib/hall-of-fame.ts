@@ -83,16 +83,16 @@ export async function reconcileHallOfFame(db: any, userId: string, worldId: stri
 export async function reconcileAiHallOfFame(db: any, server: Pick<ManagedServer, 'id' | 'mode' | 'roundNumber'>) {
   const rows = (await db.prepare(`SELECT b.slot,b.state,b.last_action_at,h.calculated_at FROM active_ai_pilots b
     LEFT JOIN hall_of_fame_entries h ON h.world_id=b.server_id AND h.user_id=? AND h.character_slot=b.slot
-    WHERE b.server_id=? ORDER BY b.slot LIMIT 10`).bind(aiHallUserId,server.id).all()).results ?? [];
+    WHERE b.server_id=? ORDER BY b.slot LIMIT 16`).bind(aiHallUserId,server.id).all()).results ?? [];
   if (!rows.length || rows.every((row:any) => String(row.calculated_at ?? '') >= String(row.last_action_at))) return 0;
-  const builds:(HallOfFameBuild|null)[]=Array(10).fill(null);
+  const builds:(HallOfFameBuild|null)[]=Array(16).fill(null);
   for (const row of rows) {
     const slot=Number(row.slot);
-    if (!Number.isInteger(slot) || slot<0 || slot>=10) continue;
+    if (!Number.isInteger(slot) || slot<0 || slot>=16) continue;
     try { const build=JSON.parse(String(row.state))?.build; if (build?.publicCharacterId) builds[slot]=build; } catch { /* Keep malformed saves private and unchanged. */ }
   }
   const at=rows.map((row:any)=>String(row.last_action_at)).sort().at(-1) ?? new Date().toISOString();
-  const statements=hallOfFameStatements(db,aiHallUserId,server,builds,at,10,true);
+  const statements=hallOfFameStatements(db,aiHallUserId,server,builds,at,16,true);
   if (statements.length) await db.batch(statements);
   return statements.length;
 }
