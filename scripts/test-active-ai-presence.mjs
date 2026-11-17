@@ -66,9 +66,19 @@ try {
   assert.ok(mixed.entries.some(entry=>entry.name==='HUMAN ACE'));
   assert.equal(mixed.entries.find(entry=>entry.name==='HUMAN ACE').isAi,false);
   assert.equal(mixed.entries.find(entry=>entry.name==='FBI Headquarters').isAi,true);
-  assert.equal((await readHallOfFame(db,'vanguard',{page:1,pageSize:25,search:'AI Pilot'})).entries.length,10);
+  assert.equal((await readHallOfFame(db,'vanguard',{page:1,pageSize:25,search:'VEX-'})).entries.length,1);
   const activeRoster=await readActiveAi(db,now);
   assert.equal(activeRoster.length,16);
+  const robotRows=sql.prepare("SELECT slot,state FROM active_ai_pilots WHERE server_id='vanguard' AND slot<10 ORDER BY slot").all();
+  const robotNames=robotRows.map(row=>JSON.parse(row.state).build.name);
+  assert.equal(new Set(robotNames).size,10,'Standard AI usernames must be unique per world.');
+  assert.ok(robotNames.every(name=>!/AI Pilot/.test(name)),'No generic pilot labels remain.');
+  assert.ok(robotNames.every(name=>name.length<=18),'Robot username must fit public profile name limits.');
+  assert.deepEqual(activeRoster.slice(0,10).map(pilot=>pilot.callsign),robotNames,'Actives shows saved robot usernames.');
+  // Simulate a preexisting pilot and verify its UUID and wins survive a one-time rename.
+  const legacy=JSON.parse(robotRows[7].state),legacyId=legacy.build.publicCharacterId;
+  legacy.build.name='AI Pilot 08';legacy.wins=9;
+  sql.prepare("UPDATE active_ai_pilots SET state=? WHERE server_id='vanguard' AND slot=7").run(JSON.stringify(legacy));
   const agencyRows=sql.prepare("SELECT slot,state FROM active_ai_pilots WHERE server_id='vanguard' AND slot>=10 ORDER BY slot").all();
   assert.deepEqual(agencyRows.map(row=>JSON.parse(row.state).build.name),
     ['NSA','NSA Headquarters','CIA','CIA Headquarters','FBI','FBI Headquarters']);
@@ -88,6 +98,12 @@ try {
   oldPilot.build.inventoryV2.items.filter(item=>item.npcBound).forEach(item=>item.agencyPower=1500);
   sql.prepare("UPDATE active_ai_pilots SET state=? WHERE server_id='vanguard' AND slot=15").run(JSON.stringify(oldPilot));
   assert.equal(await advanceActiveAi(db,'vanguard',now+46_000),16);
+  const renamedPilot=JSON.parse(sql.prepare("SELECT state FROM active_ai_pilots WHERE server_id='vanguard' AND slot=7").get().state);
+  assert.equal(renamedPilot.build.publicCharacterId,legacyId);
+  assert.equal(renamedPilot.wins,9);
+  assert.ok(renamedPilot.build.name.startsWith('VOIDRIDER-'),'Legacy pilot gets its slot-specific robot handle.');
+  assert.equal((await readHallOfFame(db,'vanguard',{page:1,pageSize:25,search:'VOIDRIDER-'})).entries.length,1);
+
   const rebalanced=JSON.parse(sql.prepare("SELECT state FROM active_ai_pilots WHERE server_id='vanguard' AND slot=15").get().state);
   assert.equal(globalThis.IroncladItems.power(rebalanced.build).total,725);
   assert.equal(rebalanced.build.publicCharacterId,oldId,'Rebalance must preserve identity.');
@@ -95,12 +111,12 @@ try {
   assert.equal(sql.prepare("SELECT MIN(version) AS n FROM active_ai_pilots WHERE server_id='vanguard'").get().n,2);
   assert.equal(await advanceActiveAi(db,'vanguard',now+100_000),0,'Pilots stop after the human heartbeat expires.');
   assert.equal((await readActiveAi(db,now+100_000)).length,0);
-  assert.equal((await readHallOfFame(db,'vanguard',{page:1,pageSize:25,search:'AI Pilot'})).entries.length,10,
+  assert.equal((await readHallOfFame(db,'vanguard',{page:1,pageSize:25,search:'VEX-'})).entries.length,1,
     'Saved AI competitors remain ranked while they are idle.');
   sql.prepare("DELETE FROM hall_of_fame_entries WHERE user_id='__ironclad_ai_pilots__'").run();
   assert.equal(await reconcileAiHallOfFame(db,{id:'vanguard',mode:'seasonal',roundNumber:1}),16,
     'A public ranking read can restore missing AI projections without a new AI turn.');
-  assert.equal((await readHallOfFame(db,'vanguard',{page:1,pageSize:25,search:'AI Pilot'})).entries.length,10);
+  assert.equal((await readHallOfFame(db,'vanguard',{page:1,pageSize:25,search:'VEX-'})).entries.length,1);
   assert.equal(await reconcileAiHallOfFame(db,{id:'vanguard',mode:'seasonal',roundNumber:1}),0,
     'Repeated ranking reads do not rewrite current AI entries.');
   console.log('PASS: active human presence advances ten baseline pilots plus six agency rivals in one world per tick.');
