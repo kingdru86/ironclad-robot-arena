@@ -14,7 +14,7 @@ export default function AgencyRivalsClient({serverId,pilot}:{serverId:string;pil
    fetch('/api/agency-rivals',{credentials:'same-origin',cache:'no-store'}),
    fetch('/api/turn-battle?serverId='+encodeURIComponent(serverId),{credentials:'same-origin',cache:'no-store'})
   ]);
-  const data=await roster.json(),current=await active.json();
+  const data=await roster.json() as {rivals?:Rival[];error?:string},current=await active.json() as Reply;
   if(!roster.ok)throw Error(data.error||'Unable to load agency rivals.');
   if(!active.ok)throw Error(current.error||'Unable to load battle.');
   setRivals(data.rivals||[]);setBattle(current.battle||null);
