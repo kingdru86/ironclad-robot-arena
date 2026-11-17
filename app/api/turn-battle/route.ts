@@ -6,6 +6,7 @@ import {applyServerRate} from '../../../lib/server-rates';
 import {wastelandRegions,wastelandRegionFor,campResetWindow} from '../../../lib/wastelands';
 import {rollWastelandEncounter} from '../../../lib/wasteland-encounters';
 import {agencyRivalStartSlot,aiPilotLimit} from '../../../lib/active-ai-engine.js';
+import {jailRemainingMs} from '../../../lib/law-enforcement';
 import '../../../public/game/items-engine.js';
 import '../../../public/game/turn-combat.js';
 
@@ -66,6 +67,7 @@ export async function POST(request:Request){
    if(active)return json({battle:present(active),resumed:true});
    const builds=JSON.parse(save.payload),build=builds[body.pilot];
    if(!build?.inventoryV2)return json({error:'Initialize this character’s equipment first.'},409);
+   if(jailRemainingMs(build.lawEnforcement,Date.now())>0)return json({error:'Your character is in jail and cannot begin combat.'},403);
    let encounter:ReturnType<typeof rollWastelandEncounter>=null;
    let site:{id:string;name:string;region:string;kind:string;minimum_level:number;reset_mode:string}|null=null;
    let siteStage=0;
