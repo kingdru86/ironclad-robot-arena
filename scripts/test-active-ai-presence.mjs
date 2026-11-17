@@ -9,19 +9,25 @@ import ts from 'typescript';
 const dir = await mkdtemp(path.join(os.tmpdir(), 'ironclad-ai-presence-'));
 const sql = new DatabaseSync(':memory:');
 try {
-  sql.exec(`CREATE TABLE player_accounts(user_id TEXT PRIMARY KEY,server_id TEXT);
+  await import(pathToFileURL(path.resolve('public/game/items-engine.js')));
+  sql.exec(`CREATE TABLE player_accounts(user_id TEXT PRIMARY KEY,server_id TEXT,cell_number INTEGER);
     CREATE TABLE player_presence(user_id TEXT PRIMARY KEY,server_id TEXT,last_seen TEXT);
-    CREATE TABLE server_settings(server_id TEXT PRIMARY KEY,is_active INTEGER,is_open INTEGER,status TEXT);`);
+    CREATE TABLE server_settings(server_id TEXT PRIMARY KEY,name TEXT,mode TEXT,is_active INTEGER,is_open INTEGER,status TEXT);`);
+  sql.exec(await readFile('drizzle/0021_skinny_speed_demon.sql','utf8'));
   sql.exec((await readFile('drizzle/0036_active_ai_pilots.sql','utf8')).replaceAll('--> statement-breakpoint',''));
-  sql.prepare("INSERT INTO server_settings VALUES ('vanguard',1,1,'online')").run();
-  sql.prepare("INSERT INTO server_settings VALUES ('forge',1,1,'online')").run();
+  sql.prepare("INSERT INTO server_settings VALUES ('vanguard','Seasonal','seasonal',1,1,'online')").run();
+  sql.prepare("INSERT INTO server_settings VALUES ('forge','Blitz','blitz',1,1,'online')").run();
   const engine = pathToFileURL(path.resolve('lib/active-ai-engine.js')).href;
   const source = (await readFile('lib/active-ai.ts','utf8'))
     .replace("'./servers'", "'./servers.mjs'")
-    .replace("'./active-ai-engine.js'", `'${engine}'`);
+    .replace("'./active-ai-engine.js'", `'${engine}'`)
+    .replace("'./hall-of-fame'", "'./hall.mjs'");
   await writeFile(path.join(dir,'active-ai.mjs'),ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText);
-  await writeFile(path.join(dir,'servers.mjs'),"export async function getPlayableServer(id){return ['vanguard','forge'].includes(id)?{id,rateMultiplier:id==='forge'?4.5:1}:null}");
+  const hall=(await readFile('lib/hall-of-fame.ts','utf8')).replace("import '../public/game/items-engine.js';",'').replaceAll("'./servers'","'./servers.mjs'");
+  await writeFile(path.join(dir,'hall.mjs'),ts.transpileModule(hall,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText);
+  await writeFile(path.join(dir,'servers.mjs'),"export async function getPlayableServer(id){return ['vanguard','forge'].includes(id)?{id,mode:id==='forge'?'blitz':'seasonal',roundNumber:1,rateMultiplier:id==='forge'?4.5:1}:null};export async function getServer(id){return getPlayableServer(id)}");
   const {advanceActiveAi,readActiveAi} = await import(pathToFileURL(path.join(dir,'active-ai.mjs')));
+  const {readHallOfFame,readPublicRobotProfile,hallOfFameStatements} = await import(pathToFileURL(path.join(dir,'hall.mjs')));
   const db = {
     prepare(query) { return { bind(...args) { return {
       async first() { return sql.prepare(query).get(...args) ?? null; },
@@ -37,18 +43,40 @@ try {
   const now=Date.parse('2026-11-16T20:00:00.000Z');
   assert.equal(await advanceActiveAi(db,'vanguard',now),0);
   assert.equal(sql.prepare('SELECT COUNT(*) AS n FROM active_ai_pilots').get().n,0);
-  sql.prepare("INSERT INTO player_accounts VALUES ('human','vanguard')").run();
+  sql.prepare("INSERT INTO player_accounts(user_id,server_id) VALUES ('human','vanguard')").run();
   sql.prepare('INSERT INTO player_presence VALUES (?,?,?)').run('human','vanguard',new Date(now).toISOString());
   assert.equal(await advanceActiveAi(db,'vanguard',now),10);
   assert.equal(await advanceActiveAi(db,'vanguard',now),0,'Concurrent heartbeats cannot repeat a tick.');
   assert.equal(await advanceActiveAi(db,'forge',now),0,'An inactive world cannot advance.');
   assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM active_ai_pilots WHERE server_id='vanguard'").get().n,10);
+  assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM hall_of_fame_entries WHERE world_id='vanguard' AND user_id='__ironclad_ai_pilots__'").get().n,10);
   assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM active_ai_pilots WHERE server_id='forge'").get().n,0);
-  assert.equal((await readActiveAi(db,now)).length,10);
+  const ranked=await readHallOfFame(db,'vanguard',{page:1,pageSize:25,search:''});
+  assert.equal(ranked.entries.length,10);
+  assert.ok(ranked.entries.every(entry=>entry.isAi));
+  const profile=await readPublicRobotProfile(db,ranked.entries[0].publicCharacterId);
+  assert.equal(profile.isAi,true);
+  assert.ok(profile.details?.equipment.length);
+  const humanBuild={publicCharacterId:crypto.randomUUID(),name:'HUMAN ACE',archetype:'strength',chassis:0,
+    progression:{level:70,rebirth:3},inventoryV2:{version:2,items:[],equipped:{}}};
+  await db.batch(hallOfFameStatements(db,'human',{id:'vanguard',mode:'seasonal',roundNumber:1},[humanBuild],new Date(now).toISOString()));
+  const mixed=await readHallOfFame(db,'vanguard',{page:1,pageSize:25,search:''});
+  assert.equal(mixed.entries.length,11);
+  assert.equal(mixed.entries[0].name,'HUMAN ACE');
+  assert.equal(mixed.entries[0].isAi,false);
+  assert.equal(mixed.entries[1].isAi,true);
+  assert.equal((await readHallOfFame(db,'vanguard',{page:1,pageSize:25,search:'AI Pilot'})).entries.length,10);
+  const activeRoster=await readActiveAi(db,now);
+  assert.equal(activeRoster.length,10);
+  assert.equal(activeRoster[0].publicCharacterId,ranked.entries.find(entry=>entry.name===activeRoster[0].callsign).publicCharacterId);
+  assert.equal(activeRoster[0].battlePower,ranked.entries.find(entry=>entry.name===activeRoster[0].callsign).battlePower);
   assert.equal(await advanceActiveAi(db,'vanguard',now+46_000),10);
   assert.equal(sql.prepare("SELECT MIN(version) AS n FROM active_ai_pilots WHERE server_id='vanguard'").get().n,2);
   assert.equal(await advanceActiveAi(db,'vanguard',now+100_000),0,'Pilots stop after the human heartbeat expires.');
   assert.equal((await readActiveAi(db,now+100_000)).length,0);
+  assert.equal((await readHallOfFame(db,'vanguard',{page:1,pageSize:25,search:'AI Pilot'})).entries.length,10,
+    'Saved AI competitors remain ranked while they are idle.');
   console.log('PASS: active human presence advances ten saved pilots only in that world and only once per tick.');
   console.log('PASS: pilot activity stops when human presence expires and stays out of other worlds.');
+  console.log('PASS: human and AI Battle Power share rankings; AI profiles and idle ranking history persist.');
 } finally { sql.close(); await rm(dir,{recursive:true,force:true}); }
