@@ -22,12 +22,12 @@ export default async function ActivesPage() {
       <div className="portal-eyebrow">IRONCLAD / LIVE NETWORK</div>
       <h1>ACTIVE<br/><em>PILOTS.</em></h1>
       <p className="actives-intro">Human pilots with an active game heartbeat during the last five minutes. AI pilots play only while a human is active in their world.</p>
-      <div className="actives-summary"><span><b /> NETWORK ONLINE</span><strong>{pilots.length}</strong><small>{pilots.length === 1 ? 'ACTIVE PILOT' : 'ACTIVE PILOTS'}</small></div>
+      <div className="actives-summary"><span><b /> NETWORK ONLINE</span><strong>{pilots.length + aiPilots.length}</strong><small>{pilots.length} HUMAN · {aiPilots.length} AI</small></div>
       {unavailable ? <div className="actives-empty">The live pilot network is temporarily unavailable.</div> : pilots.length === 0 ? <div className="actives-empty">No pilots are currently broadcasting an active signal.</div> : <div className="actives-worlds">
         {groups.map(group => <section key={group.mode} className="actives-world">
           <header><span>{group.mode.toUpperCase()}</span><strong>{group.pilots.length} HUMAN · {group.aiPilots.length} AI</strong></header>
           <div>{group.pilots.length ? <>{group.pilots.map(pilot => <article key={`${pilot.worldId}:${pilot.callsign}`}><i /><span><strong>{pilot.callsign}</strong><small>{pilot.worldName}</small></span><b>ACTIVE</b></article>)}
-            {group.aiPilots.map(ai => <article key={`${ai.worldId}:${ai.callsign}`}><i /><span><strong>{ai.callsign}</strong><small>Level {ai.level} · {ai.wins} wins</small></span><b>AI</b></article>)}</> : <p>NO ACTIVE SIGNALS</p>}</div>
+            {group.aiPilots.map(ai => <article key={`${ai.worldId}:${ai.callsign}`} className="actives-ai"><i /><span><a href={`/robots/${ai.publicCharacterId}`}>{ai.callsign}</a><small>Level {ai.level} · {ai.battlePower} BP · {ai.wins} wins</small></span><b>AI</b></article>)}</> : <p>NO ACTIVE SIGNALS</p>}</div>
         </section>)}
       </div>}
     </main>

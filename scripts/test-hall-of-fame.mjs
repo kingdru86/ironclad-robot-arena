@@ -80,7 +80,8 @@ try{
   let body=await response.json();
   assert.equal(body.world.type,'seasonal');assert.equal(body.entries.length,2);assert.equal(body.entries[0].name,'ATLAS-PRIME');
   assert.equal(JSON.stringify(body).includes('account-a'),false);assert.equal(JSON.stringify(body).includes('user_id'),false);assert.equal(JSON.stringify(body).includes('payload'),false);
-  assert.deepEqual(Object.keys(body.entries[0]).sort(),['archetype','battlePower','frame','level','name','publicCharacterId','rank','rebirth','world'].sort());
+  assert.deepEqual(Object.keys(body.entries[0]).sort(),['archetype','battlePower','frame','isAi','level','name','publicCharacterId','rank','rebirth','world'].sort());
+  assert.equal(body.entries[0].isAi,false);
   assert.equal((await GET(new Request('https://arena.example/api/hall-of-fame?world=forge'))).status,200);
   body=await (await GET(new Request('https://arena.example/api/hall-of-fame?world=forge'))).json();assert.deepEqual(body.entries.map(entry=>entry.name),['BLITZ-ONE']);
   body=await (await GET(new Request('https://arena.example/api/hall-of-fame?world=horizon'))).json();assert.deepEqual(body.entries.map(entry=>entry.name),['FOREVER']);

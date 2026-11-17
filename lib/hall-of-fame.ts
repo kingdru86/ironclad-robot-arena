@@ -3,6 +3,7 @@ import type { ManagedServer, ServerMode } from './servers';
 import { getServer } from './servers';
 
 const Items = (globalThis as any).IroncladItems;
+export const aiHallUserId = '__ironclad_ai_pilots__';
 
 export const rankingCategories = {
   battle_power: {
@@ -39,9 +40,9 @@ function entry(build: HallOfFameBuild, slot: number, server: Pick<ManagedServer,
   };
 }
 
-export async function syncHallOfFame(db: any, userId: string, server: Pick<ManagedServer, 'id' | 'mode' | 'roundNumber'>, builds: (HallOfFameBuild | null)[], at = new Date().toISOString()) {
+export function hallOfFameStatements(db: any, userId: string, server: Pick<ManagedServer, 'id' | 'mode' | 'roundNumber'>, builds: (HallOfFameBuild | null)[], at: string, slotCount = 3) {
   const statements = [];
-  for (let slot = 0; slot < 3; slot++) {
+  for (let slot = 0; slot < slotCount; slot++) {
     const build = builds[slot];
     if (!build) {
       statements.push(db.prepare('DELETE FROM hall_of_fame_entries WHERE world_id=? AND user_id=? AND character_slot=?').bind(server.id, userId, slot));
@@ -57,6 +58,11 @@ export async function syncHallOfFame(db: any, userId: string, server: Pick<Manag
       rebirth=excluded.rebirth,battle_power=excluded.battle_power,calculated_at=excluded.calculated_at,eligible=1`)
       .bind(row.worldId,row.worldMode,row.roundNumber,userId,row.slot,row.publicCharacterId,row.name,row.archetype,row.frame,row.level,row.rebirth,row.battlePower,row.at));
   }
+  return statements;
+}
+
+export async function syncHallOfFame(db: any, userId: string, server: Pick<ManagedServer, 'id' | 'mode' | 'roundNumber'>, builds: (HallOfFameBuild | null)[], at = new Date().toISOString()) {
+  const statements = hallOfFameStatements(db, userId, server, builds, at);
   if (statements.length) await db.batch(statements);
 }
 
@@ -74,7 +80,7 @@ export async function reconcileHallOfFame(db: any, userId: string, worldId: stri
 
 export type PublicHallOfFameEntry = {
   rank: number; publicCharacterId: string; name: string; archetype: string; frame: string;
-  level: number; rebirth: number; battlePower: number;
+  level: number; rebirth: number; battlePower: number; isAi: boolean;
 };
 
 export type HallOfFameArchive = {
@@ -99,6 +105,7 @@ export async function readHallOfFame(db: any, worldId: string, options: { page: 
   const filter = search ? "AND character_name LIKE ? ESCAPE '\\' COLLATE NOCASE" : '';
   const ranked = `WITH ranked AS (
     SELECT public_character_id,character_name,archetype,frame,level,rebirth,battle_power,calculated_at,
+      CASE WHEN user_id='__ironclad_ai_pilots__' THEN 1 ELSE 0 END AS is_ai,
       ROW_NUMBER() OVER (ORDER BY battle_power DESC,level DESC,rebirth DESC,public_character_id ASC) AS rank
     FROM hall_of_fame_entries WHERE world_id=? AND category='battle_power' AND eligible=1
   ), visible AS (SELECT * FROM ranked WHERE rank<=500 ${filter})`;
@@ -109,7 +116,7 @@ export async function readHallOfFame(db: any, worldId: string, options: { page: 
     db.prepare("SELECT MAX(calculated_at) AS updated_at FROM hall_of_fame_entries WHERE world_id=? AND category='battle_power' AND eligible=1").bind(worldId).first(),
   ]);
   return {
-    entries: (rows.results ?? []).map((row: any) => ({ rank: row.rank, publicCharacterId: row.public_character_id, name: row.character_name, archetype: row.archetype, frame: row.frame, level: row.level, rebirth: row.rebirth, battlePower: row.battle_power })) as PublicHallOfFameEntry[],
+    entries: (rows.results ?? []).map((row: any) => ({ rank: row.rank, publicCharacterId: row.public_character_id, name: row.character_name, archetype: row.archetype, frame: row.frame, level: row.level, rebirth: row.rebirth, battlePower: row.battle_power, isAi: Boolean(row.is_ai) })) as PublicHallOfFameEntry[],
     total: Math.min(500, Number(count?.total ?? 0)), updatedAt: updated?.updated_at ?? null,
   };
 }
@@ -217,21 +224,22 @@ export async function readPublicRobotProfile(db:any,publicCharacterId:string) {
   // Resolve internal identifiers only on the server. Publish an explicit, safe
   // equipment/stats/ability allowlist; never serialize a saved robot directly.
   let details: ReturnType<typeof publicRobotDetails> | null = null;
-  const saved = await db.prepare('SELECT payload FROM server_robot_saves WHERE user_id=? AND server_id=?').bind(row.user_id,row.world_id).first();
+  const isAi = row.user_id === aiHallUserId;
+  const saved = isAi
+    ? await db.prepare('SELECT state AS payload FROM active_ai_pilots WHERE server_id=? AND slot=?').bind(row.world_id,row.character_slot).first()
+    : await db.prepare('SELECT payload FROM server_robot_saves WHERE user_id=? AND server_id=?').bind(row.user_id,row.world_id).first();
   if (typeof saved?.payload === 'string') {
     try {
-      const builds = JSON.parse(saved.payload);
-      if (Array.isArray(builds)) {
-        const match = builds.find((build:any) => build && build.publicCharacterId === publicCharacterId);
-        if (match) details = publicRobotDetails(match);
-      }
+      const payload = JSON.parse(saved.payload);
+      const match = isAi ? payload?.build : Array.isArray(payload) ? payload.find((build:any) => build && build.publicCharacterId === publicCharacterId) : null;
+      if (match?.publicCharacterId === publicCharacterId) details = publicRobotDetails(match);
     } catch {
       // A legacy or unavailable save must never expose malformed data.
     }
   }
-  const record=await db.prepare('SELECT encounters,wins,losses,draws,regular_kills,elite_kills,enhanced_kills,boss_kills,uber_kills,world_kills,total_damage,fastest_victory,updated_at FROM character_combat_records WHERE user_id=? AND server_id=? AND pilot=?').bind(row.user_id,row.world_id,row.character_slot).first();
+  const record=isAi?null:await db.prepare('SELECT encounters,wins,losses,draws,regular_kills,elite_kills,enhanced_kills,boss_kills,uber_kills,world_kills,total_damage,fastest_victory,updated_at FROM character_combat_records WHERE user_id=? AND server_id=? AND pilot=?').bind(row.user_id,row.world_id,row.character_slot).first();
   const combatRecord=record?{encounters:Number(record.encounters),wins:Number(record.wins),losses:Number(record.losses),draws:Number(record.draws),totalDamage:Number(record.total_damage),fastestVictory:record.fastest_victory===null?null:Number(record.fastest_victory),tierKills:{regular:Number(record.regular_kills),elite:Number(record.elite_kills),enhanced:Number(record.enhanced_kills),boss:Number(record.boss_kills),uber:Number(record.uber_kills),world:Number(record.world_kills)},updatedAt:String(record.updated_at)}:null;
-  return {publicCharacterId:row.public_character_id,cellNumber:row.cell_number===null?null:String(row.cell_number).padStart(7,'0'),name:row.character_name,archetype:row.archetype,frame:row.frame,
+  return {publicCharacterId:row.public_character_id,isAi,cellNumber:row.cell_number===null?null:String(row.cell_number).padStart(7,'0'),name:row.character_name,archetype:row.archetype,frame:row.frame,
     level:Number(row.level),rebirth:Number(row.rebirth),battlePower:Number(row.battle_power),worldRank:Number(row.world_rank),calculatedAt:row.calculated_at,
     details,combatRecord,
     world:{id:row.world_id,name:row.world_name,type:row.world_mode,round:row.world_mode==='eternal'?null:Number(row.round_number),archived:!Boolean(row.is_active)}};
