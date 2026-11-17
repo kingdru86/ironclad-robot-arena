@@ -1,5 +1,5 @@
 import { env } from 'cloudflare:workers';
-import { readHallOfFame, readHallOfFameArchives, rankingCategories } from '../../../lib/hall-of-fame';
+import { readHallOfFame, readHallOfFameArchives, reconcileAiHallOfFame, rankingCategories } from '../../../lib/hall-of-fame';
 import { getServers, validServerId } from '../../../lib/servers';
 
 export const dynamic = 'force-dynamic';
@@ -27,6 +27,7 @@ export async function GET(request: Request) {
     const selected = activeSelected ? { id:activeSelected.id,name:activeSelected.name,type:activeSelected.mode,round:activeSelected.mode==='eternal'?null:activeSelected.roundNumber,archived:false }
       : archivedSelected ? { ...archivedSelected,archived:true } : null;
     if (!selected) return json({ error: 'World not found.' }, 404);
+    if (activeSelected) await reconcileAiHallOfFame(env.DB, activeSelected);
     const result = await readHallOfFame(env.DB, selected.id, { page, pageSize: pageSize as 25 | 50, search });
     const totalPages = Math.max(1, Math.min(Math.ceil(result.total / pageSize), Math.floor(500 / pageSize)));
     return json({

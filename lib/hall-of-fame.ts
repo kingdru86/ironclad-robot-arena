@@ -40,12 +40,12 @@ function entry(build: HallOfFameBuild, slot: number, server: Pick<ManagedServer,
   };
 }
 
-export function hallOfFameStatements(db: any, userId: string, server: Pick<ManagedServer, 'id' | 'mode' | 'roundNumber'>, builds: (HallOfFameBuild | null)[], at: string, slotCount = 3) {
+export function hallOfFameStatements(db: any, userId: string, server: Pick<ManagedServer, 'id' | 'mode' | 'roundNumber'>, builds: (HallOfFameBuild | null)[], at: string, slotCount = 3, preserveMissing = false) {
   const statements = [];
   for (let slot = 0; slot < slotCount; slot++) {
     const build = builds[slot];
     if (!build) {
-      statements.push(db.prepare('DELETE FROM hall_of_fame_entries WHERE world_id=? AND user_id=? AND character_slot=?').bind(server.id, userId, slot));
+      if (!preserveMissing) statements.push(db.prepare('DELETE FROM hall_of_fame_entries WHERE world_id=? AND user_id=? AND character_slot=?').bind(server.id, userId, slot));
       continue;
     }
     const row = entry(build, slot, server, at);
@@ -55,7 +55,8 @@ export function hallOfFameStatements(db: any, userId: string, server: Pick<Manag
       ON CONFLICT(world_id,user_id,character_slot) DO UPDATE SET
       world_mode=excluded.world_mode,round_number=excluded.round_number,public_character_id=excluded.public_character_id,
       character_name=excluded.character_name,archetype=excluded.archetype,frame=excluded.frame,level=excluded.level,
-      rebirth=excluded.rebirth,battle_power=excluded.battle_power,calculated_at=excluded.calculated_at,eligible=1`)
+      rebirth=excluded.rebirth,battle_power=excluded.battle_power,calculated_at=excluded.calculated_at,eligible=1
+      WHERE excluded.calculated_at>=hall_of_fame_entries.calculated_at`)
       .bind(row.worldId,row.worldMode,row.roundNumber,userId,row.slot,row.publicCharacterId,row.name,row.archetype,row.frame,row.level,row.rebirth,row.battlePower,row.at));
   }
   return statements;
@@ -76,6 +77,24 @@ export async function reconcileHallOfFame(db: any, userId: string, worldId: stri
   const expected = builds.filter(Boolean).length;
   if (Number(state?.entries ?? 0) === expected && (expected === 0 || String(state?.oldest ?? '') >= sourceUpdatedAt)) return;
   await syncCurrentHallOfFame(db,userId,worldId,builds,sourceUpdatedAt);
+}
+
+/** Repair ranking projections for AI saves created before Hall integration. */
+export async function reconcileAiHallOfFame(db: any, server: Pick<ManagedServer, 'id' | 'mode' | 'roundNumber'>) {
+  const rows = (await db.prepare(`SELECT b.slot,b.state,b.last_action_at,h.calculated_at FROM active_ai_pilots b
+    LEFT JOIN hall_of_fame_entries h ON h.world_id=b.server_id AND h.user_id=? AND h.character_slot=b.slot
+    WHERE b.server_id=? ORDER BY b.slot LIMIT 10`).bind(aiHallUserId,server.id).all()).results ?? [];
+  if (!rows.length || rows.every((row:any) => String(row.calculated_at ?? '') >= String(row.last_action_at))) return 0;
+  const builds:(HallOfFameBuild|null)[]=Array(10).fill(null);
+  for (const row of rows) {
+    const slot=Number(row.slot);
+    if (!Number.isInteger(slot) || slot<0 || slot>=10) continue;
+    try { const build=JSON.parse(String(row.state))?.build; if (build?.publicCharacterId) builds[slot]=build; } catch { /* Keep malformed saves private and unchanged. */ }
+  }
+  const at=rows.map((row:any)=>String(row.last_action_at)).sort().at(-1) ?? new Date().toISOString();
+  const statements=hallOfFameStatements(db,aiHallUserId,server,builds,at,10,true);
+  if (statements.length) await db.batch(statements);
+  return statements.length;
 }
 
 export type PublicHallOfFameEntry = {
