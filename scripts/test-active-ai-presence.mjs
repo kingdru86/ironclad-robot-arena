@@ -68,11 +68,17 @@ try {
   assert.equal(mixed.entries.find(entry=>entry.name==='FBI Headquarters').isAi,true);
   assert.equal((await readHallOfFame(db,'vanguard',{page:1,pageSize:25,search:'AI Pilot'})).entries.length,10);
   const activeRoster=await readActiveAi(db,now);
+  // Existing persistent AI equipment is recalibrated without losing identity or progress.
+  const oldPilot=JSON.parse(sql.prepare("SELECT state FROM active_ai_pilots WHERE server_id='vanguard' AND slot=15").get().state);
+  const oldId=oldPilot.build.publicCharacterId;
+  oldPilot.wins=12;
+  oldPilot.build.inventoryV2.items.filter(item=>item.npcBound).forEach(item=>item.agencyPower=1500);
+  sql.prepare("UPDATE active_ai_pilots SET state=? WHERE server_id='vanguard' AND slot=15").run(JSON.stringify(oldPilot));
   assert.equal(activeRoster.length,16);
   const agencyRows=sql.prepare("SELECT slot,state FROM active_ai_pilots WHERE server_id='vanguard' AND slot>=10 ORDER BY slot").all();
   assert.deepEqual(agencyRows.map(row=>JSON.parse(row.state).build.name),
     ['NSA','NSA Headquarters','CIA','CIA Headquarters','FBI','FBI Headquarters']);
-  const targets=[1000,6000,2500,9000,4000,15000];
+  const targets=[300,450,350,550,425,725];
   agencyRows.forEach((row,i)=>{
     const build=JSON.parse(row.state).build;
     assert.equal(globalThis.IroncladItems.power(build).total,targets[i]);
@@ -82,6 +88,10 @@ try {
   assert.equal(activeRoster[0].publicCharacterId,ranked.entries.find(entry=>entry.name===activeRoster[0].callsign).publicCharacterId);
   assert.equal(activeRoster[0].battlePower,ranked.entries.find(entry=>entry.name===activeRoster[0].callsign).battlePower);
   assert.equal(await advanceActiveAi(db,'vanguard',now+46_000),16);
+  const rebalanced=JSON.parse(sql.prepare("SELECT state FROM active_ai_pilots WHERE server_id='vanguard' AND slot=15").get().state);
+  assert.equal(globalThis.IroncladItems.power(rebalanced.build).total,725);
+  assert.equal(rebalanced.build.publicCharacterId,oldId,'Rebalance must preserve identity.');
+  assert.equal(rebalanced.wins,12,'Rebalance must preserve battle history.');
   assert.equal(sql.prepare("SELECT MIN(version) AS n FROM active_ai_pilots WHERE server_id='vanguard'").get().n,2);
   assert.equal(await advanceActiveAi(db,'vanguard',now+100_000),0,'Pilots stop after the human heartbeat expires.');
   assert.equal((await readActiveAi(db,now+100_000)).length,0);
