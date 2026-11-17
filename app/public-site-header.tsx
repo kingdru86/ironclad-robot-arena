@@ -2,7 +2,7 @@ import AccountActions from './account-actions';
 import { getChatGPTUser } from './chatgpt-auth';
 import SiteNav from './site-nav';
 
-type SiteSection = 'home' | 'hall' | 'actives' | 'servers' | 'characters' | 'newspaper' | 'garage' | 'explore' | 'arena' | 'manual' | 'admin';
+type SiteSection = 'home' | 'hall' | 'actives' | 'servers' | 'characters' | 'newspaper' | 'garage' | 'explore' | 'arena' | 'rivals' | 'manual' | 'admin';
 
 const publicLinks = [
   { section: 'home', label: 'HOME', href: '/' },
@@ -20,6 +20,7 @@ const gameLinks = [
   { section: 'garage', label: 'GARAGE', href: '/garage' },
   { section: 'explore', label: 'EXPLORE', href: '/explore' },
   { section: 'arena', label: 'ARENA', href: '/arena' },
+  { section: 'rivals', label: 'RIVALS', href: '/rivals' },
   { section: 'manual', label: 'FIELD MANUAL', href: '/field-manual' },
   { section: 'servers', label: 'SERVERS', href: '/servers' },
   { section: 'characters', label: 'CHARACTERS', href: '/characters' },
