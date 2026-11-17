@@ -68,12 +68,6 @@ try {
   assert.equal(mixed.entries.find(entry=>entry.name==='FBI Headquarters').isAi,true);
   assert.equal((await readHallOfFame(db,'vanguard',{page:1,pageSize:25,search:'AI Pilot'})).entries.length,10);
   const activeRoster=await readActiveAi(db,now);
-  // Existing persistent AI equipment is recalibrated without losing identity or progress.
-  const oldPilot=JSON.parse(sql.prepare("SELECT state FROM active_ai_pilots WHERE server_id='vanguard' AND slot=15").get().state);
-  const oldId=oldPilot.build.publicCharacterId;
-  oldPilot.wins=12;
-  oldPilot.build.inventoryV2.items.filter(item=>item.npcBound).forEach(item=>item.agencyPower=1500);
-  sql.prepare("UPDATE active_ai_pilots SET state=? WHERE server_id='vanguard' AND slot=15").run(JSON.stringify(oldPilot));
   assert.equal(activeRoster.length,16);
   const agencyRows=sql.prepare("SELECT slot,state FROM active_ai_pilots WHERE server_id='vanguard' AND slot>=10 ORDER BY slot").all();
   assert.deepEqual(agencyRows.map(row=>JSON.parse(row.state).build.name),
@@ -87,6 +81,12 @@ try {
   });
   assert.equal(activeRoster[0].publicCharacterId,ranked.entries.find(entry=>entry.name===activeRoster[0].callsign).publicCharacterId);
   assert.equal(activeRoster[0].battlePower,ranked.entries.find(entry=>entry.name===activeRoster[0].callsign).battlePower);
+  // Existing persistent AI equipment is recalibrated without losing identity or progress.
+  const oldPilot=JSON.parse(sql.prepare("SELECT state FROM active_ai_pilots WHERE server_id='vanguard' AND slot=15").get().state);
+  const oldId=oldPilot.build.publicCharacterId;
+  oldPilot.wins=12;
+  oldPilot.build.inventoryV2.items.filter(item=>item.npcBound).forEach(item=>item.agencyPower=1500);
+  sql.prepare("UPDATE active_ai_pilots SET state=? WHERE server_id='vanguard' AND slot=15").run(JSON.stringify(oldPilot));
   assert.equal(await advanceActiveAi(db,'vanguard',now+46_000),16);
   const rebalanced=JSON.parse(sql.prepare("SELECT state FROM active_ai_pilots WHERE server_id='vanguard' AND slot=15").get().state);
   assert.equal(globalThis.IroncladItems.power(rebalanced.build).total,725);
