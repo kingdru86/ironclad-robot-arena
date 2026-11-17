@@ -128,8 +128,8 @@
 #armory #advancedWorkshop,#armory #socketWorkshop,#armory .gear-inspector>details{display:none}
 #armory [data-item-action]{display:none}
 body[data-view="garage"] #armory [data-item-action="equip"],body[data-view="garage"] #armory [data-item-action="unequip"],body[data-view="garage"] #armory [data-item-action="discard"]{display:inline-block}
-body[data-view="blacksmith"] #armory [data-item-action="enhance"],body[data-view="blacksmith"] #armory [data-item-action="endow"],body[data-view="blacksmith"] #armory [data-item-action="repair"],body[data-view="gems"] #armory [data-item-action="socket"],body[data-view="shop"] #armory [data-item-action="sell"]{display:inline-block}
-body[data-view="blacksmith"] #advancedWorkshop:not(.hidden),body[data-view="blacksmith"] #armory .gear-inspector>details,body[data-view="gems"] #socketWorkshop:not(.hidden){display:block}
+body[data-view="blacksmith"] #armory [data-item-action="enhance"],body[data-view="blacksmith"] #armory [data-item-action="endow"],body[data-view="blacksmith"] #armory [data-item-action="repair"],body[data-view="blacksmith"] #armory [data-item-action="socket"],body[data-view="shop"] #armory [data-item-action="sell"]{display:inline-block}
+body[data-view="blacksmith"] #advancedWorkshop:not(.hidden),body[data-view="blacksmith"] #armory .gear-inspector>details,body[data-view="blacksmith"] #socketWorkshop:not(.hidden){display:block}
 .district-page .inventory-loadouts{display:none}
 body:not([data-view="garage"]) .item-service-links{display:none}
 @media(max-width:1050px){#explore .district-map{grid-template-columns:repeat(3,minmax(0,1fr))}}

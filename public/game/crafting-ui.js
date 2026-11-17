@@ -6,7 +6,7 @@
   const build=builds[pilot],bank=sharedBank,quote=Items.craftQuote(build,bank,recipeId,slot,model,weaponKind);
   if(review&&(review.pilot!==pilot||review.revision!==cloudRevision))review=null;
   const recipe=Items.recipes[recipeId],scrap=bank?.materials?.scrap||0;
-  panel.innerHTML='<div class="section-label">BLACKSMITH / CRAFTING</div><h2>FORGE YOUR NEXT COMPONENT.</h2><p>Spend shared Scrap to create one item for '+GearUI.escape(build.name)+'. Rolls are saved once; refreshing never rerolls them.</p><div class="craft-selectors">'+
+  panel.innerHTML='<div class="section-label">FORGE WORKSHOP / CRAFTING</div><h2>FORGE YOUR NEXT COMPONENT.</h2><p>Spend shared Scrap to create one item for '+GearUI.escape(build.name)+'. Rolls are saved once; refreshing never rerolls them.</p><div class="craft-selectors">'+
    '<label>Recipe<select id="craftRecipe">'+Object.entries(Items.recipes).map(([id,r])=>'<option value="'+id+'">'+r.name+' · '+r.scrap+' Scrap</option>').join('')+'</select></label>'+
    '<label>Equipment slot<select id="craftSlot">'+Object.entries(Items.slots).map(([id,name])=>'<option value="'+id+'">'+name+'</option>').join('')+'</select></label>'+
    (slot==='weapon'?'<label>Weapon type<select id="craftWeapon">'+Object.entries(Items.weaponKinds).map(([id,w])=>'<option value="'+id+'">'+w.name+' · '+w.category+'</option>').join('')+'</select></label>':'<label>Component model<select id="craftModel">'+defs[slot].map((d,index)=>'<option value="'+index+'">'+GearUI.escape(d[0])+'</option>').join('')+'</select></label>')+'</div>'+
