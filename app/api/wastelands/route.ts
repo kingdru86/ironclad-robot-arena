@@ -4,6 +4,7 @@ import { getPlayContext } from '../../../lib/play-context';
 import { getPlayableServer } from '../../../lib/servers';
 import { rollDiscovery,canExploreLocation,discoveryNotice,exploreCooldownMs,fieldReportFor,wastelandRegions,wastelandRegionDetails,wastelandRegionFor,campResetWindow,type WastelandLocation } from '../../../lib/wastelands';
 import { POST as startTurnBattle } from '../turn-battle/route';
+import {jailRemainingMs} from '../../../lib/law-enforcement';
 import '../../../public/game/items-engine.js';
 const I=(globalThis as any).IroncladItems;
 
