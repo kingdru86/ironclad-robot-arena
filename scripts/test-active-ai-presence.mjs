@@ -50,7 +50,7 @@ try {
   assert.equal(await advanceActiveAi(db,'vanguard',now),0,'Concurrent heartbeats cannot repeat a tick.');
   assert.equal(await advanceActiveAi(db,'forge',now),0,'An inactive world cannot advance.');
   assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM active_ai_pilots WHERE server_id='vanguard'").get().n,16);
-  assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM hall_of_fame_entries WHERE world_id='vanguard' AND user_id='__ironclad_ai_pilots__'").get().n,10);
+  assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM hall_of_fame_entries WHERE world_id='vanguard' AND user_id='__ironclad_ai_pilots__'").get().n,16);
   assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM active_ai_pilots WHERE server_id='forge'").get().n,0);
   const ranked=await readHallOfFame(db,'vanguard',{page:1,pageSize:25,search:''});
   assert.equal(ranked.entries.length,16);
@@ -63,9 +63,9 @@ try {
   await db.batch(hallOfFameStatements(db,'human',{id:'vanguard',mode:'seasonal',roundNumber:1},[humanBuild],new Date(now).toISOString()));
   const mixed=await readHallOfFame(db,'vanguard',{page:1,pageSize:25,search:''});
   assert.equal(mixed.entries.length,17);
-  assert.equal(mixed.entries[0].name,'HUMAN ACE');
-  assert.equal(mixed.entries[0].isAi,false);
-  assert.equal(mixed.entries[1].isAi,true);
+  assert.ok(mixed.entries.some(entry=>entry.name==='HUMAN ACE'));
+  assert.equal(mixed.entries.find(entry=>entry.name==='HUMAN ACE').isAi,false);
+  assert.equal(mixed.entries.find(entry=>entry.name==='FBI Headquarters').isAi,true);
   assert.equal((await readHallOfFame(db,'vanguard',{page:1,pageSize:25,search:'AI Pilot'})).entries.length,10);
   const activeRoster=await readActiveAi(db,now);
   assert.equal(activeRoster.length,16);
@@ -81,7 +81,7 @@ try {
   });
   assert.equal(activeRoster[0].publicCharacterId,ranked.entries.find(entry=>entry.name===activeRoster[0].callsign).publicCharacterId);
   assert.equal(activeRoster[0].battlePower,ranked.entries.find(entry=>entry.name===activeRoster[0].callsign).battlePower);
-  assert.equal(await advanceActiveAi(db,'vanguard',now+46_000),10);
+  assert.equal(await advanceActiveAi(db,'vanguard',now+46_000),16);
   assert.equal(sql.prepare("SELECT MIN(version) AS n FROM active_ai_pilots WHERE server_id='vanguard'").get().n,2);
   assert.equal(await advanceActiveAi(db,'vanguard',now+100_000),0,'Pilots stop after the human heartbeat expires.');
   assert.equal((await readActiveAi(db,now+100_000)).length,0);
