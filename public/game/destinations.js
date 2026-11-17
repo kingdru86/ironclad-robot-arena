@@ -82,7 +82,7 @@
     for(const entry of entries){
       if(entry.group!==group){group=entry.group;const heading=document.createElement('span');heading.className='explore-nav-group';heading.textContent=labels[group]||group.toUpperCase();nav.append(heading);}
       const link=document.createElement('a');link.href=entry.href;link.className='explore-nav-link'+(entry.id==='explore'?' is-active':'');
-      if(entry.id!=='wastelands'){link.dataset.district=entry.id;}else link.target='_top';
+      if(entry.id!=='wastelands'&&entry.id!=='law-enforcement'){link.dataset.district=entry.id;}else link.target='_top';
       const icon=document.createElement('span');icon.className='explore-nav-icon';icon.textContent=entry.icon;icon.setAttribute('aria-hidden','true');
       const copy=document.createElement('span'),name=document.createElement('strong'),description=document.createElement('small');name.textContent=entry.label;description.textContent=entry.description;copy.append(name,description);link.append(icon,copy);nav.append(link);
     }
