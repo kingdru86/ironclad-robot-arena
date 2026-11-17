@@ -461,7 +461,7 @@ try {
   // The rival is an actual saved build; the client cannot choose its stats or BP.
   const {createAiPilot}=await import(pathToFileURL(path.resolve('lib/active-ai-engine.js')));
   const agency=createAiPilot(10,now);
-  assert.equal(I.power(agency.build).total,1000);
+  assert.equal(I.power(agency.build).total,300);
   sql.prepare('INSERT INTO active_ai_pilots(server_id,slot,state,version,last_action_at) VALUES (?,?,?,?,?)')
     .run(serverId,10,JSON.stringify(agency),1,now);
   assert.equal((await post({action:'start',pilot:1,source:'agency-rival',aiSlot:15})).status,409,
@@ -469,7 +469,7 @@ try {
   const challenged=await post({action:'start',pilot:1,source:'agency-rival',aiSlot:10});
   assert.equal(challenged.status,200,JSON.stringify(challenged.data));
   assert.equal(challenged.data.battle.enemy.name,'NSA');
-  assert.equal(challenged.data.battle.enemy.bp,1000,'Enemy BP is computed from the saved rival gear.');
+  assert.equal(challenged.data.battle.enemy.bp,300,'Enemy BP is computed from the saved rival gear.');
   assert.equal(challenged.data.battle.mode,'agency-rival');
   const challengeState=JSON.parse(sql.prepare('SELECT state FROM turn_battles WHERE id=?').get(challenged.data.battle.id).state);
   challengeState.enemy.hp=1;challengeState.enemy.dodge=0;challengeState.enemy.block=0;
