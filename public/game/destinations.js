@@ -4,8 +4,7 @@
   const destinations = {
     faq:['HELP & EQUIPMENT FAQ','Answers, equipment rules and troubleshooting.'],
     'text-arena':['TEXT ARENA','Turn-based robot combat. Every action is described in text.'],
-    blacksmith: ['BLACKSMITH', 'Enhance, endow, repair, enchant, temper and transmute your equipment.'],
-    gems: ['GEMWORKS', 'Select equipment to add sockets, fit gems or remove them.'],
+    blacksmith: ['FORGE WORKSHOP', 'Craft, enhance, enchant, endow, socket, fit gems, temper, transmute, repair and manage affixes in one place.'],
     shop: ["TRADER’S SHOP", 'Buy standard class equipment and supplies from the Forge City trader.'],
     bank: ['THE BANK', 'A shared vault for your three characters on this server.'],
     bounties: ['BOUNTY BOARD', 'Choose your next enemy encounter.'],
@@ -98,7 +97,7 @@
   inspector.prepend(close);
   const services = document.createElement('nav');
   services.className = 'item-service-links';
-  services.innerHTML = '<a href="/blacksmith" data-district="blacksmith">Blacksmith →</a><a href="/gems" data-district="gems">Gemworks →</a>';
+  services.innerHTML = '<a href="/blacksmith" data-district="blacksmith">All upgrades at Forge Workshop →</a>';
   inspector.append(services);
   inspector.inert = true;
   const openInspector = () => { armory.classList.add('inspecting'); inspector.inert = false; };
@@ -128,11 +127,12 @@
   const originalSetPage = setPage;
   let restoring = false;
   setPage = function(next) {
+    if (next === 'gems') next = 'blacksmith';
     if (!['garage','explore','help','battle',...Object.keys(destinations)].includes(next)) return;
     if (next === 'shop' && document.body.dataset.view !== 'shop') shopMode = 'buy';
     if (next !== 'garage' && activeEquipSlot) { activeEquipSlot = null; renderRobotEquip(); }
     document.body.dataset.view = next;
-    const itemScreen = ['blacksmith','gems','shop'].includes(next);
+    const itemScreen = ['blacksmith','shop'].includes(next);
     (itemScreen ? scenes[next] : garage).append(armory);
     armory.classList.toggle('hidden', next === 'shop' && shopMode === 'buy');
     for (const [id, scene] of Object.entries(scenes)) scene.classList.toggle('hidden', id !== next);
