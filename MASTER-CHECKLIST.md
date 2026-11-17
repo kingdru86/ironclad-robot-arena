@@ -350,6 +350,27 @@ Planning update (November 4, 2026). This is a long-term design backlog appended 
 - [ ] First legendary kills grant extraordinarily rare, participation-verified loot/recognition to the winning players/teams/guilds, plus **2 global IXC to EACH eligible account on that victorious Seasonal server** and a permanent boss-specific account title usable on any world/season. Define once-per-account eligibility, issuance budget, anti-alt controls, and separate first-kill versus repeat rewards before enabling.
 - [ ] Preserve provenance: who discovered/woke/killed the boss, the world and season, contributing guilds, strategies where appropriate, unlock milestones, public achievements and world chronicle.
 
+### G. Business Investment System — FUTURE MODULE (planning only; not authorized for implementation)
+
+**Purpose:** Give players an alternative progression path through ownership and operation of businesses that produce passive in-game income. This is a future economy feature, not part of current core implementation.
+
+- [ ] Business ownership and acquisition: clubs, warehouses, casinos (fictional in-game gambling only), transport companies, and front businesses; maintain real world-scoped ownership records and purchase costs.
+- [ ] Business upgrades: expandable levels, capacity, equipment, productivity, operating efficiency, and maintenance.
+- [ ] Employees: hiring, staffing limits, wages, skill levels, morale/availability and operating effects.
+- [ ] Revenue generation: periodic, server-authoritative business income based on actual business state, expenses and economic demand; no unlimited/offline catch-up currency creation.
+- [ ] Security: guards, alarms and defenses that mitigate future raids, robberies and sabotage, without guaranteeing immunity.
+- [ ] Expenses and risk: wages, upkeep, taxes or fees, theft losses, downtime, supply costs and diminishing returns where balanced.
+- [ ] Economy integration: interact with player crafting, resource supply, marketplace trading and future territory systems without bypassing existing currency sinks.
+- [ ] Future Law Enforcement interaction: front businesses and illegal operations may influence crime level, heat, territory visibility, corruption and asset seizure **only once that separate module is approved and implemented**.
+- [ ] Seasonal/Blitz rounds: define business asset and income resets consistently with world resets; Eternal ownership persists subject to regular costs and risks.
+- [ ] World isolation: businesses, income and staff are owned within one world; no cross-server income leakage.
+- [ ] Player UI: business portfolio showing ownership, upgrades, employees, security, operating costs, net profit and next settlement.
+- [ ] Abuse prevention: atomic purchase and payout ledger, unique settlement IDs, time-bounded accrual, no double claims, no negative balances, no generated unearned profits.
+- [ ] Balance design later: purchase prices, staff costs, upgrade curves, passive-income rates, settlement cadence, business caps, failure rates and security effects remain **TBD**.
+- [ ] Tests required before release: duplicate income prevention, offline passage, world rollover, employee wages, upgrades, ownership transfers, economic sinks and competing operations.
+
+**Development order:** Finish the six autonomous AI agency characters first; finish and verify the unified Forge Workshop second, removing obsolete navigation only after testing. Law Enforcement and Business Investment are separate **planned** expansion modules and must not be activated or implemented until explicitly prioritized. Business Investment is not a requirement for completing the AI or Forge work.
+
 ### F. Delivery order and boundaries
 - [ ] AFTER the existing core checklist is built, validated and stable, first implement account identity and transaction/world isolation foundations; next guild/Dominion and fixed territories; then town/city supply chains and market simulation; then IXC economy and season-end recovery; then boss chain, world events, social/legacy displays and advanced wars.
 - [ ] Keep deep economic rules, city upgrade caps, stock mechanics, boss numerical BP, IXC fees, event probabilities and rewards that aren't explicitly settled as **design proposals**, not automatically approved production values.
