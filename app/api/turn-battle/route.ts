@@ -5,6 +5,7 @@ import {getPlayableServer} from '../../../lib/servers';
 import {applyServerRate} from '../../../lib/server-rates';
 import {wastelandRegions,wastelandRegionFor,campResetWindow} from '../../../lib/wastelands';
 import {rollWastelandEncounter} from '../../../lib/wasteland-encounters';
+import {agencyRivalStartSlot,aiPilotLimit} from '../../../lib/active-ai-engine.js';
 import '../../../public/game/items-engine.js';
 import '../../../public/game/turn-combat.js';
 
@@ -16,7 +17,7 @@ const idSchema=z.string().uuid();
 const start=z.object({action:z.literal('start'),pilot:z.number().int().min(0).max(2),serverId:z.string().min(1).max(80).optional(),
  tier:z.enum(['regular','elite','enhanced','boss','uber','world']).default('regular'),
  difficulty:z.enum(['rookie','veteran','elite']).default('veteran'),
- source:z.literal('wastelands').optional(),region:z.enum(wastelandRegions).optional(),locationId:z.string().min(1).max(80).optional(),secretBranchId:z.string().uuid().optional(),
+ source:z.enum(['wastelands','agency-rival']).optional(),aiSlot:z.number().int().min(10).max(15).optional(),region:z.enum(wastelandRegions).optional(),locationId:z.string().min(1).max(80).optional(),secretBranchId:z.string().uuid().optional(),
  dungeonPath:z.enum(['perimeter','conduit']).optional()}).strict();
 const turn=z.object({action:z.literal('turn'),battleId:idSchema,version:z.number().int().min(1),serverId:z.string().min(1).max(80).optional(),
  command:z.enum(['attack','skill','item','run']),choice:z.string().max(32).optional()}).strict();
@@ -60,6 +61,7 @@ export async function POST(request:Request){
   if(body.action==='start'){
    if(body.pilot!==pilot)return json({error:'Character selection changed. Reload the game.'},409);
    if(body.source!=='wastelands'&&(body.region||body.locationId||body.dungeonPath||body.secretBranchId))return json({error:'Region and location are only valid for a Wastelands encounter.'},400);
+   if((body.source==='agency-rival')!==Boolean(body.aiSlot!==undefined))return json({error:'Select a valid agency rival.'},400);
    const active=await db.prepare("SELECT id,state,version,claimed_at FROM turn_battles WHERE user_id=? AND server_id=? AND pilot=? AND json_extract(state,'$.characterId')=? AND (status='active' OR (status='finished' AND claimed_at IS NULL AND json_extract(state,'$.outcome')='victory')) ORDER BY updated_at DESC LIMIT 1").bind(userId,serverId,pilot,characterId).first<any>();
    if(active)return json({battle:present(active),resumed:true});
    const builds=JSON.parse(save.payload),build=builds[body.pilot];
@@ -154,7 +156,19 @@ export async function POST(request:Request){
     encounter=rollWastelandEncounter(body.region,build.progression?.level||1,makeRandom);
     if(!encounter)return json({error:'No encounter is available in this region.'},409);
    }
-   const state=C.create(build,{pilot:body.pilot,tier:secretBoss||siteStage===2?'boss':dungeonPath?(dungeonPath==='conduit'?'enhanced':'regular'):encounter?.tier||body.tier,difficulty:encounter?.difficulty||body.difficulty},makeRandom);
+   let aiOpponent:any=null;
+   if(body.source==='agency-rival'){
+    if(body.aiSlot===undefined||body.aiSlot<agencyRivalStartSlot||body.aiSlot>=aiPilotLimit)return json({error:'Invalid rival.'},400);
+    const ai=await db.prepare('SELECT state FROM active_ai_pilots WHERE server_id=? AND slot=?').bind(serverId,body.aiSlot).first<{state:string}>();
+    if(!ai)return json({error:'Agency rival has not appeared in this world yet. Try again shortly.'},409);
+    aiOpponent=JSON.parse(ai.state)?.build;
+    if(!aiOpponent?.agencyRival||!aiOpponent.inventoryV2)return json({error:'Agency rival loadout is unavailable.'},409);
+   }
+   const state=C.create(build,{pilot:body.pilot,tier:secretBoss||siteStage===2?'boss':dungeonPath?(dungeonPath==='conduit'?'enhanced':'regular'):encounter?.tier||body.tier,difficulty:encounter?.difficulty||body.difficulty,...(aiOpponent?{opponentBuild:aiOpponent}:{})},makeRandom);
+   if(aiOpponent){
+    state.mode='agency-rival';state.aiSlot=body.aiSlot;
+    state.log[0].text='Agency challenge: '+state.player.name+' vs '+aiOpponent.name+'.';
+   }
    if(encounter){
     state.mode='wastelands';
     state.region=encounter.region;
@@ -228,7 +242,7 @@ export async function POST(request:Request){
   const builds=JSON.parse(save.payload),build=builds[row.pilot];
   if(!build||build.progression?.cycle!==state.saveCycle)return json({error:'This character has already rebirthed. Rewards cannot be claimed.'},409);
   const tier=state.tier;
-  const dropsItem=state.mode!=='wastelands'||['boss','uber','world'].includes(tier)||state.equipmentDrop===true;
+  const dropsItem=state.mode==='agency-rival'?false:state.mode!=='wastelands'||['boss','uber','world'].includes(tier)||state.equipmentDrop===true;
   if(dropsItem&&build.inventoryV2.items.length>=I.backpackCapacity)return json({error:'Backpack is full. Free one slot before claiming.'},409);
   const reward=applyServerRate(I.progression.matchRewards({winner:0,mode:'hunt',enemyTier:tier,pilot:row.pilot,difficulty:state.difficulty,progressionSnapshot:{level:state.startLevel,rebirth:build.progression.rebirth||0,cycle:state.saveCycle}}),server.rateMultiplier);
   const gained=I.progression.addExperience(build,reward.xp);

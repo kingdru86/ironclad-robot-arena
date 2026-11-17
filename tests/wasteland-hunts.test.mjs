@@ -6,7 +6,7 @@ const read=(path)=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 test('hunting region and enemy tier are chosen by trusted server',()=>{
  const route=read('app/api/turn-battle/route.ts');
  const policy=read('lib/wasteland-encounters.ts');
- assert.match(route,/source:z\.literal\('wastelands'\)/);
+ assert.match(route,/source:z\.enum\(\['wastelands','agency-rival'\]\)/);
  assert.match(route,/rollWastelandEncounter\(body.region,build.progression\?\.level\|\|1,makeRandom\)/);
  assert.match(route,/encounter\?\.tier\|\|body.tier/);
  assert.match(route,/encounter\?\.difficulty\|\|body.difficulty/);

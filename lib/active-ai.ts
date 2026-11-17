@@ -1,5 +1,5 @@
 import { getPlayableServer } from './servers';
-import { aiPilotLimit, createAiPilot, advanceAiPilot } from './active-ai-engine.js';
+import { aiPilotLimit, agencyRivalStartSlot, createAiPilot, advanceAiPilot } from './active-ai-engine.js';
 import { aiHallUserId, hallOfFameStatements } from './hall-of-fame';
 
 const tickMs = 45_000;
@@ -49,15 +49,16 @@ export async function readActiveAi(db: any, now = Date.now()): Promise<ActiveAiP
   const cutoff = new Date(now - humanWindowMs).toISOString();
   const rows = (await db.prepare(`SELECT b.server_id, b.slot,h.public_character_id,h.battle_power,
       CAST(json_extract(b.state,'$.build.progression.level') AS INTEGER) AS level,
-      CAST(json_extract(b.state,'$.wins') AS INTEGER) AS wins
+      CAST(json_extract(b.state,'$.wins') AS INTEGER) AS wins,
+      json_extract(b.state,'$.build.name') AS name
     FROM active_ai_pilots b JOIN server_settings s ON s.server_id=b.server_id
     JOIN hall_of_fame_entries h ON h.world_id=b.server_id AND h.user_id='__ironclad_ai_pilots__' AND h.character_slot=b.slot
     WHERE s.is_active=1 AND s.is_open=1 AND s.status='online' AND b.last_action_at>=?
       AND EXISTS (SELECT 1 FROM player_presence p JOIN player_accounts a
         ON a.user_id=p.user_id AND a.server_id=p.server_id
         WHERE p.server_id=b.server_id AND p.last_seen>=?)
-    ORDER BY b.server_id,b.slot LIMIT 30`).bind(cutoff, cutoff).all()).results ?? [];
-  return rows.map((row: any) => ({ callsign: `AI Pilot ${String(Number(row.slot) + 1).padStart(2, '0')}`,
+    ORDER BY b.server_id,b.slot LIMIT 48`).bind(cutoff, cutoff).all()).results ?? [];
+  return rows.map((row: any) => ({ callsign: Number(row.slot)>=agencyRivalStartSlot ? String(row.name) : `AI Pilot ${String(Number(row.slot) + 1).padStart(2, '0')}`,
     worldId: String(row.server_id), publicCharacterId: String(row.public_character_id),
     level: Math.max(1, Number(row.level) || 1), wins: Math.max(0, Number(row.wins) || 0), battlePower: Math.max(0, Number(row.battle_power) || 0) }));
 }

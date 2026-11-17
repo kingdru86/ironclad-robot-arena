@@ -6,6 +6,7 @@
   {"id":"gems","href":"/gems","label":"Gemworks","description":"Sockets & gems","icon":"✧","group":"services"},
   {"id":"bank","href":"/bank","label":"Bank","description":"Shared equipment vault","icon":"▤","group":"services"},
   {"id":"bounties","href":"/bounties","label":"Bounty Board","description":"Enemy hunts","icon":"◎","group":"combat"},
+  {"id":"rivals","href":"/rivals","label":"Agency Rivals","description":"NSA · CIA · FBI challenges","icon":"♜","group":"combat"},
   {"id":"arena-hub","href":"/arena","label":"Arena Gate","description":"Combat modes","icon":"⚔","group":"combat"},
   {"id":"training","href":"/training","label":"Build Lab","description":"Attributes & skills","icon":"⌘","group":"character"},
   {"id":"appearance","href":"/appearance","label":"Appearance","description":"Paint & identity","icon":"◉","group":"character"},

@@ -36,16 +36,16 @@
  function create(build,options={},random=Math.random){
   if(!['regular','elite','enhanced','boss','uber','world'].includes(options.tier||'regular'))throw Error('Unknown enemy tier.');
   const tier=options.tier||'regular',difficulty=['rookie','veteran','elite'].includes(options.difficulty)?options.difficulty:'veteran';
-  const enemyBuild=structuredClone(build);
+  const enemyBuild=structuredClone(options.opponentBuild||build);
   // Mirror the equipped item tier. Clearing inventory silently gave the enemy
   // legacy fallback weapon damage, far above a starter's actual item damage.
-  enemyBuild.name=({'regular':'Patrol Unit','elite':'Elite Sentinel','enhanced':'Enhanced Reaver','boss':'Arena Commander','uber':'Uber Guardian','world':'World Destroyer'})[tier];
-  enemyBuild.weapon=({'regular':0,'elite':1,'enhanced':2,'boss':1,'uber':1,'world':1})[tier];
-  enemyBuild.archetype='strength';
-  enemyBuild.attributes={strength:12,intelligence:12,willpower:12,dexterity:12};
-  const p=fighter(build),e=fighter(enemyBuild,tier);
+  if(!options.opponentBuild)enemyBuild.name=({'regular':'Patrol Unit','elite':'Elite Sentinel','enhanced':'Enhanced Reaver','boss':'Arena Commander','uber':'Uber Guardian','world':'World Destroyer'})[tier];
+  if(!options.opponentBuild)enemyBuild.weapon=({'regular':0,'elite':1,'enhanced':2,'boss':1,'uber':1,'world':1})[tier];
+  if(!options.opponentBuild)enemyBuild.archetype='strength';
+  if(!options.opponentBuild)enemyBuild.attributes={strength:12,intelligence:12,willpower:12,dexterity:12};
+  const p=fighter(build),e=fighter(enemyBuild,options.opponentBuild?null:tier);
   const difficultyFactor={rookie:.85,veteran:1,elite:1.18}[difficulty];
-  e.damage=Math.max(1,Math.round(e.damage*difficultyFactor));
+  e.damage=Math.max(1,Math.round(e.damage*(options.opponentBuild?1:difficultyFactor)));
   p.supplies={repair:bound(Math.trunc(build.combat?.consumables?.repairKits??3),0,99),energy:bound(Math.trunc(build.combat?.consumables?.energyCells??3),0,99)};
   p.ability=build.combat?.skill||'shock-burst';
   return {version:1,turn:1,status:'active',mode:'pve',tier,difficulty,pilot:options.pilot??0,
