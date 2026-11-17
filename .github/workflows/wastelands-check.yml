@@ -5,6 +5,11 @@ on:
       - 'lib/wastelands.ts'
       - 'lib/wasteland-encounters.ts'
       - 'app/api/turn-battle/**'
+      - 'app/api/agency-rivals/**'
+      - 'lib/active-ai*'
+      - 'app/rivals/**'
+      - 'scripts/test-active-ai-presence.mjs'
+      - 'drizzle/0037_agency_ai_rivals.sql'
       - 'tests/wasteland-hunts.test.mjs'
       - 'app/api/wastelands/**'
       - 'app/api/admin/wastelands/**'
@@ -21,6 +26,9 @@ on:
       - 'lib/wastelands.ts'
       - 'app/api/wastelands/**'
       - 'app/api/admin/wastelands/**'
+      - 'lib/active-ai*'
+      - 'app/rivals/**'
+      - 'drizzle/0037_agency_ai_rivals.sql'
       - 'drizzle/0029_wasteland_world_discoveries.sql'
       - 'tests/wasteland-discovery.test.mjs'
 jobs:
@@ -42,6 +50,8 @@ jobs:
           pnpm install --frozen-lockfile
       - name: Check TypeScript
         run: pnpm exec tsc --noEmit
+      - name: Verify persistent AI pilots and agency equipment
+        run: node scripts/test-active-ai-presence.mjs
       - name: Verify migrated Wastelands and combat routes
         run: |
           node scripts/test-wastelands-route.mjs
