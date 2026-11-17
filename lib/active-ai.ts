@@ -1,5 +1,5 @@
 import { getPlayableServer } from './servers';
-import { aiPilotLimit, agencyRivalStartSlot, createAiPilot, advanceAiPilot } from './active-ai-engine.js';
+import { aiPilotLimit, createAiPilot, advanceAiPilot, migrateLegacyPilotUsername } from './active-ai-engine.js';
 import { aiHallUserId, hallOfFameStatements } from './hall-of-fame';
 
 const tickMs = 45_000;
@@ -30,6 +30,7 @@ export async function advanceActiveAi(db: any, serverId: string, now = Date.now(
   for (let slot = 0; slot < aiPilotLimit; slot++) {
     const existing = bySlot.get(slot);
     const pilot = existing ? JSON.parse(existing.state) : createAiPilot(slot, timestamp);
+    if (existing) migrateLegacyPilotUsername(pilot,slot);
     const advanced = advanceAiPilot(pilot, { now: timestamp, rateMultiplier: server.rateMultiplier }).pilot;
     builds.push(advanced.build);
     updates.push(db.prepare(`INSERT INTO active_ai_pilots(server_id,slot,state,version,last_action_at)
@@ -58,7 +59,7 @@ export async function readActiveAi(db: any, now = Date.now()): Promise<ActiveAiP
         ON a.user_id=p.user_id AND a.server_id=p.server_id
         WHERE p.server_id=b.server_id AND p.last_seen>=?)
     ORDER BY b.server_id,b.slot LIMIT 48`).bind(cutoff, cutoff).all()).results ?? [];
-  return rows.map((row: any) => ({ callsign: Number(row.slot)>=agencyRivalStartSlot ? String(row.name) : `AI Pilot ${String(Number(row.slot) + 1).padStart(2, '0')}`,
+  return rows.map((row: any) => ({ callsign: String(row.name),
     worldId: String(row.server_id), publicCharacterId: String(row.public_character_id),
     level: Math.max(1, Number(row.level) || 1), wins: Math.max(0, Number(row.wins) || 0), battlePower: Math.max(0, Number(row.battle_power) || 0) }));
 }
