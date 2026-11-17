@@ -458,6 +458,31 @@ try {
   const unlocked=await post({action:'start',pilot:1,source:'wastelands',region:'outskirts',locationId:'dungeon-key-test',secretBranchId:gatedBranchId});
   assert.equal(unlocked.status,200,'The earned guardian key opens only this character’s revealed branch.');
   assert.equal((await post({action:'turn',battleId:unlocked.data.battle.id,version:1,command:'run'})).status,200);
+  // The rival is an actual saved build; the client cannot choose its stats or BP.
+  const {createAiPilot}=await import(pathToFileURL(path.resolve('lib/active-ai-engine.js')));
+  const agency=createAiPilot(10,now);
+  assert.equal(I.power(agency.build).total,1000);
+  sql.prepare('INSERT INTO active_ai_pilots(server_id,slot,state,version,last_action_at) VALUES (?,?,?,?,?)')
+    .run(serverId,10,JSON.stringify(agency),1,now);
+  assert.equal((await post({action:'start',pilot:1,source:'agency-rival',aiSlot:15})).status,409,
+    'An unseeded or wrong-world headquarters is not available.');
+  const challenged=await post({action:'start',pilot:1,source:'agency-rival',aiSlot:10});
+  assert.equal(challenged.status,200,JSON.stringify(challenged.data));
+  assert.equal(challenged.data.battle.enemy.name,'NSA');
+  assert.equal(challenged.data.battle.enemy.bp,1000,'Enemy BP is computed from the saved rival gear.');
+  assert.equal(challenged.data.battle.mode,'agency-rival');
+  const challengeState=JSON.parse(sql.prepare('SELECT state FROM turn_battles WHERE id=?').get(challenged.data.battle.id).state);
+  challengeState.enemy.hp=1;challengeState.enemy.dodge=0;challengeState.enemy.block=0;
+  sql.prepare('UPDATE turn_battles SET state=? WHERE id=?').run(JSON.stringify(challengeState),challenged.data.battle.id);
+  const rivalWin=await post({action:'turn',battleId:challenged.data.battle.id,version:1,command:'attack'});
+  assert.equal(rivalWin.data.battle.outcome,'victory');
+  const inventoryBefore=save()[1].inventoryV2.items.length;
+  const rivalClaim=await post({action:'claim',battleId:challenged.data.battle.id,version:2});
+  assert.equal(rivalClaim.status,200,'Rival victories award XP and credits.');
+  assert.equal(rivalClaim.data.reward.item,null,'Agency-exclusive equipment does not drop.');
+  assert.equal(save()[1].inventoryV2.items.length,inventoryBefore);
+  assert.equal((await post({action:'claim',battleId:challenged.data.battle.id,version:2})).status,409,
+    'Agency rewards remain single-claim.');
   assert.equal((await POST(request('POST', { action: 'start', pilot: 1 }, 'forge'))).status, 409);
   console.log('PASS: selected-character Arena and Wastelands battles, two-stage camps and dungeons, secret bosses and linked entrances, access gates, trusted enemy rolls, Attack/Skills/Items/Run, victory/defeat, refresh, failed and concurrent turns, rewards, duplicate claims, full backpack, stale supply, rebirth cycle, slot reuse, and server switching.');
 } finally {
