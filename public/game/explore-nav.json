@@ -1,17 +1,114 @@
 [
-  {"id":"explore","href":"/explore","label":"The Forge City","description":"City hub & services","icon":"▥","group":"hub"},
-  {"id":"wastelands","href":"/wastelands","label":"Wastelands","description":"Explore · Fight · Discover","icon":"▲","group":"field"},
-  {"id":"blacksmith","href":"/blacksmith","label":"Blacksmith","description":"Craft · Upgrade · Repair","icon":"⚒","group":"services"},
-  {"id":"shop","href":"/shop","label":"Trader's Shop","description":"Equipment & trading","icon":"▣","group":"services"},
-  {"id":"gems","href":"/gems","label":"Gemworks","description":"Sockets & gems","icon":"✧","group":"services"},
-  {"id":"bank","href":"/bank","label":"Bank","description":"Shared equipment vault","icon":"▤","group":"services"},
-  {"id":"bounties","href":"/bounties","label":"Bounty Board","description":"Enemy hunts","icon":"◎","group":"combat"},
-  {"id":"rivals","href":"/rivals","label":"Agency Rivals","description":"NSA · CIA · FBI challenges","icon":"♜","group":"combat"},
-  {"id":"arena-hub","href":"/arena","label":"Arena Gate","description":"Combat modes","icon":"⚔","group":"combat"},
-  {"id":"training","href":"/training","label":"Build Lab","description":"Attributes & skills","icon":"⌘","group":"character"},
-  {"id":"appearance","href":"/appearance","label":"Appearance","description":"Paint & identity","icon":"◉","group":"character"},
-  {"id":"records","href":"/records","label":"Match History","description":"Replays & rewards","icon":"▤","group":"character"},
-  {"id":"power","href":"/power","label":"Battle Power","description":"Equipment breakdown","icon":"ϟ","group":"character"},
-  {"id":"rebirth","href":"/rebirth","label":"Rebirth Chamber","description":"Level 70 · up to 3 rebirths","icon":"↻","group":"character"},
-  {"id":"garage","href":"/garage","label":"Garage","description":"Equipment & progression","icon":"⬡","group":"character"}
+  {
+    "id": "explore",
+    "href": "/explore",
+    "label": "The Forge City",
+    "description": "City hub & services",
+    "icon": "▥",
+    "group": "hub"
+  },
+  {
+    "id": "wastelands",
+    "href": "/wastelands",
+    "label": "Wastelands",
+    "description": "Explore · Fight · Discover",
+    "icon": "▲",
+    "group": "field"
+  },
+  {
+    "id": "blacksmith",
+    "href": "/blacksmith",
+    "label": "Forge Workshop",
+    "description": "Craft · Enchant · Endow · Socket · Affix",
+    "icon": "⚒",
+    "group": "services"
+  },
+  {
+    "id": "shop",
+    "href": "/shop",
+    "label": "Trader's Shop",
+    "description": "Equipment & trading",
+    "icon": "▣",
+    "group": "services"
+  },
+  {
+    "id": "bank",
+    "href": "/bank",
+    "label": "Bank",
+    "description": "Shared equipment vault",
+    "icon": "▤",
+    "group": "services"
+  },
+  {
+    "id": "bounties",
+    "href": "/bounties",
+    "label": "Bounty Board",
+    "description": "Enemy hunts",
+    "icon": "◎",
+    "group": "combat"
+  },
+  {
+    "id": "rivals",
+    "href": "/rivals",
+    "label": "Agency Rivals",
+    "description": "NSA · CIA · FBI challenges",
+    "icon": "♜",
+    "group": "combat"
+  },
+  {
+    "id": "arena-hub",
+    "href": "/arena",
+    "label": "Arena Gate",
+    "description": "Combat modes",
+    "icon": "⚔",
+    "group": "combat"
+  },
+  {
+    "id": "training",
+    "href": "/training",
+    "label": "Build Lab",
+    "description": "Attributes & skills",
+    "icon": "⌘",
+    "group": "character"
+  },
+  {
+    "id": "appearance",
+    "href": "/appearance",
+    "label": "Appearance",
+    "description": "Paint & identity",
+    "icon": "◉",
+    "group": "character"
+  },
+  {
+    "id": "records",
+    "href": "/records",
+    "label": "Match History",
+    "description": "Replays & rewards",
+    "icon": "▤",
+    "group": "character"
+  },
+  {
+    "id": "power",
+    "href": "/power",
+    "label": "Battle Power",
+    "description": "Equipment breakdown",
+    "icon": "ϟ",
+    "group": "character"
+  },
+  {
+    "id": "rebirth",
+    "href": "/rebirth",
+    "label": "Rebirth Chamber",
+    "description": "Level 70 · up to 3 rebirths",
+    "icon": "↻",
+    "group": "character"
+  },
+  {
+    "id": "garage",
+    "href": "/garage",
+    "label": "Garage",
+    "description": "Equipment & progression",
+    "icon": "⬡",
+    "group": "character"
+  }
 ]
