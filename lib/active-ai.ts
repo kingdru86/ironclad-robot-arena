@@ -1,5 +1,5 @@
 import { getPlayableServer } from './servers';
-import { aiPilotLimit, createAiPilot, advanceAiPilot, migrateLegacyPilotUsername } from './active-ai-engine.js';
+import { agencyRivalStartSlot, createAiPilot, advanceAiPilot, migrateLegacyPilotUsername } from './active-ai-engine.js';
 import { aiHallUserId, hallOfFameStatements } from './hall-of-fame';
 
 const tickMs = 45_000;
@@ -27,7 +27,7 @@ export async function advanceActiveAi(db: any, serverId: string, now = Date.now(
   const timestamp = new Date(now).toISOString();
   const updates = [];
   const builds = [];
-  for (let slot = 0; slot < aiPilotLimit; slot++) {
+  for (let slot = 0; slot < agencyRivalStartSlot; slot++) {
     const existing = bySlot.get(slot);
     const pilot = existing ? JSON.parse(existing.state) : createAiPilot(slot, timestamp);
     if (existing) migrateLegacyPilotUsername(pilot,slot);
@@ -38,28 +38,30 @@ export async function advanceActiveAi(db: any, serverId: string, now = Date.now(
       version=active_ai_pilots.version+1,last_action_at=excluded.last_action_at`)
       .bind(serverId, slot, JSON.stringify(advanced), timestamp));
   }
-  updates.push(...hallOfFameStatements(db, aiHallUserId, server, builds, timestamp, aiPilotLimit));
+  updates.push(...hallOfFameStatements(db, aiHallUserId, server, builds, timestamp, agencyRivalStartSlot));
   await db.batch(updates);
-  return aiPilotLimit;
+  return agencyRivalStartSlot;
 }
 
-export type ActiveAiPilot = { callsign: string; worldId: string; publicCharacterId: string; level: number; wins: number; battlePower: number };
+export type ActiveAiPilot = { callsign: string; worldId: string; worldMode: 'seasonal'|'blitz'|'eternal'; publicCharacterId: string; level: number; wins: number; battlePower: number };
 
 export async function readActiveAi(db: any, now = Date.now()): Promise<ActiveAiPilot[]> {
   if (!db) return [];
   const cutoff = new Date(now - humanWindowMs).toISOString();
-  const rows = (await db.prepare(`SELECT b.server_id, b.slot,h.public_character_id,h.battle_power,
+  const agencyCutoff = new Date(now - 3 * 60_000).toISOString();
+  const rows = (await db.prepare(`SELECT b.server_id, b.slot,s.mode AS world_mode,h.public_character_id,h.battle_power,
       CAST(json_extract(b.state,'$.build.progression.level') AS INTEGER) AS level,
       CAST(json_extract(b.state,'$.wins') AS INTEGER) AS wins,
       json_extract(b.state,'$.build.name') AS name
     FROM active_ai_pilots b JOIN server_settings s ON s.server_id=b.server_id
     JOIN hall_of_fame_entries h ON h.world_id=b.server_id AND h.user_id='__ironclad_ai_pilots__' AND h.character_slot=b.slot
-    WHERE s.is_active=1 AND s.is_open=1 AND s.status='online' AND b.last_action_at>=?
-      AND EXISTS (SELECT 1 FROM player_presence p JOIN player_accounts a
+    WHERE s.is_active=1 AND s.is_open=1 AND s.status='online' AND (
+      (b.slot<10 AND b.last_action_at>=? AND EXISTS (SELECT 1 FROM player_presence p JOIN player_accounts a
         ON a.user_id=p.user_id AND a.server_id=p.server_id
-        WHERE p.server_id=b.server_id AND p.last_seen>=?)
-    ORDER BY b.server_id,b.slot LIMIT 48`).bind(cutoff, cutoff).all()).results ?? [];
+        WHERE p.server_id=b.server_id AND p.last_seen>=?))
+      OR (b.slot>=10 AND b.last_action_at>=?))
+    ORDER BY b.server_id,b.slot LIMIT 48`).bind(cutoff, cutoff, agencyCutoff).all()).results ?? [];
   return rows.map((row: any) => ({ callsign: String(row.name),
-    worldId: String(row.server_id), publicCharacterId: String(row.public_character_id),
+    worldId: String(row.server_id), worldMode: row.world_mode, publicCharacterId: String(row.public_character_id),
     level: Math.max(1, Number(row.level) || 1), wins: Math.max(0, Number(row.wins) || 0), battlePower: Math.max(0, Number(row.battle_power) || 0) }));
 }

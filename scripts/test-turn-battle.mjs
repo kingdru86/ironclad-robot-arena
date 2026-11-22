@@ -476,6 +476,9 @@ try {
   sql.prepare('UPDATE turn_battles SET state=? WHERE id=?').run(JSON.stringify(challengeState),challenged.data.battle.id);
   const rivalWin=await post({action:'turn',battleId:challenged.data.battle.id,version:1,command:'attack'});
   assert.equal(rivalWin.data.battle.outcome,'victory');
+  const rivalResult=sql.prepare('SELECT agency_outcome,ai_slot FROM agency_challenge_results WHERE battle_id=?').get(challenged.data.battle.id);
+  assert.equal(rivalResult.agency_outcome,'loss','The agency rival receives one recorded challenge loss.');
+  assert.equal(rivalResult.ai_slot,10);
   const inventoryBefore=save()[1].inventoryV2.items.length;
   const rivalClaim=await post({action:'claim',battleId:challenged.data.battle.id,version:2});
   assert.equal(rivalClaim.status,200,'Rival victories award XP and credits.');
@@ -483,6 +486,13 @@ try {
   assert.equal(save()[1].inventoryV2.items.length,inventoryBefore);
   assert.equal((await post({action:'claim',battleId:challenged.data.battle.id,version:2})).status,409,
     'Agency rewards remain single-claim.');
+  assert.equal(sql.prepare('SELECT COUNT(*) AS count FROM agency_challenge_results WHERE battle_id=?').get(challenged.data.battle.id).count,1,
+    'A duplicate claim cannot add another result.');
+  const secondChallenge=await post({action:'start',pilot:1,source:'agency-rival',aiSlot:10});
+  assert.equal(secondChallenge.status,200);
+  assert.equal((await post({action:'turn',battleId:secondChallenge.data.battle.id,version:1,command:'run'})).data.battle.outcome,'escaped');
+  assert.equal(sql.prepare('SELECT agency_outcome FROM agency_challenge_results WHERE battle_id=?').get(secondChallenge.data.battle.id).agency_outcome,'escape',
+    'A retreat is recorded separately from a win.');
   assert.equal((await POST(request('POST', { action: 'start', pilot: 1 }, 'forge'))).status, 409);
   console.log('PASS: selected-character Arena and Wastelands battles, two-stage camps and dungeons, secret bosses and linked entrances, access gates, trusted enemy rolls, Attack/Skills/Items/Run, victory/defeat, refresh, failed and concurrent turns, rewards, duplicate claims, full backpack, stale supply, rebirth cycle, slot reuse, and server switching.');
 } finally {
