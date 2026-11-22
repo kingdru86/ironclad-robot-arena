@@ -34,6 +34,9 @@ for (let slot = agencyRivalStartSlot; slot < aiPilotLimit; slot++) {
   assert.ok(fresh.build.inventoryV2.items.every(item=>!item.npcBound && !item.agencyPower));
   assert.ok(globalThis.IroncladItems.power(fresh.build).total < 300);
   assert.equal(fresh.battle,null);
+  const reborn=advanceAiPilot(old);
+  assert.equal(reborn.action,'rebirth','Existing capped rivals must follow the normal rebirth rule.');
+  assert.equal(reborn.pilot.build.progression.rebirth,1);
 }
 
 let pilot = createAiPilot(4);

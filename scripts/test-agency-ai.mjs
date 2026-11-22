@@ -81,7 +81,7 @@ try {
     for(const row of rows){
       const pilot=JSON.parse(row.state),build=pilot.build;
       assert.equal(build.agencyRival,true);
-      assert.equal(pilot.encounters,1);
+      assert.equal(pilot.encounters,world.mode==='eternal'?0:1);
       assert.equal(pilot.wins,0);
       assert.equal(pilot.losses,0);
       assert.equal(build.inventoryV2.silver,0);
@@ -93,7 +93,10 @@ try {
         assert.equal(build.inventoryV2.items.length,3);
         assert.ok(build.inventoryV2.items.every(item=>!item.npcBound&&!item.agencyPower));
         assert.ok(globalThis.IroncladItems.power(build).total<300);
-      }else assert.equal(build.agencyStart,'legacy');
+      }else {
+        assert.equal(build.agencyStart,'legacy');
+        assert.equal(build.progression.rebirth,1,'A capped first-round rival follows normal rebirth progression.');
+      }
     }
     assert.equal((await readHallOfFame(db,world.id,{page:1,pageSize:25,search:''})).entries.length,6);
   }
