@@ -2,8 +2,15 @@ import handler from "vinext/server/fetch-handler";
 import { runWithConnectorBinding } from "../lib/connector-context";
 import type { ConnectorBinding } from "../lib/connector-contract.mjs";
 import { sessionGate } from '../lib/idle-session';
+import { advanceAgencyAi } from '../lib/agency-ai';
 
 const worker = {
+  scheduled(controller: ScheduledController, env: Cloudflare.Env, ctx: ExecutionContext) {
+    if (!env.DB) return;
+    ctx.waitUntil(advanceAgencyAi(env.DB, controller.scheduledTime).catch(error => {
+      console.error('Scheduled agency AI tick failed', error);
+    }));
+  },
   fetch(request: Request, env: Cloudflare.Env, ctx: ExecutionContext<{ CONNECTORS?: ConnectorBinding }>) {
     let binding = ctx.props?.CONNECTORS;
     // Local preview emulates the same request-scoped capability. This branch and

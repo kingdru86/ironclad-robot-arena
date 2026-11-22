@@ -74,6 +74,9 @@ async function ensureServerRegistry(now: number) {
     const id = `${old.mode}-${new Date(start).toISOString().slice(0,10).replaceAll('-', '')}`;
     const roundNumber=Math.max(1,Number((await env.DB.prepare('SELECT COUNT(*) AS count FROM server_settings WHERE mode=? AND cycle_started_at<=(SELECT cycle_started_at FROM server_settings WHERE server_id=?)').bind(old.mode,old.server_id).first<{count:number}>())?.count)||1);
     await env.DB.batch([
+      env.DB.prepare(`UPDATE active_ai_pilots SET state=json_set(state,'$.battle',json('null')),
+        version=version+1 WHERE server_id=? AND slot BETWEEN 10 AND 15
+        AND json_extract(state,'$.battle.status')='active'`).bind(old.server_id),
       env.DB.prepare(`INSERT INTO hall_of_fame_archives(world_id,world_mode,round_number,finalized_at,entry_count)
         SELECT ?,?,?,?,COUNT(*) FROM hall_of_fame_entries WHERE world_id=? AND category='battle_power' AND eligible=1
         ON CONFLICT(world_id) DO NOTHING`).bind(old.server_id,old.mode,roundNumber,updatedAt,old.server_id),

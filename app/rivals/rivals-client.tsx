@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import {useCallback,useEffect,useState} from 'react';
 
-type Rival={slot:number;name:string;agency:string;targetBP:number;battlePower:number|null;level:number|null;wins:number;publicCharacterId:string|null;ready:boolean};
+type Rival={slot:number;name:string;agency:string;targetBP:number;battlePower:number|null;level:number|null;wins:number;losses:number;challengeWins:number;challengeLosses:number;challengeDraws:number;challengeEscapes:number;publicCharacterId:string|null;ready:boolean};
 type Fighter={name:string;hp:number;maxHp:number;energy:number;maxEnergy:number;classTechnique?:{name:string;cost:number}|null;supplies:{repair:number;energy:number}};
 type Battle={id:string;version:number;mode:string;aiSlot?:number;status:string;outcome:string|null;turn:number;claimed:boolean;player:Fighter;enemy:Fighter;log:{turn:number;text:string}[]};
 type Reply={battle?:Battle;reward?:{xp:number;credits:number;levelsGained:number};error?:string};
@@ -36,7 +36,7 @@ export default function AgencyRivalsClient({serverId,pilot}:{serverId:string;pil
  const fighting=Boolean(battle?.mode==='agency-rival'&&battle.status==='active');
  return <section className="wl-dashboard" aria-label="Agency rivals">
   <div className="wl-panel"><div className="wl-panel-heading"><span>ARENA / AGENCY ADVERSARIES</span><h2>Agency Rivals</h2></div>
-   <p>Six persistent AI competitors from the NSA, CIA and FBI. Each has equipped agency-bound gear, calculated Battle Power and independent progression in this world. Headquarters are the hardest challenges. No agency-exclusive equipment drops.</p>
+   <p>Six persistent AI competitors from the NSA, CIA and FBI. Each has real equipment, calculated Battle Power and independent progression in this world. No agency-exclusive equipment drops.</p>
    <p><Link href="/hall-of-fame">View Hall of Fame</Link> · <Link href="/wastelands">Return to Wastelands</Link></p>
    {error&&<p className="wl-error" role="alert">{error}</p>}
    {blocked&&<p className="wl-error">You have another active battle or unclaimed victory. Finish it before challenging a rival.</p>}
@@ -45,7 +45,8 @@ export default function AgencyRivalsClient({serverId,pilot}:{serverId:string;pil
      <small>{r.agency} · {r.name.includes('Headquarters')?'HEADQUARTERS':'FIELD OPERATIVE'}</small>
      <h3 style={{margin:'8px 0'}}>{r.name}</h3>
      <p style={{margin:'8px 0'}}>Battle Power: <strong>{r.battlePower?.toLocaleString()??'Deploying...'}</strong></p>
-     <p style={{margin:'8px 0'}}>Level {r.level??'—'} · {r.wins} AI wins</p>
+     <p style={{margin:'8px 0'}}>Level {r.level??'—'} · PvE {r.wins} wins / {r.losses} losses</p>
+     <p style={{margin:'8px 0'}}>Player challenges: {r.challengeWins} wins / {r.challengeLosses} losses{r.challengeDraws?` / ${r.challengeDraws} draws`:''}</p>
      {r.publicCharacterId&&<p><Link href={'/robots/'+encodeURIComponent(r.publicCharacterId)}>Inspect equipment</Link></p>}
      <button className="wl-primary" disabled={!r.ready||busy||blocked||fighting||claimable} onClick={()=>{setReward(undefined);void command({action:'start',source:'agency-rival',aiSlot:r.slot,pilot});}}>
       {busy?'PREPARING…':'CHALLENGE '+r.agency}

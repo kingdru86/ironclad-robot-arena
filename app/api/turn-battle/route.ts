@@ -231,6 +231,16 @@ export async function POST(request:Request){
    const actionId=isItem?crypto.randomUUID():null;
    if(actionId)state.actionId=actionId;
    steps.push(db.prepare('UPDATE turn_battles SET state=?,version=version+1,status=?,updated_at=? WHERE id=? AND user_id=? AND server_id=? AND version=? AND EXISTS(SELECT 1 FROM server_robot_saves WHERE user_id=? AND server_id=? AND revision=?) AND EXISTS(SELECT 1 FROM player_play_context WHERE user_id=? AND server_id=? AND pilot=?)').bind(JSON.stringify(state),state.status,now,row.id,userId,serverId,row.version,userId,serverId,save.revision,userId,serverId,pilot));
+   if(state.mode==='agency-rival'&&state.status==='finished'&&Number.isInteger(state.aiSlot)&&state.aiSlot>=agencyRivalStartSlot&&state.aiSlot<aiPilotLimit){
+    const agencyOutcome=state.outcome==='victory'?'loss':state.outcome==='defeat'?'win':state.outcome==='draw'?'draw':'escape';
+    steps.push(db.prepare(`INSERT INTO agency_challenge_results(battle_id,server_id,ai_slot,player_character_id,agency_outcome,completed_at)
+      SELECT ?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM turn_battles WHERE id=? AND user_id=? AND server_id=?
+        AND version=? AND status='finished' AND json_extract(state,'$.mode')='agency-rival'
+        AND json_extract(state,'$.aiSlot')=? AND json_extract(state,'$.characterId')=?
+        AND json_extract(state,'$.outcome')=?)
+      ON CONFLICT(battle_id) DO NOTHING`).bind(row.id,serverId,state.aiSlot,characterId,agencyOutcome,now,
+      row.id,userId,serverId,row.version+1,state.aiSlot,characterId,state.outcome));
+   }
    if(isItem){I.setStackCount(build,body.choice,I.stackCount(build,body.choice)-1);
     steps.push(db.prepare("UPDATE server_robot_saves SET payload=?,revision=revision+1,updated_at=? WHERE user_id=? AND server_id=? AND revision=? AND EXISTS(SELECT 1 FROM turn_battles WHERE id=? AND version=? AND json_extract(state,'$.actionId')=?)").bind(JSON.stringify(builds),now,userId,serverId,save.revision,row.id,row.version+1,actionId));
    }

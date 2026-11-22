@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
-import { createAiPilot, advanceAiPilot, aiPilotLimit } from '../lib/active-ai-engine.js';
+import { createAiPilot, advanceAiPilot, aiPilotLimit, agencyRivalStartSlot, agencyRivals } from '../lib/active-ai-engine.js';
 
-assert.equal(aiPilotLimit, 10);
-assert.throws(() => createAiPilot(10), /Invalid AI pilot slot/);
+assert.equal(aiPilotLimit, 16);
+assert.equal(agencyRivalStartSlot, 10);
+assert.throws(() => createAiPilot(16), /Invalid AI pilot slot/);
 const ids = new Set();
-for (let slot = 0; slot < aiPilotLimit; slot++) {
+for (let slot = 0; slot < agencyRivalStartSlot; slot++) {
   const original = createAiPilot(slot);
   assert.equal(original.build.inventoryV2.items.length, 3);
   assert.equal(original.build.progression.level, 1);
@@ -16,6 +17,23 @@ for (let slot = 0; slot < aiPilotLimit; slot++) {
   assert.equal(started.pilot.battle.status, 'active');
   assert.equal(original.battle, null, 'Advancing must not mutate the saved input.');
   assert.ok(started.pilot.battle.enemy.damage < 50, 'Ordinary enemy damage must match starter item scale.');
+}
+for (let slot = agencyRivalStartSlot; slot < aiPilotLimit; slot++) {
+  const old = createAiPilot(slot);
+  const fresh = createAiPilot(slot, new Date().toISOString(), () => crypto.randomUUID(), {agencyStart:'fresh'});
+  const identity = agencyRivals[slot - agencyRivalStartSlot];
+  assert.equal(old.build.name,identity.name);
+  assert.equal(fresh.build.name,identity.name);
+  assert.equal(fresh.build.agency,identity.agency);
+  assert.equal(fresh.build.archetype,identity.archetype);
+  assert.equal(fresh.build.progression.level,1);
+  assert.equal(fresh.build.progression.rebirth,0);
+  assert.equal(fresh.build.progression.xp,0);
+  assert.equal(fresh.build.inventoryV2.silver,0);
+  assert.equal(fresh.build.inventoryV2.items.length,3);
+  assert.ok(fresh.build.inventoryV2.items.every(item=>!item.npcBound && !item.agencyPower));
+  assert.ok(globalThis.IroncladItems.power(fresh.build).total < 300);
+  assert.equal(fresh.battle,null);
 }
 
 let pilot = createAiPilot(4);

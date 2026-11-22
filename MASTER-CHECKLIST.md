@@ -1,5 +1,22 @@
 # IRONCLAD Master Development Checklist
 
+## Current priority order (2026-11-22)
+
+The owner's latest priority directive supersedes older queues below: finish and verify the six agency rivals, then finish and verify the Forge Workshop. Stop after documenting the planned Law Enforcement System; do not activate it. The core game and beta release remain incomplete.
+
+### Priority 1 — six autonomous agency rivals (in progress)
+
+- [x] Six fixed names, agencies and classes have persistent, separate saves in each world; players can start a challenge against them and their equipped BP appears in the normal Hall of Fame.
+- [x] A per-world, one-minute server schedule advances the six agency slots without human presence. Local database tests verify world isolation, duplicate-tick protection, ordinary AI presence rules and ranking projections. Live scheduled execution remains unverified.
+- [x] New Seasonal and Blitz rounds create level-1 agency rivals with ordinary class starter gear, no special 300–725 BP calibration, zero earned credits, XP and rebirth, and fresh identity. The previous round's saved rivals and Hall of Fame entries remain archived. Eternal retains its saves. Local rollover simulation passes; a hosted rollover has not been observed.
+- [x] Record player-versus-agency wins, losses, draws and retreats in an independent, once-per-battle ledger; the Rivals page shows this record separately from autonomous PvE wins/losses. Local route tests verify victory, retreat and duplicate-claim behavior. Hosted player challenge remains unverified.
+- [ ] Verify autonomous combat, legitimate progression, shop and enhancement decisions, and seasonal resets on the hosted site. Check mobile and desktop Actives, Rivals, profiles and Hall of Fame.
+- [ ] Implement approved CIA/FBI/NSA specializations and contract protection when their economic and status-effect rules are defined; do not activate unbalanced player penalties. Measure the top-10 placement goal over time without ranking or BP manipulation.
+
+### Priority 2 — unified Forge Workshop (pending Priority 1)
+
+The initial `/blacksmith` consolidation is on `main`. Verify every existing operation, costs, persistence, restrictions, legacy saves and mobile workflow before removing duplicate links or screens. Do not mark this complete based on the merged interface alone.
+
 ## Core completion tracker (2026-11-15)
 
 The core game is **in progress**, not release complete. The latest reviewed `main` before this increment is `fe4dda7` (PR #19). Open draft PRs #8 and #9 contain older social/Wastelands branch work; #11 is a disabled autonomous-world planner and is deferred until after core completion. Existing Wastelands functionality on `main` is preserved.
