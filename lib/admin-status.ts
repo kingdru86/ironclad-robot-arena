@@ -18,6 +18,6 @@ export async function getAdminStatus(): Promise<AdminStatus> {
   const counts = new Map((presence.results || []).map(row => [row.server_id, Number(row.count)]));
   const rows = (servers.results || []).map(row => ({ id:row.server_id, number:row.number, name:row.mode === 'seasonal' ? 'Seasonal' : row.mode === 'blitz' ? 'Blitz' : 'Eternal', status:(['online','maintenance','offline'].includes(row.status) ? row.status : 'offline') as AdminServerStatus['status'], isOpen:Boolean(row.is_open), onlineSince:row.online_since, playersOnline:counts.get(row.server_id) || 0,
     agencyPilots:Number(row.agency_pilots)||0, agencyLastActionAt:row.agency_last_action_at,
-    agencyHealthy:Number(row.agency_pilots)===6 && row.agency_last_action_at!==null && Date.parse(row.agency_last_action_at)>=Date.now()-180_000 }));
+    agencyHealthy:Number(row.agency_pilots)===6 && row.agency_last_action_at!==null && Date.parse(row.agency_last_action_at)>=Date.now()-7*60_000 }));
   return { servers:rows, playersOnline:rows.reduce((sum, server) => sum + server.playersOnline, 0), sampledAt };
 }
