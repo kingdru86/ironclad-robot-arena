@@ -87,6 +87,18 @@ The owner's latest direction supersedes the static-agency deferral below. The si
 - [ ] Track "implemented in GitHub", "passed local tests", "deployed" and "verified on hosted game" as separate statuses.
 - [ ] Stop feature expansion until the stable playable beta is published and its required user journeys pass.
 
+## POST-BETA DESIGN — ELEMENTAL PANTHEON & WAR OF THE TEN THRONES (2026-11-23)
+
+**Design specification: [ELEMENTAL-PANTHEON-DESIGN.md](./ELEMENTAL-PANTHEON-DESIGN.md). NOT IMPLEMENTED. DO NOT INTERRUPT THE PLAYABLE BETA DIRECTIVE.**
+
+- [ ] Ten unique elemental realms — Light, Dark, Death, Fire, Ice, Lightning, Water, Earth, Wind, Poison — each with an independent eight-rank ascension track, realm bonuses, passives, legendary god NPC and exclusive ruler throne.
+- [ ] Preserve the original rare death transport: 2% overall eligible-death event, random server-assigned Heaven/Hell/Underworld without player choice, fixed Angel/Demon/Undead ascension reward upon victory; separately design how seven other elements unlock.
+- [ ] Ascended/elemental layer adds to ordinary base race, class and class promotions; **one element per character at a time**. No cross-element throne stealing; godhood is permanently element-locked upon winning the realm's legendary NPC encounter (unless a separately approved optional reset mechanic is introduced).
+- [ ] At ascension Rank VIII allow **optional** ultra-hard but beatable legendary NPC god challenge. **Loss resets ascension to Rank I**, not base level/class/race; owner-confirmed warning and persistence required. Win establishes permanent realm-specific Legendary Conqueror qualification.
+- [ ] **One God per element per world**. Former rulers and realm-matching legendary conquerors may challenge current player ruler in same-element PvP; winner inherits throne and exclusive god perks, loser retains elemental identity and rank VIII. NPC-challenge rank-reset penalty does not automatically apply to throne PvP.
+- [ ] Current elemental gods compete **across elements only for the separate Supreme Ruler** title: one Supreme Ruler per world, remaining god of their original element; cannot steal other elemental titles. Losing own elemental throne forfeits Supreme office.
+- [ ] Design divine perks, original NPC names, Hall of Fame history, anti-collusion, idempotent title transfers, world reset behavior, balancing and premium reset policy; current percentages and names are proposals, not approved numbers/trademark-cleared brands.
+
 ## Core completion tracker (2026-11-15)
 
 The core game is **in progress**, not release complete. This is a historical November 15 snapshot (then-current base `fe4dda7`, PR #19); consult the November 23 active directive above for current priorities. Open draft PRs #8 and #9 contain older social/Wastelands branch work; #11 is a disabled autonomous-world planner and is deferred until after core completion. Existing Wastelands functionality on `main` is preserved.
