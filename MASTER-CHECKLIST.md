@@ -7,6 +7,7 @@ The owner's latest direction supersedes the static-agency deferral below. The si
 - [ ] Run agency turns independently of human activity on a bounded server schedule; verify the hosted schedule advances each world and persists genuine battles, rewards and upgrades without duplicate turns.
 - [ ] Confirm Seasonal and Blitz agency resets start fresh while Eternal and archived records persist; measure leaderboard placement over time before claiming the top-rank target.
 - [ ] Simplify the main game navigation while retaining world/character switching, account actions, help and direct URLs. Verify desktop and narrow-phone access.
+- [ ] The game header now has Newspaper, Garage, Explore, HOF and Actives. Arena Gate and Forge Workshop remain in Explore; Agency Rivals are linked from Arena Gate. The Account menu keeps world/robot switching, Field Manual, Admin and Sign Out. TypeScript and build verification are required before this is considered ready; authenticated desktop and mobile layout checks remain open.
 
 ## ACTIVE DEVELOPMENT DIRECTIVE — 2026-11-23: PLAYABLE BETA FIRST
 

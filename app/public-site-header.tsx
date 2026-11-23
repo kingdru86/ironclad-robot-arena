@@ -19,11 +19,6 @@ const gameLinks = [
   { section: 'newspaper', label: 'NEWSPAPER', href: '/newspaper' },
   { section: 'garage', label: 'GARAGE', href: '/garage' },
   { section: 'explore', label: 'EXPLORE', href: '/explore' },
-  { section: 'arena', label: 'ARENA', href: '/arena' },
-  { section: 'rivals', label: 'RIVALS', href: '/rivals' },
-  { section: 'manual', label: 'FIELD MANUAL', href: '/field-manual' },
-  { section: 'servers', label: 'SERVERS', href: '/servers' },
-  { section: 'characters', label: 'CHARACTERS', href: '/characters' },
   { section: 'hall', label: 'HOF', href: '/hall-of-fame' },
   { section: 'actives', label: 'ACTIVES', href: '/actives' },
 ] as const;
@@ -53,7 +48,10 @@ export default async function PublicSiteHeader({
       {user ? <>
         {variant === 'public' && <a className="welcome-register" href="/play">ENTER ARENA</a>}
         {callsign && <span className="site-pilot-label">PILOT / {callsign.toUpperCase()}</span>}
-        <AccountActions userId={user.userId} className="portal-text-link" showAdmin={variant !== 'admin'} />
+        <details className="site-account-menu"><summary>ACCOUNT</summary><nav aria-label="Account and help">
+          <a href="/servers">SWITCH WORLD</a><a href="/characters">SWITCH ROBOT</a><a href="/field-manual">FIELD MANUAL</a>
+          <AccountActions userId={user.userId} showAdmin={variant !== 'admin'} />
+        </nav></details>
       </> : guestAction === 'login'
         ? <a className="welcome-register" href="/login">SIGN IN</a>
         : <a className="welcome-register" href="/signup">REGISTER NOW</a>}
