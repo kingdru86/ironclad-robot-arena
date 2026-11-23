@@ -3,12 +3,12 @@
 // No network requests, model downloads, or paid AI calls.
 (function(root){
   const profiles={
-    sentinel:{name:'SENTINEL-07',label:'Sentinel',description:'A balanced patrol robot. Strafes at medium range and falls back to recharge.',range:330,weapon:0,chassis:0,head:0,drive:0,color:'#697b63',accent:'#b9ef83'},
-    reaper:{name:'REAPER-09',label:'Reaper',description:'A fast close-range hunter. Flanks around cover and pressures you with a scattergun.',range:175,weapon:2,chassis:1,head:2,drive:1,color:'#b95149',accent:'#ff8b57'},
-    spectre:{name:'SPECTRE-12',label:'Spectre',description:'A railgun sniper. Keeps its distance, uses cover, and retreats when you get close.',range:510,weapon:1,chassis:1,head:1,drive:1,color:'#657e9b',accent:'#72d6ff',status:'vulnerable'},
-    bulwark:{name:'BULWARK-04',label:'Bulwark',description:'A heavy suppression unit. Advances behind reinforced plating and punishes close approaches.',range:285,weapon:0,chassis:2,head:0,drive:2,color:'#73776d',accent:'#ffd36a',status:'staggered'},
-    arclight:{name:'ARCLIGHT-16',label:'Arclight',description:'A mobile energy skirmisher. Circles aggressively and overloads weapon control systems.',range:360,weapon:0,chassis:1,head:2,drive:1,color:'#405f76',accent:'#72d6ff',status:'shocked'},
-    venom:{name:'VENOM-21',label:'Venom',description:'A corrosive ambusher. Pressures medium range and leaves persistent poison damage.',range:260,weapon:2,chassis:0,head:1,drive:0,color:'#4e6748',accent:'#8ee36b',status:'poisoned'}
+    sentinel:{name:'Sentinel Ash',label:'Sentinel Ash',description:'A balanced patrol robot. Strafes at medium range and falls back to recharge.',range:330,weapon:0,chassis:0,head:0,drive:0,color:'#697b63',accent:'#b9ef83'},
+    reaper:{name:'Reaper Voss',label:'Reaper Voss',description:'A fast close-range hunter. Flanks around cover and pressures you with a scattergun.',range:175,weapon:2,chassis:1,head:2,drive:1,color:'#b95149',accent:'#ff8b57'},
+    spectre:{name:'Spectre Nyx',label:'Spectre Nyx',description:'A railgun sniper. Keeps its distance, uses cover, and retreats when you get close.',range:510,weapon:1,chassis:1,head:1,drive:1,color:'#657e9b',accent:'#72d6ff',status:'vulnerable'},
+    bulwark:{name:'Bulwark Rook',label:'Bulwark Rook',description:'A heavy suppression unit. Advances behind reinforced plating and punishes close approaches.',range:285,weapon:0,chassis:2,head:0,drive:2,color:'#73776d',accent:'#ffd36a',status:'staggered'},
+    arclight:{name:'Arclight Vega',label:'Arclight Vega',description:'A mobile energy skirmisher. Circles aggressively and overloads weapon control systems.',range:360,weapon:0,chassis:1,head:2,drive:1,color:'#405f76',accent:'#72d6ff',status:'shocked'},
+    venom:{name:'Venom Shade',label:'Venom Shade',description:'A corrosive ambusher. Pressures medium range and leaves persistent poison damage.',range:260,weapon:2,chassis:0,head:1,drive:0,color:'#4e6748',accent:'#8ee36b',status:'poisoned'}
   };
   const difficulties={rookie:{label:'Rookie',reaction:.36,error:.18,awareness:.22,strafe:.14},veteran:{label:'Veteran',reaction:.18,error:.075,awareness:.42,strafe:.35},elite:{label:'Elite',reaction:.09,error:.028,awareness:.65,strafe:.6}};
   const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);

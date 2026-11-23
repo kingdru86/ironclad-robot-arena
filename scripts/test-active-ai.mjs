@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { createAiPilot, advanceAiPilot, aiPilotLimit, agencyRivalStartSlot, agencyRivals } from '../lib/active-ai-engine.js';
+import { createAiPilot, advanceAiPilot, aiPilotLimit, agencyRivalStartSlot, agencyRivals, standardAiNames } from '../lib/active-ai-engine.js';
 
 assert.equal(aiPilotLimit, 16);
 assert.equal(agencyRivalStartSlot, 10);
@@ -7,6 +7,7 @@ assert.throws(() => createAiPilot(16), /Invalid AI pilot slot/);
 const ids = new Set();
 for (let slot = 0; slot < agencyRivalStartSlot; slot++) {
   const original = createAiPilot(slot);
+  assert.equal(original.build.name,standardAiNames[slot]);
   assert.equal(original.build.inventoryV2.items.length, 3);
   assert.equal(original.build.progression.level, 1);
   assert.equal(original.build.inventoryV2.silver, 0);
