@@ -11,7 +11,7 @@ export default function SiteNav({ links, current, inGame = false }: { links: rea
   useEffect(() => {
     const update = () => {
       const path = window.location.pathname;
-      setActive(links.find(link => link.href === path)?.section);
+      setActive(links.find(link => link.href === path)?.section ?? (inGame && gameDestinations[path.slice(1)] ? 'explore' : undefined));
     };
     window.addEventListener('popstate', update);
     window.addEventListener('ironclad:site-navigation', update);
@@ -19,7 +19,7 @@ export default function SiteNav({ links, current, inGame = false }: { links: rea
       window.removeEventListener('popstate', update);
       window.removeEventListener('ironclad:site-navigation', update);
     };
-  }, [links, current]);
+  }, [links, current, inGame]);
 
   const navigate = (event: MouseEvent<HTMLAnchorElement>, href: string) => {
     if (!inGame || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;

@@ -20,6 +20,6 @@ export default async function GamePortal({ view }: { view: string }) {
   const server = await getServer(account.serverId);
   if (!server) redirect('/servers');
   const context=await getPlayContext(user.userId,server.id);if(!context)redirect('/characters');
-  const current: 'garage' | 'explore' | 'arena' | 'manual' | undefined = view === 'garage' ? 'garage' : view === 'explore' ? 'explore' : view === 'arena-hub' ? 'arena' : view === 'help' ? 'manual' : undefined;
-  return <div className="garage-shell"><PresenceHeartbeat /><WorldTransmission serverId={server.id} /><PublicSiteHeader variant="game" current={current} userId={user.userId} callsign={account.callsign} /><div className="game-context-bar"><span>SERVER / <a href="/servers">{server.name.toUpperCase()}</a></span><span>ACTIVE CHARACTER / SLOT {context.pilot + 1}</span></div><GameFrame pilot={context.pilot} serverId={server.id} view={view} title={`IRONCLAD ${server.name} Robot Arena`} /></div>;
+  const current: 'garage' | 'explore' = view === 'garage' ? 'garage' : 'explore';
+  return <div className="garage-shell"><PresenceHeartbeat /><WorldTransmission serverId={server.id} /><PublicSiteHeader variant="game" current={current} userId={user.userId} callsign={account.callsign} /><div className="game-context-bar"><span>SERVER / <a href="/servers">{server.name.toUpperCase()}</a></span><span>ACTIVE CHARACTER / <a href="/characters">SLOT {context.pilot + 1}</a></span></div><GameFrame pilot={context.pilot} serverId={server.id} view={view} title={`IRONCLAD ${server.name} Robot Arena`} /></div>;
 }
