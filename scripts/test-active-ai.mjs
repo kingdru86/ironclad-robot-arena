@@ -48,6 +48,12 @@ assert.ok(pilot.wins > 0, 'The AI must earn at least one actual PvE victory.');
 assert.ok(pilot.build.progression.level > 1, 'Real victories must advance character progression.');
 assert.ok(pilot.build.inventoryV2.silver > 0, 'Victories must persist earned credits.');
 assert.ok(pilot.build.inventoryV2.items.length <= 30);
+let freshAgency=createAiPilot(10,new Date().toISOString(),()=>crypto.randomUUID(),{agencyStart:'fresh'});
+for(let turn=0;turn<1500&&freshAgency.build.progression.level===1;turn++)
+  freshAgency=advanceAiPilot(freshAgency,{random:()=>.5}).pilot;
+assert.ok(freshAgency.wins>0,'A reset agency NPC must win real encounters.');
+assert.ok(freshAgency.build.progression.level>1,'A reset agency NPC must level through earned XP.');
+assert.ok(freshAgency.build.inventoryV2.silver>0,'A reset agency NPC must earn credits through combat.');
 const actions = new Set();
 for (let turn = 0; turn < 8000 && (!actions.has('buy') || !actions.has('enhance')); turn++) {
   const result = advanceAiPilot(pilot, { random: () => .5 });

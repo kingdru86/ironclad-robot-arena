@@ -108,7 +108,7 @@ try {
   await db.batch(hallOfFameStatements(db,'__ironclad_ai_pilots__',{id:'vanguard',mode:'seasonal',roundNumber:1},agencyBuilds,agencyAt,16,true));
   assert.deepEqual((await readActiveAi(db,now)).map(pilot=>pilot.callsign),['NSA'],
     'Scheduled agency rivals stay visible without a human between five-minute runs.');
-  assert.equal((await readActiveAi(db,now+61_000)).length,0,'A stalled agency rival leaves Actives after seven minutes.');
+  assert.equal((await readActiveAi(db,now+10*60_000)).length,0,'A stalled agency rival leaves Actives after fifteen minutes.');
   console.log('PASS: active human presence advances ten ordinary pilots in one world per tick.');
   console.log('PASS: pilot activity stops when human presence expires and stays out of other worlds.');
   console.log('PASS: human and AI Battle Power share rankings; AI profiles and idle ranking history persist.');

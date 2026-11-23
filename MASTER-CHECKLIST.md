@@ -1,5 +1,13 @@
 # IRONCLAD Master Development Checklist
 
+## OWNER UPDATE — 2026-11-23: AGENCY NPC PROGRESSION AND NAVIGATION
+
+The owner's latest direction supersedes the static-agency deferral below. The six fixed NSA, CIA and FBI characters should play autonomously on each active world, earn progression through normal combat and transactions, appear in Actives and compete in the Hall of Fame. Top ranks are a balancing goal, never a fixed position, free BP grant, or special new-round advantage. Preserve existing saves and ordinary human round rules. The main in-game navigation should be Newspaper, Garage, Explore, HOF and Actives; Arena, Forge Workshop, agency challenges and other destinations remain reachable through Explore or contextual links.
+
+- [ ] Run agency turns independently of human activity on a bounded server schedule; verify the hosted schedule advances each world and persists genuine battles, rewards and upgrades without duplicate turns.
+- [ ] Confirm Seasonal and Blitz agency resets start fresh while Eternal and archived records persist; measure leaderboard placement over time before claiming the top-rank target.
+- [ ] Simplify the main game navigation while retaining world/character switching, account actions, help and direct URLs. Verify desktop and narrow-phone access.
+
 ## ACTIVE DEVELOPMENT DIRECTIVE — 2026-11-23: PLAYABLE BETA FIRST
 
 **Owner's current goal: release a reasonably complete, stable and enjoyable beta soon.** Do not expand into autonomous agency gameplay, criminal/economic simulations or new major modules until the existing playable game and its essential flows are complete and verified. Reduce scope, fix defects, streamline the UI, test thoroughly, and publish a usable beta.

@@ -90,6 +90,13 @@ try {
     .run('vanguard',slot,'{}',1,new Date().toISOString());
   const healthyStatus=await getAdminStatus();
   assert.equal(healthyStatus.servers.find(server => server.id === 'vanguard').agencyPilots,6);
+  assert.equal(healthyStatus.servers.find(server => server.id === 'vanguard').agencyNextTickAt,null,
+    'A seeded roster alone does not count as a running scheduler.');
+  const nextTick=Date.now()+5*60_000;
+  db.prepare('INSERT INTO active_agency_ticks(server_id,next_tick_at) VALUES (?,?)').run('vanguard',nextTick);
+  const scheduledStatus=await getAdminStatus();
+  assert.equal(scheduledStatus.servers.find(server => server.id === 'vanguard').agencyNextTickAt,nextTick);
+  assert.ok(scheduledStatus.servers.find(server => server.id === 'vanguard').agencyLastActionAt);
   db.prepare("DELETE FROM active_ai_pilots WHERE server_id='vanguard'").run();
   assert.equal((await getServers()).length, 3);
   db.prepare('INSERT INTO player_accounts (user_id,callsign,server_id,created_at) VALUES (?,?,?,?)').run('pilot-citadel','CITADEL','citadel',new Date().toISOString());
