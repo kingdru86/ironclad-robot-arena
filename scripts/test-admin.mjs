@@ -85,6 +85,16 @@ try {
   const { getAdminStatus } = await import(pathToFileURL(path.join(temp, 'admin-status.mjs')));
   const liveStatus = await getAdminStatus();
   assert.equal(liveStatus.playersOnline, 1); assert.equal(liveStatus.servers.find(server => server.id === 'vanguard').playersOnline, 1);
+  assert.equal(liveStatus.servers.find(server => server.id === 'vanguard').agencyHealthy,false,'A silent agency scheduler is visible as stalled.');
+  for(let slot=10;slot<16;slot++)db.prepare('INSERT INTO active_ai_pilots(server_id,slot,state,version,last_action_at) VALUES (?,?,?,?,?)')
+    .run('vanguard',slot,'{}',1,new Date().toISOString());
+  const healthyStatus=await getAdminStatus();
+  assert.equal(healthyStatus.servers.find(server => server.id === 'vanguard').agencyPilots,6);
+  assert.equal(healthyStatus.servers.find(server => server.id === 'vanguard').agencyHealthy,true);
+  db.prepare("UPDATE active_ai_pilots SET last_action_at='2020-01-01T00:00:00.000Z' WHERE server_id='vanguard'").run();
+  assert.equal((await getAdminStatus()).servers.find(server => server.id === 'vanguard').agencyHealthy,false,
+    'A saved roster without recent actions is stalled.');
+  db.prepare("DELETE FROM active_ai_pilots WHERE server_id='vanguard'").run();
   assert.equal((await getServers()).length, 3);
   db.prepare('INSERT INTO player_accounts (user_id,callsign,server_id,created_at) VALUES (?,?,?,?)').run('pilot-citadel','CITADEL','citadel',new Date().toISOString());
   assert.equal((await getServers()).length, 3);
