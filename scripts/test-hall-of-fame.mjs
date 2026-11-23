@@ -19,7 +19,7 @@ try{
   await writeFile(path.join(temp,'admin-users.mjs'),compile(adminUsers));
   const adminActivity=(await readFile('lib/admin-activity.ts','utf8')).replace("import { env } from 'cloudflare:workers';",'const env=globalThis.__ironcladTestEnv;');
   await writeFile(path.join(temp,'admin-activity.mjs'),compile(adminActivity));
-  const route=(await readFile('app/api/hall-of-fame/route.ts','utf8')).replace("import { env } from 'cloudflare:workers';",'const env=globalThis.__ironcladTestEnv;').replace("'../../../lib/hall-of-fame'","'./hall.mjs'").replace("'../../../lib/servers'","'./servers.mjs'");
+  const route=(await readFile('app/api/hall-of-fame/route.ts','utf8')).replace("import { env } from 'cloudflare:workers';",'const env=globalThis.__ironcladTestEnv;').replace("'../../../lib/hall-of-fame'","'./hall.mjs'").replace("'../../../lib/servers'","'./servers.mjs'").replace("import { ensureAgencyRivals } from '../../../lib/agency-ai';",'const ensureAgencyRivals=async()=>0;');
   await writeFile(path.join(temp,'route.mjs'),compile(route));
   const adminRoute=(await readFile('app/api/admin/hall-of-fame/backfill/route.ts','utf8'))
     .replace("import { env } from 'cloudflare:workers';",'const env=globalThis.__ironcladTestEnv;')

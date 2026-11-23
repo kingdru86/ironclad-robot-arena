@@ -19,6 +19,7 @@ try {
     .replace("'../../../lib/wastelands'", "'./wastelands.mjs'")
     .replace("'../../../lib/wasteland-encounters'", "'./wasteland-encounters.mjs'")
     .replace("import {agencyRivalStartSlot,aiPilotLimit} from '../../../lib/active-ai-engine.js';", 'const agencyRivalStartSlot=10,aiPilotLimit=16;')
+    .replace("import {ensureAgencyRivals} from '../../../lib/agency-ai';", 'const ensureAgencyRivals=async()=>0;')
     .replace("import '../../../public/game/items-engine.js';", '')
     .replace("import '../../../public/game/turn-combat.js';", '');
   await compile('route.mjs', routeSource);
