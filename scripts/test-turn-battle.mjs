@@ -19,12 +19,16 @@ try {
     .replace("'../../../lib/wastelands'", "'./wastelands.mjs'")
     .replace("'../../../lib/wasteland-encounters'", "'./wasteland-encounters.mjs'")
     .replace("import {agencyRivalStartSlot,aiPilotLimit} from '../../../lib/active-ai-engine.js';", 'const agencyRivalStartSlot=10,aiPilotLimit=16;')
-    .replace("import {ensureAgencyRivals} from '../../../lib/agency-ai';", 'const ensureAgencyRivals=async()=>0;')
+    .replace("'../../../lib/agency-ai'", "'./agency-ai.mjs'")
     .replace("import '../../../public/game/items-engine.js';", '')
     .replace("import '../../../public/game/turn-combat.js';", '');
   await compile('route.mjs', routeSource);
   await writeFile(path.join(temp, 'server-saves.mjs'), `export async function getSelectedServerSave(userId){const db=globalThis.__ironcladTestEnv.DB;const account=await db.prepare('SELECT server_id FROM player_accounts WHERE user_id=?').bind(userId).first();const serverId=account?.server_id??null;return{serverId,save:serverId?await db.prepare('SELECT payload,revision FROM server_robot_saves WHERE user_id=? AND server_id=?').bind(userId,serverId).first():null};}`);
-  await writeFile(path.join(temp, 'servers.mjs'), `export async function getPlayableServer(id){return ['vanguard','forge'].includes(id)?{id,rateMultiplier:id==='forge'?4.5:1}:null;}`);
+  await writeFile(path.join(temp, 'servers.mjs'), `export async function getPlayableServer(id){return ['vanguard','forge'].includes(id)?{id,mode:id==='forge'?'blitz':'seasonal',roundNumber:1,isOpen:true,status:'online',rateMultiplier:id==='forge'?4.5:1}:null;} export async function getServers(){return [];} export async function getServer(id){return getPlayableServer(id);}`);
+  await compile('hall.mjs',(await readFile('lib/hall-of-fame.ts','utf8')).replace("import '../public/game/items-engine.js';",'').replaceAll("'./servers'","'./servers.mjs'"));
+  await compile('agency-ai.mjs',(await readFile('lib/agency-ai.ts','utf8')).replace("'./servers'","'./servers.mjs'")
+    .replace("'./active-ai-engine.js'",`'${pathToFileURL(path.resolve('lib/active-ai-engine.js')).href}'`)
+    .replace("'./hall-of-fame'","'./hall.mjs'"));
   await compile('server-rates.mjs', await readFile('lib/server-rates.ts', 'utf8'));
   await compile('wastelands.mjs', await readFile('lib/wastelands.ts', 'utf8'));
   await compile('wasteland-encounters.mjs', (await readFile('lib/wasteland-encounters.ts', 'utf8')).replace("'./wastelands'", "'./wastelands.mjs'"));
@@ -34,7 +38,7 @@ try {
   sql = new DatabaseSync(path.join(temp, 'battle.sqlite'));
   for (const file of (await readdir('drizzle')).filter(file => /^\d{4}_.*\.sql$/.test(file)).sort()) sql.exec(await readFile(path.join('drizzle', file), 'utf8'));
   const db = {
-    prepare(query) { return { query, values: [], bind(...values) { return { query, values, async first() { return sql.prepare(query).get(...values) ?? null; }, async run() { return { meta: { changes: Number(sql.prepare(query).run(...values).changes) } }; } }; } }; },
+    prepare(query) { return { query, values: [], bind(...values) { return { query, values, async first() { return sql.prepare(query).get(...values) ?? null; }, async all() { return {results:sql.prepare(query).all(...values)}; }, async run() { return { meta: { changes: Number(sql.prepare(query).run(...values).changes) } }; } }; } }; },
     async batch(statements) { sql.exec('BEGIN'); try { const results = statements.map(statement => ({ meta: { changes: Number(sql.prepare(statement.query).run(...statement.values).changes) } })); sql.exec('COMMIT'); return results; } catch (error) { sql.exec('ROLLBACK'); throw error; } },
   };
   globalThis.__ironcladTestEnv = { DB: db };
@@ -459,16 +463,13 @@ try {
   const unlocked=await post({action:'start',pilot:1,source:'wastelands',region:'outskirts',locationId:'dungeon-key-test',secretBranchId:gatedBranchId});
   assert.equal(unlocked.status,200,'The earned guardian key opens only this character’s revealed branch.');
   assert.equal((await post({action:'turn',battleId:unlocked.data.battle.id,version:1,command:'run'})).status,200);
-  // The rival is an actual saved build; the client cannot choose its stats or BP.
-  const {createAiPilot}=await import(pathToFileURL(path.resolve('lib/active-ai-engine.js')));
-  const agency=createAiPilot(10,now);
-  assert.equal(I.power(agency.build).total,300);
-  sql.prepare('INSERT INTO active_ai_pilots(server_id,slot,state,version,last_action_at) VALUES (?,?,?,?,?)')
-    .run(serverId,10,JSON.stringify(agency),1,now);
-  assert.equal((await post({action:'start',pilot:1,source:'agency-rival',aiSlot:15})).status,409,
-    'An unseeded or wrong-world headquarters is not available.');
+  // A direct player challenge creates the fixed world roster once; the client cannot choose rival stats or BP.
+  assert.equal(sql.prepare('SELECT COUNT(*) AS count FROM active_ai_pilots WHERE server_id=? AND slot BETWEEN 10 AND 15').get(serverId).count,0);
   const challenged=await post({action:'start',pilot:1,source:'agency-rival',aiSlot:10});
   assert.equal(challenged.status,200,JSON.stringify(challenged.data));
+  assert.equal(sql.prepare('SELECT COUNT(*) AS count FROM active_ai_pilots WHERE server_id=? AND slot BETWEEN 10 AND 15').get(serverId).count,6);
+  const agency=JSON.parse(sql.prepare('SELECT state FROM active_ai_pilots WHERE server_id=? AND slot=10').get(serverId).state);
+  assert.equal(I.power(agency.build).total,300);
   assert.equal(challenged.data.battle.enemy.name,'NSA');
   assert.equal(challenged.data.battle.enemy.bp,300,'Enemy BP is computed from the saved rival gear.');
   assert.equal(challenged.data.battle.mode,'agency-rival');
@@ -494,6 +495,8 @@ try {
   assert.equal((await post({action:'turn',battleId:secondChallenge.data.battle.id,version:1,command:'run'})).data.battle.outcome,'escaped');
   assert.equal(sql.prepare('SELECT agency_outcome FROM agency_challenge_results WHERE battle_id=?').get(secondChallenge.data.battle.id).agency_outcome,'escape',
     'A retreat is recorded separately from a win.');
+  assert.equal(sql.prepare('SELECT COUNT(*) AS count FROM active_ai_pilots WHERE server_id=? AND slot BETWEEN 10 AND 15').get(serverId).count,6,
+    'Repeat challenges do not duplicate the agency roster.');
   assert.equal((await POST(request('POST', { action: 'start', pilot: 1 }, 'forge'))).status, 409);
   console.log('PASS: selected-character Arena and Wastelands battles, two-stage camps and dungeons, secret bosses and linked entrances, access gates, trusted enemy rolls, Attack/Skills/Items/Run, victory/defeat, refresh, failed and concurrent turns, rewards, duplicate claims, full backpack, stale supply, rebirth cycle, slot reuse, and server switching.');
 } finally {
