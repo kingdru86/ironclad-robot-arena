@@ -48,7 +48,7 @@ export type ActiveAiPilot = { callsign: string; worldId: string; worldMode: 'sea
 export async function readActiveAi(db: any, now = Date.now()): Promise<ActiveAiPilot[]> {
   if (!db) return [];
   const cutoff = new Date(now - humanWindowMs).toISOString();
-  const agencyCutoff = new Date(now - 3 * 60_000).toISOString();
+  const agencyCutoff = new Date(now - 7 * 60_000).toISOString();
   const rows = (await db.prepare(`SELECT b.server_id, b.slot,s.mode AS world_mode,h.public_character_id,h.battle_power,
       CAST(json_extract(b.state,'$.build.progression.level') AS INTEGER) AS level,
       CAST(json_extract(b.state,'$.wins') AS INTEGER) AS wins,
