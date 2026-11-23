@@ -36,7 +36,7 @@ export default function AgencyRivalsClient({serverId,pilot}:{serverId:string;pil
  const fighting=Boolean(battle?.mode==='agency-rival'&&battle.status==='active');
  return <section className="wl-dashboard" aria-label="Agency rivals">
   <div className="wl-panel"><div className="wl-panel-heading"><span>ARENA / AGENCY ADVERSARIES</span><h2>Agency Rivals</h2></div>
-   <p>Six persistent rivals from the NSA, CIA and FBI. Each has saved equipment and calculated Battle Power in this world. Agency-exclusive equipment does not drop from challenges.</p>
+   <p>Six persistent NPC competitors from the NSA, CIA and FBI train in each world. They use saved equipment and calculated Battle Power, and players can challenge them. Agency-exclusive equipment does not drop from challenges.</p>
    <p><Link href="/hall-of-fame">View Hall of Fame</Link> · <Link href="/wastelands">Return to Wastelands</Link></p>
    {error&&<p className="wl-error" role="alert">{error}</p>}
    {blocked&&<p className="wl-error">You have another active battle or unclaimed victory. Finish it before challenging a rival.</p>}
@@ -45,7 +45,7 @@ export default function AgencyRivalsClient({serverId,pilot}:{serverId:string;pil
      <small>{r.agency} · {r.name.includes('Headquarters')?'HEADQUARTERS':'FIELD OPERATIVE'}</small>
      <h3 style={{margin:'8px 0'}}>{r.name}</h3>
      <p style={{margin:'8px 0'}}>Battle Power: <strong>{r.battlePower?.toLocaleString()??'Deploying...'}</strong></p>
-     <p style={{margin:'8px 0'}}>Level {r.level??'—'}</p>
+     <p style={{margin:'8px 0'}}>Level {r.level??'—'} · PvE {r.wins} wins / {r.losses} losses</p>
      <p style={{margin:'8px 0'}}>Player challenges: {r.challengeWins} wins / {r.challengeLosses} losses{r.challengeDraws?` / ${r.challengeDraws} draws`:''}</p>
      {r.publicCharacterId&&<p><Link href={'/robots/'+encodeURIComponent(r.publicCharacterId)}>Inspect equipment</Link></p>}
      <button className="wl-primary" disabled={!r.ready||busy||blocked||fighting||claimable} onClick={()=>{setReward(undefined);void command({action:'start',source:'agency-rival',aiSlot:r.slot,pilot});}}>
