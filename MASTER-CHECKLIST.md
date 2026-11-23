@@ -1,27 +1,86 @@
 # IRONCLAD Master Development Checklist
 
-## Current priority order (2026-11-23)
+## ACTIVE DEVELOPMENT DIRECTIVE — 2026-11-23: PLAYABLE BETA FIRST
 
-The owner has deferred autonomous agency combat. Keep the six fixed agency identities and saved records, but do not run an agency auto battler or recurring agency schedule. Finish individual AI robot names and verify saved-name migration, then continue core development. The core game and beta release remain incomplete.
+**Owner's current goal: release a reasonably complete, stable and enjoyable beta soon.** Do not expand into autonomous agency gameplay, criminal/economic simulations or new major modules until the existing playable game and its essential flows are complete and verified. Reduce scope, fix defects, streamline the UI, test thoroughly, and publish a usable beta.
 
-### Current AI work — individual names and agency challenge foundation
+**Authoritative priority order:** This directive supersedes older "Wastelands first", "foundation correction" and autonomous-agency-first work orders elsewhere in this file, README, DEVELOPMENT-ROADMAP.md or past Codex prompts. Older sections remain historical requirements, not instructions to start new features. Codex must not leave beta work to pursue future modules without explicit new direction.
 
-- [x] Ten ordinary AI world pilots have distinct stable names. Existing AI save and Hall of Fame names migrated in place without changing IDs, equipment, wins, progression, world IDs, or human records. Six local Arena opponents and default turn-combat enemies use names instead of serial-numbered or generic unit labels. Local tests pass; hosted AI save rows and the public Hall of Fame API show the new names in version 177.
-- [x] Agency autonomous execution entry points are removed from the active Worker, hosting cron config, and GitHub workflow. The unused agency engine and additive database tables remain available in source and storage; no player or agency save is deleted. Version 177 is live without the cron or internal tick route.
+### Priority 1 — Stabilize the beta core gameplay loop (P0, ACTIVE)
 
-- [ ] Six fixed agency names and classes are defined, and saved agency rivals can be challenged and ranked. A static roster path fills missing rivals on roster, challenge, or ranking reads without taking automatic turns. Local tests verify six per world and repeated-read identity preservation. Version 178 public rankings show six agency rivals on each of Seasonal, Blitz, and Eternal; repeated reads kept the counts stable. Hosted player challenges remain to be verified.
-- [x] The new-round agency character factory creates level-1 rivals with ordinary class starter gear, no special 300–725 BP calibration, zero earned credits, XP, and rebirth. Local tests verify previous-round archive handling, unchanged human saves, and static roster creation for Seasonal and Blitz round two. Eternal retains its first-round identity.
-- [x] Record player-versus-agency wins, losses, draws and retreats in an independent, once-per-battle ledger. A local route integration test now starts with no agency roster, creates six rivals through a player challenge, records the result, awards a single claim, and confirms repeat challenges do not duplicate rivals. Hosted player challenge remains unverified.
-- [ ] Named ordinary AI are verified in hosted save rows and the public Hall of Fame API. Check live Actives and robot profiles, direct agency challenges, and desktop and mobile layouts.
-- [ ] Autonomous agency progression, economic specializations, contracts, and the top-10 placement target are deferred under the latest instruction. Do not activate player penalties or recurring agency compute.
+- [ ] Verify authenticated login, session handling, server selection, character creation/loading, and persistence across refresh/reconnect; preserve existing player saves.
+- [ ] Run complete gameplay journeys: Garage → Explore → Wastelands (hunting, camp/dungeon encounters) → trusted turn combat → single-claim XP/credits/loot → equip/upgrade → level/rebirth → Hall of Fame.
+- [ ] Fix blockers in progression, character classes, equipment, Battle Power calculations, inventory/equipment constraints, consumables, victory/defeat, saved battles and rewards. Do not introduce broader systems as a substitute for fixing the core.
+- [ ] Verify all three world modes (Seasonal, Blitz and Eternal), save isolation, round rollover/archival and leaderboard ranking consistency.
+- [ ] Keep the six agency characters as **existing static, persistent NPC rivals**, each with its fixed name/class and genuine saved equipment. Maintain their player-challenge route, server isolation, Hall of Fame entries and one-time challenge result accounting. **Do not require autonomous agency farming, top-10 occupancy guarantees or agency economic specializations for beta.**
+- [ ] Verify actual hosted agency challenges on desktop/mobile; preserve existing agency UUIDs, player data and historical rankings. Existing legacy 300–725 BP tiers are compatibility data, not a new balancing mandate.
+- [ ] Fix user-facing errors, impossible actions, duplicated rewards, stale character displays and broken navigation encountered during end-to-end tests.
 
-### Next core priority — unified Forge Workshop (pending AI name verification)
+### Priority 2 — Simplify the global navigation (P0, beta usability)
 
-The initial `/blacksmith` consolidation is on `main`. Verify every existing operation, costs, persistence, restrictions, legacy saves and mobile workflow before removing duplicate links or screens. Do not mark this complete based on the merged interface alone.
+- [ ] Make top-level in-game links **NEWSPAPER · GARAGE · EXPLORE · HOF · ACTIVES**.
+- [ ] Remove redundant top-level **ARENA, RIVALS, FIELD MANUAL, SERVERS and CHARACTERS** links only after confirming alternate access through Explore, contextual UI or the account/world menu. Never strand world/character switching, help, logout, account controls or an essential game function.
+- [ ] **Explore** is the sole major hub for Arena Gate, Agency Rivals, Forge Workshop, Wastelands, Trader, Bank, Bounties, Build Lab and other implemented district activities.
+- [ ] Keep existing URLs and usable redirects/bookmarks; do **not** remove game pages or backend mechanics merely because a header link is redundant.
+- [ ] Test mounted game-frame navigation, reloads, back/forward, selected server/character, desktop and Android/narrow-phone layouts.
+
+### Priority 3 — Finish and verify the unified Forge Workshop (P0, beta usability)
+
+- [x] Blacksmith and Gemworks were initially combined into one Forge Workshop at `/blacksmith` (PR #24).
+- [ ] Verify working blacksmithing/crafting, salvage, repair, enhance, endow, socket insertion/removal, gems and any currently approved affix/enchant/temper/transmutation functionality.
+- [ ] Retain accurate costs, server-side item restrictions, inventory capacity, save revisions, confirmation prompts and real BP/stat updates; verify refresh/rollback and existing equipment compatibility.
+- [ ] Clearly disable or label **unconfigured** advanced odds/features (Greater Affix, enchant, temper, transmutation etc.), rather than inventing probabilities or calling the whole feature complete. Beta does not require finishing every advanced future forge mechanic.
+- [ ] After supported Forge actions are successfully tested, remove obsolete duplicate workshop links/screens; retain `/gems` compatibility as needed, and do not delete shared item engine code.
+- [ ] Verify the full signed-in workshop experience on desktop and mobile.
+
+### Priority 4 — Release-readiness, quality assurance and beta deployment (P0)
+
+- [ ] Run relevant automated tests, TypeScript checks, build checks, migration checks, no-duplicate rewards/claims and persistence regressions, including agency challenge tests.
+- [ ] Verify authenticated hosted gameplay with real test accounts and normal earned XP/credits (not merely seeded fixtures); test Wastelands, Forge, Garage, Arena, Hall of Fame and world selection in the published build.
+- [ ] Confirm mobile/Android responsive navigation, equipment inspection, scroll/touch targets, battle controls and error messages.
+- [ ] Audit broken links and experimental routes. Keep incomplete or dangerous systems disabled, unavailable, or clearly marked planned.
+- [ ] Record Git commit, migration status, deployed Site version, hosted checks, known limitations and source ZIP version. A green PR is **not** proof of deployment.
+- [ ] Publish a stable **beta** with the existing gameplay loop, useful navigation and functional workshop; defer optional deep-world systems instead of indefinitely postponing release.
+
+**Beta exit criteria:** A new player can create and persist a character, explore and fight, receive one trusted reward, equip and improve gear, level up, compete in rankings, challenge current agency NPCs, navigate on desktop/mobile and return later without data loss or game-breaking errors. Every required action is deployed and personally/automatically verified. Remaining optional systems may be listed as "Coming later."
+
+### Priority 5 — Post-beta economy foundation (P2, DEFERRED)
+
+- [ ] After a stable beta, build player-to-player market listings, escrow, item transfers, crafting input supply, fees, taxes/sinks and transaction history with atomic, world-scoped settlement.
+- [ ] Simulate currency inflation, cheating/duplication, buying/selling edge cases, inventory constraints and seasonal resets.
+- [ ] Add craftable/tradable temporary protections only when their target gameplay and balance rules are ready: **1, 3, 6 or 12 hours**, maximum 12 hours, activated via UTC expiry, premium-priced guaranteed NPC shop fallback and independent player-set market prices.
+
+### Late-stage roadmap — SIX autonomous, player-like agency NPCs (P3, DEFERRED UNTIL AFTER BETA)
+
+**Do not implement, schedule or activate these behaviors during the beta push.** Existing static NSA/CIA/FBI challengers and saved Hall of Fame results remain available.
+
+- [ ] Later upgrade the six agency rivals into truly autonomous NPC players, continuously progressing even with zero online humans through the **same** combat, equipment, loot, XP, credits, upgrades, level and rebirth systems as human players.
+- [ ] Restore an independently scheduled, bounded, cost-approved runner with worker health, durable tick leases, idempotence, safe pause and world isolation. Earlier code exists in `lib/agency-ai.ts`, but production execution was explicitly disabled in PR #32.
+- [ ] Preserve names/classes and saved identities. Seasonal/Blitz NPCs reset with rounds as human players do, retaining only archived previous-round standings; Eternal preserves ongoing progression.
+- [ ] Their objective is to remain genuinely competitive near the top of the Hall of Fame, **not** to receive manufactured rank/BP. Design target: at least 85% of hourly samples in top 10 across a rolling 30-day window **per world**; quantify this only after autonomy is running and there is meaningful competitive activity. Human players can exceed them.
+- [ ] CIA / CIA HQ: fictional contraband markets, supply, sales, risk and ledger entries after a real black-market economy exists.
+- [ ] FBI / FBI HQ: authentic investments, buying low/selling high with real gold, stock, profits **and** losses after a real marketplace exists.
+- [ ] NSA / NSA HQ: eligible player bounty/contract hunts; proposed Maim **4 hours** and Contract Kill **8 hours** incapacitation only after a legitimate victory plus configurable status-roll, with PvP eligibility, protections, cooldowns and anti-harassment rules. Not active in beta.
+- [ ] Only after complete safeguards and user-approved balance rules, integrate temporary protection items (1/3/6/12 hours max) against NSA and future attack categories; no indefinite shielding or stacking above the cap.
+- [ ] Validate world resets, real progression, complete fairness, action history, reward integrity, inactive-player scheduling, budget ceilings and sustained Hall of Fame rank monitoring before enabling NPC autonomy.
+
+### Other future modules — DOCUMENT ONLY, not beta release dependencies
+
+- [ ] **Law Enforcement:** PvE pressure from raids, investigations, arrests, asset seizures and jail; variables Crime Level, Heat, Territory Visibility and Corruption Rating; economic sink and balancing. Probability tables, penalties and live actions are **not** approved for beta.
+- [ ] **Business Investment:** alternative passive-income progression through clubs, warehouses, fictional casinos, transport and front businesses; employee hiring, upgrades, revenue, expenses, security and risks. No unlimited offline earnings. Planned until separately prioritized.
+- [ ] Guilds, territory control, city stocks/markets, advanced social features and world-boss chains remain post-beta design/backlog work unless individually required for the beta core.
+
+### Repository discipline
+
+- [ ] Fix conflicting headings and directives in README, DEVELOPMENT-ROADMAP.md and Codex task prompts so this beta-first order is not overridden by historical instructions.
+- [ ] Review old draft PRs #8, #9 and #11 for useful tested pieces, then close superseded drafts; do not blindly merge stale migrations.
+- [ ] Expand CI coverage as beta functionality warrants: navigation, Forge, agency **static challenges**, Wastelands, save integrity and world rollover. Do not make expensive recurring automation a beta prerequisite.
+- [ ] Track "implemented in GitHub", "passed local tests", "deployed" and "verified on hosted game" as separate statuses.
+- [ ] Stop feature expansion until the stable playable beta is published and its required user journeys pass.
 
 ## Core completion tracker (2026-11-15)
 
-The core game is **in progress**, not release complete. The latest reviewed `main` before this increment is `fe4dda7` (PR #19). Open draft PRs #8 and #9 contain older social/Wastelands branch work; #11 is a disabled autonomous-world planner and is deferred until after core completion. Existing Wastelands functionality on `main` is preserved.
+The core game is **in progress**, not release complete. This is a historical November 15 snapshot (then-current base `fe4dda7`, PR #19); consult the November 23 active directive above for current priorities. Open draft PRs #8 and #9 contain older social/Wastelands branch work; #11 is a disabled autonomous-world planner and is deferred until after core completion. Existing Wastelands functionality on `main` is preserved.
 
 - [x] AI pilots now enter the same server-calculated Battle Power standings as human robots, with separate saved AI builds and a visible AI label. A single tick commits their saves and ranking projections together. A bounded ranking-read catch-up adds existing saved AI pilots without requiring another human session. Their public profiles show the allowed equipped loadout and attributes; human accounts and rewards remain separate. The Actives page links each active AI pilot to its profile and shows combined activity with explicit human/AI counts. Local database tests verify mixed rankings, catch-up, search, profile details, one tick per world, and inactivity shutdown. Hosted signed-in pilot activity and visual checks remain open.
 
@@ -44,7 +103,7 @@ Local browser setup required the existing loopback demo gateway, a local-only `A
 Recovery note: `feature/raider-occupation-ascension-20261109` contains a camp-occupation schema and capped Ascension rule tests, but no capture/expiry integration. Its migration is numbered `0030`, which conflicts with the social branch's separate `0030`. Integrate the useful rules only with a new migration number and a fully tested occupation loop; do not apply either `0030` blindly.
 
 
-## ACTIVE DEVELOPMENT DIRECTIVE — WASTELANDS FIRST (2026-11-09)
+## HISTORICAL DEVELOPMENT DIRECTIVE — WASTELANDS FIRST (2026-11-09; superseded by 2026-11-23 priorities)
 
 **Owner decision:** Start building the Wastelands as Ironclad's next playable milestone now. The core loop is **Explore (Town) → Wastelands (Hunt / Discover) → server-owned turn-based PvE → XP, credits and item drops → Garage upgrades → Arena**. This section supersedes the previous "finish every foundation task before any expansion" *work ordering* without discarding necessary class, save, inventory, security and reward-integrity requirements.
 
@@ -200,7 +259,7 @@ The turn-based command interface, combat engine, and `/api/turn-battle` route al
 November 8 local integration pass: `scripts/test-turn-battle.mjs` runs the actual API route against migrated SQLite tables and verifies selected-character identity, saved equipment/class combat effects, combat actions, refresh, reward persistence, duplicate claims, full inventory, stale supplies, rebirth, slot reuse, and server changes. It also caught and fixed battle response versions being overwritten by the engine state. Hosted authenticated browser flow and battle panel mobile layout still require verification; ChatGPT sign-in encountered the identity provider's security verification in the available browser session.
 
 
-## CURRENT DEVELOPMENT PRIORITY — FOUNDATION CORRECTION (2026-11-06)
+## HISTORICAL DEVELOPMENT PRIORITY — FOUNDATION CORRECTION (2026-11-06; superseded by 2026-11-23 priorities)
 
 **P0: Complete and reconcile classes, level progression, attributes, items, equipment and their persisted combat effects BEFORE expanding the game.** This supersedes the earlier instruction to make login/session Phase 1 the active first task; keep remaining session regressions tracked, but do not start new PvP, guild, economy, bosses, world expansion, or visual redesign while this foundation is inconsistent.
 
@@ -388,7 +447,7 @@ Planning update (November 4, 2026). This is a long-term design backlog appended 
 - [ ] Balance design later: purchase prices, staff costs, upgrade curves, passive-income rates, settlement cadence, business caps, failure rates and security effects remain **TBD**.
 - [ ] Tests required before release: duplicate income prevention, offline passage, world rollover, employee wages, upgrades, ownership transfers, economic sinks and competing operations.
 
-**Development order:** Finish the six autonomous AI agency characters first; finish and verify the unified Forge Workshop second, removing obsolete navigation only after testing. Law Enforcement and Business Investment are separate **planned** expansion modules and must not be activated or implemented until explicitly prioritized. Business Investment is not a requirement for completing the AI or Forge work.
+**Current ordering:** The November 23 beta-first directive governs: stabilize the playable core, simplify navigation, verify the Forge, test and release beta; only then develop economy foundations, autonomous agency NPCs, Law Enforcement and Business Investment. These future modules must not delay beta.
 
 ### F. Delivery order and boundaries
 - [ ] AFTER the existing core checklist is built, validated and stable, first implement account identity and transaction/world isolation foundations; next guild/Dominion and fixed territories; then town/city supply chains and market simulation; then IXC economy and season-end recovery; then boss chain, world events, social/legacy displays and advanced wars.
