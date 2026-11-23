@@ -30,7 +30,7 @@ try {
   const agency=(await readFile('lib/agency-ai.ts','utf8')).replace("'./servers'","'./servers.mjs'")
     .replace("'./active-ai-engine.js'",`'${engine}'`).replace("'./hall-of-fame'","'./hall.mjs'");
   await writeFile(path.join(dir,'agency.mjs'),compile(agency));
-  const {advanceAgencyAi}=await import(pathToFileURL(path.join(dir,'agency.mjs')));
+  const {advanceAgencyAi,ensureAgencyRivals}=await import(pathToFileURL(path.join(dir,'agency.mjs')));
   const {hallOfFameStatements,readHallOfFame,aiHallUserId}=await import(pathToFileURL(path.join(dir,'hall.mjs')));
   const db = {
     prepare(query) {
@@ -109,6 +109,44 @@ try {
   const after=sql.prepare("SELECT state FROM active_ai_pilots WHERE server_id='seasonal-new' AND slot=10").get().state;
   assert.equal(JSON.parse(after).build.publicCharacterId,JSON.parse(before).build.publicCharacterId,'Scheduled turns keep identity.');
   assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM active_ai_pilots WHERE server_id='seasonal-new'").get().n,6);
+  const staticWorlds=[
+    {id:'seasonal-static',mode:'seasonal',roundNumber:2,cycleStartedAt:start,status:'online',isOpen:true},
+    {id:'blitz-static',mode:'blitz',roundNumber:2,cycleStartedAt:start,status:'online',isOpen:true},
+    {id:'eternal-static',mode:'eternal',roundNumber:1,cycleStartedAt:null,status:'online',isOpen:true},
+    {id:'first-static',mode:'seasonal',roundNumber:1,cycleStartedAt:start,status:'online',isOpen:true},
+  ];
+  for(const world of staticWorlds){
+    assert.equal(await ensureAgencyRivals(db,world,new Date(start).toISOString()),6);
+    const before=sql.prepare('SELECT slot,state,version FROM active_ai_pilots WHERE server_id=? ORDER BY slot').all(world.id);
+    assert.equal(before.length,6);
+    assert.deepEqual(before.map(row=>JSON.parse(row.state).build.name),agencyRivals.map(rival=>rival.name));
+    assert.ok(before.every(row=>JSON.parse(row.state).actions===0),'Static rivals never take automatic turns.');
+    for(const row of before){
+      const build=JSON.parse(row.state).build;
+      if(world.roundNumber>1){
+        assert.equal(build.progression.level,1);
+        assert.equal(build.progression.rebirth,0);
+        assert.equal(build.inventoryV2.silver,0);
+        assert.ok(globalThis.IroncladItems.power(build).total<300);
+      }else assert.equal(globalThis.IroncladItems.power(build).total,agencyRivals[row.slot-10].targetBP);
+    }
+    assert.equal((await readHallOfFame(db,world.id,{page:1,pageSize:25,search:''})).entries.length,6);
+    assert.equal(await ensureAgencyRivals(db,world,new Date(start+60_000).toISOString()),0);
+    const after=sql.prepare('SELECT slot,state,version FROM active_ai_pilots WHERE server_id=? ORDER BY slot').all(world.id);
+    assert.deepEqual(after,before,'Repeated roster reads preserve saved AI state and identity.');
+  }
+  const partialWorld={id:'partial-static',mode:'eternal',roundNumber:1,cycleStartedAt:null,status:'online',isOpen:true};
+  const existingPilot=createAiPilot(10,new Date(start-1000).toISOString());
+  existingPilot.wins=4;
+  const existingState=JSON.stringify(existingPilot);
+  sql.prepare('INSERT INTO active_ai_pilots VALUES (?,?,?,?,?)').run(partialWorld.id,10,existingState,9,new Date(start-1000).toISOString());
+  assert.equal(await ensureAgencyRivals(db,partialWorld,new Date(start).toISOString()),5);
+  const preserved=sql.prepare('SELECT state,version FROM active_ai_pilots WHERE server_id=? AND slot=10').get(partialWorld.id);
+  assert.equal(preserved.state,existingState,'Static seeding preserves previously saved rival progress.');
+  assert.equal(preserved.version,9);
+  assert.equal((await readHallOfFame(db,partialWorld.id,{page:1,pageSize:25,search:''})).entries.length,6);
+  assert.equal(sql.prepare('SELECT COUNT(*) AS n FROM active_agency_ticks').get().n,3,'Roster creation does not schedule agency combat.');
+  console.log('PASS: six static agency rivals appear once per world, retain their saves, and receive normal new-round starts.');
   console.log('PASS: six agency rivals act on a server schedule without human presence and without duplicate ticks.');
   console.log('PASS: Seasonal and Blitz start fresh with normal gear; Eternal and archived rankings keep their identities.');
 }finally{sql.close();await rm(dir,{recursive:true,force:true})}

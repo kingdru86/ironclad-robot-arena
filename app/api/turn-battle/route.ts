@@ -6,6 +6,7 @@ import {applyServerRate} from '../../../lib/server-rates';
 import {wastelandRegions,wastelandRegionFor,campResetWindow} from '../../../lib/wastelands';
 import {rollWastelandEncounter} from '../../../lib/wasteland-encounters';
 import {agencyRivalStartSlot,aiPilotLimit} from '../../../lib/active-ai-engine.js';
+import {ensureAgencyRivals} from '../../../lib/agency-ai';
 import '../../../public/game/items-engine.js';
 import '../../../public/game/turn-combat.js';
 
@@ -159,6 +160,7 @@ export async function POST(request:Request){
    let aiOpponent:any=null;
    if(body.source==='agency-rival'){
     if(body.aiSlot===undefined||body.aiSlot<agencyRivalStartSlot||body.aiSlot>=aiPilotLimit)return json({error:'Invalid rival.'},400);
+    await ensureAgencyRivals(db,server);
     const ai=await db.prepare('SELECT state FROM active_ai_pilots WHERE server_id=? AND slot=?').bind(serverId,body.aiSlot).first<{state:string}>();
     if(!ai)return json({error:'Agency rival has not appeared in this world yet. Try again shortly.'},409);
     aiOpponent=JSON.parse(ai.state)?.build;

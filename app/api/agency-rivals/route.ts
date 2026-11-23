@@ -4,6 +4,7 @@ import {getSelectedServerSave} from '../../../lib/server-saves';
 import {getPlayableServer} from '../../../lib/servers';
 import {getPlayContext} from '../../../lib/play-context';
 import {agencyRivals,agencyRivalStartSlot} from '../../../lib/active-ai-engine.js';
+import {ensureAgencyRivals} from '../../../lib/agency-ai';
 
 export const dynamic='force-dynamic';
 const json=(body:unknown,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'private, no-store'}});
@@ -13,9 +14,11 @@ export async function GET(){
  if(!env.DB)return json({error:'Rival records unavailable.'},503);
  try{
   const {serverId,save}=await getSelectedServerSave(user.userId);
-  if(!serverId||!save||!await getPlayableServer(serverId))return json({error:'Select a playable world.'},409);
+  const world=serverId?await getPlayableServer(serverId):null;
+  if(!serverId||!save||!world)return json({error:'Select a playable world.'},409);
   const context=await getPlayContext(user.userId,serverId);
   if(!context)return json({error:'Select your character first.'},409);
+  await ensureAgencyRivals(env.DB,world);
   const rows=(await env.DB.prepare("SELECT slot,state FROM active_ai_pilots WHERE server_id=? AND slot BETWEEN 10 AND 15 ORDER BY slot")
    .bind(serverId).all()).results??[];
   const results=(await env.DB.prepare(`SELECT ai_slot,
