@@ -21,7 +21,7 @@ export default async function ActivesPage() {
     <main className="actives-main">
       <div className="portal-eyebrow">IRONCLAD / LIVE NETWORK</div>
       <h1>ACTIVE<br/><em>PILOTS.</em></h1>
-      <p className="actives-intro">Human pilots appear after a recent game heartbeat. Agency AI rivals appear when their independent schedule is active; ordinary AI pilots act while a human is present.</p>
+      <p className="actives-intro">Human pilots appear after a recent game heartbeat. Named AI pilots act while a human is present in their world. Agency rivals remain challenge-only.</p>
       <div className="actives-summary"><span><b /> NETWORK ONLINE</span><strong>{pilots.length + aiPilots.length}</strong><small>{pilots.length} HUMAN · {aiPilots.length} AI</small></div>
       {unavailable ? <div className="actives-empty">The live pilot network is temporarily unavailable.</div> : pilots.length + aiPilots.length === 0 ? <div className="actives-empty">No pilots are currently broadcasting an active signal.</div> : <div className="actives-worlds">
         {groups.map(group => <section key={group.mode} className="actives-world">

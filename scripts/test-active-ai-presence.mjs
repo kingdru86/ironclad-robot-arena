@@ -19,6 +19,7 @@ try {
   sql.prepare("INSERT INTO server_settings VALUES ('vanguard','Seasonal','seasonal',1,1,'online')").run();
   sql.prepare("INSERT INTO server_settings VALUES ('forge','Blitz','blitz',1,1,'online')").run();
   const engine = pathToFileURL(path.resolve('lib/active-ai-engine.js')).href;
+  const {standardAiNames,createAiPilot}=await import(engine);
   const source = (await readFile('lib/active-ai.ts','utf8'))
     .replace("'./servers'", "'./servers.mjs'")
     .replace("'./active-ai-engine.js'", `'${engine}'`)
@@ -65,13 +66,13 @@ try {
   assert.equal(mixed.entries.length,11);
   assert.ok(mixed.entries.some(entry=>entry.name==='HUMAN ACE'));
   assert.equal(mixed.entries.find(entry=>entry.name==='HUMAN ACE').isAi,false);
-  assert.equal((await readHallOfFame(db,'vanguard',{page:1,pageSize:25,search:'VEX-'})).entries.length,1);
+  assert.equal((await readHallOfFame(db,'vanguard',{page:1,pageSize:25,search:'Vex Mercer'})).entries.length,1);
   const activeRoster=await readActiveAi(db,now);
   assert.equal(activeRoster.length,10);
   const robotRows=sql.prepare("SELECT slot,state FROM active_ai_pilots WHERE server_id='vanguard' AND slot<10 ORDER BY slot").all();
   const robotNames=robotRows.map(row=>JSON.parse(row.state).build.name);
   assert.equal(new Set(robotNames).size,10,'Standard AI usernames must be unique per world.');
-  assert.ok(robotNames.every(name=>!/AI Pilot/.test(name)),'No generic pilot labels remain.');
+  assert.deepEqual(robotNames,standardAiNames,'All ten AI robots have stable individual names.');
   assert.ok(robotNames.every(name=>name.length<=18),'Robot username must fit public profile name limits.');
   assert.deepEqual(activeRoster.slice(0,10).map(pilot=>pilot.callsign),robotNames,'Actives shows saved robot usernames.');
   // Simulate a preexisting pilot and verify its UUID and wins survive a one-time rename.
@@ -84,22 +85,21 @@ try {
   const renamedPilot=JSON.parse(sql.prepare("SELECT state FROM active_ai_pilots WHERE server_id='vanguard' AND slot=7").get().state);
   assert.equal(renamedPilot.build.publicCharacterId,legacyId);
   assert.equal(renamedPilot.wins,9);
-  assert.ok(renamedPilot.build.name.startsWith('VOIDRIDER-'),'Legacy pilot gets its slot-specific robot handle.');
-  assert.equal((await readHallOfFame(db,'vanguard',{page:1,pageSize:25,search:'VOIDRIDER-'})).entries.length,1);
+  assert.equal(renamedPilot.build.name,'Vale Drifter','Legacy pilot gets its individual name.');
+  assert.equal((await readHallOfFame(db,'vanguard',{page:1,pageSize:25,search:'Vale Drifter'})).entries.length,1);
 
   assert.equal(sql.prepare("SELECT MIN(version) AS n FROM active_ai_pilots WHERE server_id='vanguard'").get().n,2);
   assert.equal(await advanceActiveAi(db,'vanguard',now+100_000),0,'Pilots stop after the human heartbeat expires.');
   assert.equal((await readActiveAi(db,now+100_000)).length,0);
-  assert.equal((await readHallOfFame(db,'vanguard',{page:1,pageSize:25,search:'VEX-'})).entries.length,1,
+  assert.equal((await readHallOfFame(db,'vanguard',{page:1,pageSize:25,search:'Vex Mercer'})).entries.length,1,
     'Saved AI competitors remain ranked while they are idle.');
   sql.prepare("DELETE FROM hall_of_fame_entries WHERE user_id='__ironclad_ai_pilots__'").run();
   assert.equal(await reconcileAiHallOfFame(db,{id:'vanguard',mode:'seasonal',roundNumber:1}),10,
     'A public ranking read can restore missing AI projections without a new AI turn.');
-  assert.equal((await readHallOfFame(db,'vanguard',{page:1,pageSize:25,search:'VEX-'})).entries.length,1);
+  assert.equal((await readHallOfFame(db,'vanguard',{page:1,pageSize:25,search:'Vex Mercer'})).entries.length,1);
   assert.equal(await reconcileAiHallOfFame(db,{id:'vanguard',mode:'seasonal',roundNumber:1}),0,
     'Repeated ranking reads do not rewrite current AI entries.');
   sql.prepare("DELETE FROM player_presence WHERE user_id='human'").run();
-  const {createAiPilot}=await import(engine);
   const agencyAt=new Date(now-6*60_000).toISOString();
   const agency=createAiPilot(10,agencyAt,()=>crypto.randomUUID(),{agencyStart:'fresh'});
   sql.prepare('INSERT INTO active_ai_pilots(server_id,slot,state,version,last_action_at) VALUES (?,?,?,?,?)')

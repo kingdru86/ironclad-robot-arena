@@ -1,20 +1,21 @@
 # IRONCLAD Master Development Checklist
 
-## Current priority order (2026-11-22)
+## Current priority order (2026-11-23)
 
-The owner's latest priority directive supersedes older queues below: finish and verify the six agency rivals, then finish and verify the Forge Workshop. Stop after documenting the planned Law Enforcement System; do not activate it. The core game and beta release remain incomplete.
+The owner has deferred autonomous agency combat. Keep the six fixed agency identities and saved records, but do not run an agency auto battler or recurring agency schedule. Finish individual AI robot names and verify saved-name migration, then continue core development. The core game and beta release remain incomplete.
 
-### Priority 1 — six autonomous agency rivals (in progress)
+### Current AI work — individual names and agency challenge foundation
 
-- [x] Six fixed names, agencies and classes have persistent, separate saves in each world; players can start a challenge against them and their equipped BP appears in the normal Hall of Fame.
-- [x] The Worker implements a per-world, one-minute agency schedule with independent D1 leases. Local database tests verify world isolation, duplicate-tick protection, ordinary AI presence rules and ranking projections. The hosted Site has not executed its native Cron Trigger despite a successful deployment. A signed GitHub Actions fallback and endpoint are implemented and tested, but automatic GitHub scheduling is disabled because this private repository can incur recurring Actions charges beyond its included allowance. Live unattended execution is blocked until a supported no-charge host schedule is verified or the owner approves the compute cost.
-- [x] New Seasonal and Blitz rounds create level-1 agency rivals with ordinary class starter gear, no special 300–725 BP calibration, zero earned credits, XP and rebirth, and fresh identity. The previous round's saved rivals and Hall of Fame entries remain archived. Eternal retains its saves. Local tests exercise the real Seasonal rollover and fresh agency creation, including ending old battles and preserving human saves; a hosted rollover has not been observed.
+- [x] Ten ordinary AI world pilots have distinct stable names. Existing AI save and Hall of Fame names migrate in place without changing IDs, equipment, wins, progression, world IDs, or human records. Six local Arena opponents and default turn-combat enemies use names instead of serial-numbered or generic unit labels. Local migration and combat-name tests pass; hosted migration remains to be verified.
+- [x] Agency autonomous execution entry points are removed from the active Worker, hosting cron config, and GitHub workflow. The unused agency engine and additive database tables remain available in source and storage; no player or agency save is deleted. Production deployment remains to be verified.
+
+- [ ] Six fixed agency names and classes are defined, and saved agency rivals can be challenged and ranked. The live roster is not yet verified; without an autonomous scheduler, a separate static roster creation path is still needed for worlds with no agency save.
+- [x] The new-round agency character factory creates level-1 rivals with ordinary class starter gear, no special 300–725 BP calibration, zero earned credits, XP, and rebirth. Local tests verify previous-round archive handling and unchanged human saves. Static roster creation for new rounds remains unwired while autonomous play is deferred.
 - [x] Record player-versus-agency wins, losses, draws and retreats in an independent, once-per-battle ledger; the Rivals page shows this record separately from autonomous PvE wins/losses. Local route tests verify victory, retreat and duplicate-claim behavior. Hosted player challenge remains unverified.
-- [ ] Verify autonomous combat, legitimate progression, shop and enhancement decisions, and seasonal resets on the hosted site. Check mobile and desktop Actives, Rivals, profiles and Hall of Fame.
-- [ ] Establish and verify an approved unattended schedule that produces fresh agency ticks on all three live worlds. Admin status must show all six agency pilots healthy per world; resolve any hosting or workflow errors before calling Priority 1 operational.
-- [ ] Implement approved CIA/FBI/NSA specializations and contract protection when their economic and status-effect rules are defined; do not activate unbalanced player penalties. Measure the top-10 placement goal over time without ranking or BP manipulation.
+- [ ] Verify named ordinary AI in live Actives, profiles, and Hall of Fame; verify direct agency challenges where agency rosters exist. Check desktop and mobile.
+- [ ] Autonomous agency progression, economic specializations, contracts, and the top-10 placement target are deferred under the latest instruction. Do not activate player penalties or recurring agency compute.
 
-### Priority 2 — unified Forge Workshop (pending Priority 1)
+### Next core priority — unified Forge Workshop (pending AI name verification)
 
 The initial `/blacksmith` consolidation is on `main`. Verify every existing operation, costs, persistence, restrictions, legacy saves and mobile workflow before removing duplicate links or screens. Do not mark this complete based on the merged interface alone.
 

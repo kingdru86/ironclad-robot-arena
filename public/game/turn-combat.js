@@ -39,7 +39,7 @@
   const enemyBuild=structuredClone(options.opponentBuild||build);
   // Mirror the equipped item tier. Clearing inventory silently gave the enemy
   // legacy fallback weapon damage, far above a starter's actual item damage.
-  if(!options.opponentBuild)enemyBuild.name=({'regular':'Patrol Unit','elite':'Elite Sentinel','enhanced':'Enhanced Reaver','boss':'Arena Commander','uber':'Uber Guardian','world':'World Destroyer'})[tier];
+  if(!options.opponentBuild)enemyBuild.name=({'regular':'Rook Sentinel','elite':'Voss Enforcer','enhanced':'Nyx Reaver','boss':'Commander Ash','uber':'Guardian Vega','world':'Destroyer Hex'})[tier];
   if(!options.opponentBuild)enemyBuild.weapon=({'regular':0,'elite':1,'enhanced':2,'boss':1,'uber':1,'world':1})[tier];
   if(!options.opponentBuild)enemyBuild.archetype='strength';
   if(!options.opponentBuild)enemyBuild.attributes={strength:12,intelligence:12,willpower:12,dexterity:12};
