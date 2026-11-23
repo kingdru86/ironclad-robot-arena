@@ -12,6 +12,10 @@ See the full priority and acceptance gate in [MASTER-CHECKLIST.md](./MASTER-CHEC
 
 Authenticated users should keep their session through page refreshes and return to their last valid server, character, and destination. After 18 minutes of no meaningful activity, show a warning; after 20 minutes, end the session and require reauthentication.
 
+## Planned post-beta expansion — Elemental Pantheon
+
+[**Elemental Pantheon & War of the Ten Thrones — Design specification**](./ELEMENTAL-PANTHEON-DESIGN.md) documents the proposed ten elemental realms, eight ascension ranks per realm, permanent one-element godhood, optional near-impossible legendary god NPC challenges with Rank I failure resets, same-element player throne wars, and a separate one-per-world Supreme Ruler competition. **Design only: not implemented or deployed; the playable beta comes first.**
+
 ## Development workflow
 See [MASTER-CHECKLIST.md](MASTER-CHECKLIST.md) and [CODEX-INSTRUCTIONS.md](CODEX-INSTRUCTIONS.md).
 
