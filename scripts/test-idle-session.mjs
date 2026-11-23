@@ -28,6 +28,8 @@ try{
   await sessionGate(request('/actives'),db,forwarded=>{assert.equal(forwarded.headers.get('oai-authenticated-user-id'),null);return new Response('public-actives');},1000);
   await sessionGate(request('/robots/public-robot-id'),db,forwarded=>{assert.equal(forwarded.headers.get('oai-authenticated-user-id'),null);return new Response('public-profile');},1000);
   assert.equal(await (await sessionGate(request('/api/hall-of-fame'),db,()=>new Response('public-rankings'),1000)).text(),'public-rankings');
+  assert.equal(await (await sessionGate(request('/api/internal/agency-tick',{method:'POST',user:null}),db,
+    ()=>new Response('signed-workflow-route'),1000)).text(),'signed-workflow-route');
   const cookie=await issue();
   await sessionGate(request('/',{cookie}),db,forwarded=>{assert.equal(forwarded.headers.get('oai-authenticated-user-id'),'pilot-a');return new Response('public');},1000);
   await sessionGate(request('/hall-of-fame',{cookie}),db,forwarded=>{assert.equal(forwarded.headers.get('oai-authenticated-user-id'),'pilot-a');return new Response('signed-in-hall');},1000);
