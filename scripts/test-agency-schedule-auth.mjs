@@ -17,7 +17,7 @@ try {
   const now=Date.now(),seconds=Math.floor(now/1000);
   const claims={iss:'https://token.actions.githubusercontent.com',aud:'ironclad-agency-ai',
     repository_id:'1435429367',repository:'kingdru86/ironclad-robot-arena',ref:'refs/heads/main',
-    workflow_ref:'kingdru86/ironclad-robot-arena/.github/workflows/agency-ai-tick.yml@refs/heads/main',
+    workflow_ref:'kingdru86/ironclad-robot-arena/.github/workflows/agency-rival-schedule.yml@refs/heads/main',
     event_name:'schedule',iat:seconds,nbf:seconds,exp:seconds+300};
   const encode=value=>Buffer.from(JSON.stringify(value)).toString('base64url');
   const sign=async payload=>{

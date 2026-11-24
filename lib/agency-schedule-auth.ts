@@ -1,7 +1,7 @@
 const issuer='https://token.actions.githubusercontent.com';
 const audience='ironclad-agency-ai';
 const repositoryId='1435429367';
-const workflowRef='kingdru86/ironclad-robot-arena/.github/workflows/agency-ai-tick.yml@refs/heads/main';
+const workflowRef='kingdru86/ironclad-robot-arena/.github/workflows/agency-rival-schedule.yml@refs/heads/main';
 const jwksUrl=issuer+'/.well-known/jwks';
 
 function decode(part:string):Uint8Array<ArrayBuffer> {
