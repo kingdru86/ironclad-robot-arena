@@ -14,6 +14,12 @@ export default async function ActivesPage() {
   let aiPilots: Awaited<ReturnType<typeof readActiveAi>> = [];
   let unavailable = false;
   try { [pilots, aiPilots] = await Promise.all([readPublicActives(env.DB), readActiveAi(env.DB)]); } catch { unavailable = true; }
+  const actionLabels: Record<string,string> = {
+    start: 'Started a hunt', attack: 'Attacked in combat', skill: 'Used a combat skill',
+    item: 'Used a combat item', victory: 'Won a battle', defeat: 'Lost a battle',
+    draw: 'Finished a drawn battle', buy: 'Bought equipment', enhance: 'Enhanced a weapon',
+    rebirth: 'Rebirthed',
+  };
   const groups = ['seasonal','blitz','eternal'].map(mode => ({ mode, pilots: pilots.filter(pilot => pilot.worldMode === mode),
     aiPilots: aiPilots.filter(ai => ai.worldMode === mode) }));
   return <div className="portal-shell actives-shell">
@@ -27,7 +33,7 @@ export default async function ActivesPage() {
         {groups.map(group => <section key={group.mode} className="actives-world">
           <header><span>{group.mode.toUpperCase()}</span><strong>{group.pilots.length} HUMAN · {group.aiPilots.length} AI</strong></header>
           <div>{group.pilots.length + group.aiPilots.length ? <>{group.pilots.map(pilot => <article key={`${pilot.worldId}:${pilot.callsign}`}><i /><span><strong>{pilot.callsign}</strong><small>{pilot.worldName}</small></span><b>ACTIVE</b></article>)}
-            {group.aiPilots.map(ai => <article key={`${ai.worldId}:${ai.callsign}`} className="actives-ai"><i /><span><a href={`/robots/${ai.publicCharacterId}`}>{ai.callsign}</a><small>Level {ai.level} · {ai.battlePower} BP · {ai.wins} wins</small></span><b>AI</b></article>)}</> : <p>NO ACTIVE SIGNALS</p>}</div>
+            {group.aiPilots.map(ai => <article key={`${ai.worldId}:${ai.callsign}`} className="actives-ai"><i /><span><a href={`/robots/${ai.publicCharacterId}`}>{ai.callsign}</a><small>Level {ai.level} · {ai.battlePower} BP · {ai.wins} wins</small><small>{ai.lastAction ? (actionLabels[ai.lastAction] ?? 'Combat activity') : 'No action details recorded yet'} · <time dateTime={ai.lastActionAt}>{ai.lastActionAt ? new Date(ai.lastActionAt).toLocaleString('en-US', { timeZone: 'UTC', month:'short', day:'numeric', hour:'2-digit', minute:'2-digit', timeZoneName:'short' }) : 'Time unknown'}</time></small></span><b>AI</b></article>)}</> : <p>NO ACTIVE SIGNALS</p>}</div>
         </section>)}
       </div>}
     </main>

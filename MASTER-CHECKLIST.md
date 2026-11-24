@@ -10,6 +10,12 @@ The owner's latest direction supersedes the static-agency deferral below. The si
 - [ ] Simplify the main game navigation while retaining world/character switching, account actions, help and direct URLs. Verify desktop and narrow-phone access.
 - [ ] The signed-in header now has Newspaper, Garage, Explore, HOF and Actives on every page, including Home, HOF, Actives, world/character selection and Admin. Arena Gate and Forge Workshop remain in Explore; Agency Rivals are linked from Arena Gate. The Account menu keeps world/robot switching, Field Manual, Admin and Sign Out. TypeScript and production build pass; authenticated desktop and mobile layout checks remain open.
 
+## OWNER REPORT — 2026-11-24: AI PILOTS APPEAR STATIC (OPEN LIVE VERIFICATION)
+
+- [ ] **Primary blocker:** Scheduled GitHub Actions `schedule` events have not reliably fired; manual signed dispatch works, but unattended advancement remains unverified. Diagnose actual scheduled run delivery, ensure dispatch is operational, and confirm independent time-separated world save versions / levels / XP / gear / BP change without human traffic. Do not claim cron is fixed from a UI patch alone.
+- [x] Persist server-recorded last AI action for both standard active pilots and autonomous agency rivals, and expose timestamp/action on the Actives page so the user can distinguish genuine combat, shopping, enhancing and rebirth from an idle nameplate. Prior saves will initially lack the new lastActivity field until their next real AI turn.
+- [ ] Validate hosted Actives, public character profiles and Hall of Fame over several genuine scheduler periods, not just an instant page reload; investigate AI stuck in battles, flat rewards, equipment decisions, or standings if saved action timestamps advance without meaningful stat changes.
+
 ## ACTIVE DEVELOPMENT DIRECTIVE — 2026-11-23: PLAYABLE BETA FIRST
 
 **Owner's current goal: release a reasonably complete, stable and enjoyable beta soon.** Do not expand into autonomous agency gameplay, criminal/economic simulations or new major modules until the existing playable game and its essential flows are complete and verified. Reduce scope, fix defects, streamline the UI, test thoroughly, and publish a usable beta.

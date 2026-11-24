@@ -31,7 +31,11 @@ export async function advanceActiveAi(db: any, serverId: string, now = Date.now(
     const existing = bySlot.get(slot);
     const pilot = existing ? JSON.parse(existing.state) : createAiPilot(slot, timestamp);
     if (existing) migratePilotName(pilot,slot);
-    const advanced = advanceAiPilot(pilot, { now: timestamp, rateMultiplier: server.rateMultiplier }).pilot;
+    const actionResult = advanceAiPilot(pilot, { now: timestamp, rateMultiplier: server.rateMultiplier });
+    const advanced = actionResult.pilot;
+    Object.assign(advanced, { lastActivity: { action: actionResult.action, at: timestamp,
+      ...(actionResult.item ? { item: actionResult.item } : {}),
+      ...(actionResult.battleAction ? { battleAction: actionResult.battleAction } : {}) } });
     builds.push(advanced.build);
     updates.push(db.prepare(`INSERT INTO active_ai_pilots(server_id,slot,state,version,last_action_at)
       VALUES (?,?,?,1,?) ON CONFLICT(server_id,slot) DO UPDATE SET state=excluded.state,
@@ -43,7 +47,7 @@ export async function advanceActiveAi(db: any, serverId: string, now = Date.now(
   return agencyRivalStartSlot;
 }
 
-export type ActiveAiPilot = { callsign: string; worldId: string; worldMode: 'seasonal'|'blitz'|'eternal'; publicCharacterId: string; level: number; wins: number; battlePower: number };
+export type ActiveAiPilot = { callsign: string; worldId: string; worldMode: 'seasonal'|'blitz'|'eternal'; publicCharacterId: string; level: number; wins: number; battlePower: number; lastActionAt: string; lastAction: string | null };
 
 export async function readActiveAi(db: any, now = Date.now()): Promise<ActiveAiPilot[]> {
   if (!db) return [];
@@ -52,7 +56,9 @@ export async function readActiveAi(db: any, now = Date.now()): Promise<ActiveAiP
   const rows = (await db.prepare(`SELECT b.server_id, b.slot,s.mode AS world_mode,h.public_character_id,h.battle_power,
       CAST(json_extract(b.state,'$.build.progression.level') AS INTEGER) AS level,
       CAST(json_extract(b.state,'$.wins') AS INTEGER) AS wins,
-      json_extract(b.state,'$.build.name') AS name
+      json_extract(b.state,'$.build.name') AS name,
+      b.last_action_at AS last_action_at,
+      json_extract(b.state,'$.lastActivity.action') AS last_action
     FROM active_ai_pilots b JOIN server_settings s ON s.server_id=b.server_id
     JOIN hall_of_fame_entries h ON h.world_id=b.server_id AND h.user_id='__ironclad_ai_pilots__' AND h.character_slot=b.slot
     WHERE s.is_active=1 AND s.is_open=1 AND s.status='online' AND (
@@ -63,5 +69,7 @@ export async function readActiveAi(db: any, now = Date.now()): Promise<ActiveAiP
     ORDER BY b.server_id,b.slot LIMIT 48`).bind(cutoff, cutoff, agencyCutoff).all()).results ?? [];
   return rows.map((row: any) => ({ callsign: String(row.name),
     worldId: String(row.server_id), worldMode: row.world_mode, publicCharacterId: String(row.public_character_id),
-    level: Math.max(1, Number(row.level) || 1), wins: Math.max(0, Number(row.wins) || 0), battlePower: Math.max(0, Number(row.battle_power) || 0) }));
+    level: Math.max(1, Number(row.level) || 1), wins: Math.max(0, Number(row.wins) || 0), battlePower: Math.max(0, Number(row.battle_power) || 0),
+    lastActionAt: String(row.last_action_at ?? ''),
+    lastAction: typeof row.last_action === 'string' ? row.last_action : null }));
 }
