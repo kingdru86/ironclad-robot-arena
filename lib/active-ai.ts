@@ -33,9 +33,9 @@ export async function advanceActiveAi(db: any, serverId: string, now = Date.now(
     if (existing) migratePilotName(pilot,slot);
     const actionResult = advanceAiPilot(pilot, { now: timestamp, rateMultiplier: server.rateMultiplier });
     const advanced = actionResult.pilot;
-    advanced.lastActivity = { action: actionResult.action, at: timestamp,
+    Object.assign(advanced, { lastActivity: { action: actionResult.action, at: timestamp,
       ...(actionResult.item ? { item: actionResult.item } : {}),
-      ...(actionResult.battleAction ? { battleAction: actionResult.battleAction } : {}) };
+      ...(actionResult.battleAction ? { battleAction: actionResult.battleAction } : {}) } });
     builds.push(advanced.build);
     updates.push(db.prepare(`INSERT INTO active_ai_pilots(server_id,slot,state,version,last_action_at)
       VALUES (?,?,?,1,?) ON CONFLICT(server_id,slot) DO UPDATE SET state=excluded.state,
