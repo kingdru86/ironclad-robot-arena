@@ -9,12 +9,6 @@ const publicLinks = [
   { section: 'hall', label: 'HOF', href: '/hall-of-fame' },
   { section: 'actives', label: 'ACTIVES', href: '/actives' },
 ] as const;
-const selectionLinks = [
-  { section: 'servers', label: 'SERVERS', href: '/servers' },
-  { section: 'characters', label: 'CHARACTERS', href: '/characters' },
-  { section: 'hall', label: 'HOF', href: '/hall-of-fame' },
-  { section: 'actives', label: 'ACTIVES', href: '/actives' },
-] as const;
 const gameLinks = [
   { section: 'newspaper', label: 'NEWSPAPER', href: '/newspaper' },
   { section: 'garage', label: 'GARAGE', href: '/garage' },
@@ -37,20 +31,20 @@ export default async function PublicSiteHeader({
   callsign?: string;
 }) {
   const user = userId ? { userId } : await getChatGPTUser();
-  const links = variant === 'selection' ? selectionLinks : variant === 'public' ? publicLinks : variant === 'admin' ? [...gameLinks, { section: 'admin', label: 'ADMIN', href: '/admin' }] : gameLinks;
+  const headerVariant = user ? 'game' : variant;
+  const links = user ? gameLinks : publicLinks;
 
-  return <header className={`portal-header welcome-header public-site-header site-header-${variant}`} data-auth={user ? 'player' : 'guest'}>
+  return <header className={`portal-header welcome-header public-site-header site-header-${headerVariant}`} data-auth={user ? 'player' : 'guest'}>
     <a className="portal-brand" href={user ? '/newspaper' : '/'} aria-label="Ironclad home">
       <span>I</span> IRONCLAD <i>™</i>
     </a>
-    <SiteNav links={links} current={current} inGame={variant === 'game'} />
+    <SiteNav links={links} current={current} inGame={headerVariant === 'game'} />
     <div className="portal-header-right welcome-header-action">
       {user ? <>
-        {variant === 'public' && <a className="welcome-register" href="/play">ENTER ARENA</a>}
         {callsign && <span className="site-pilot-label">PILOT / {callsign.toUpperCase()}</span>}
         <details className="site-account-menu"><summary>ACCOUNT</summary><nav aria-label="Account and help">
           <a href="/servers">SWITCH WORLD</a><a href="/characters">SWITCH ROBOT</a><a href="/field-manual">FIELD MANUAL</a>
-          <AccountActions userId={user.userId} showAdmin={variant !== 'admin'} />
+          <AccountActions userId={user.userId} />
         </nav></details>
       </> : guestAction === 'login'
         ? <a className="welcome-register" href="/login">SIGN IN</a>
