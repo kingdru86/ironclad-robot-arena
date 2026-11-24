@@ -62,7 +62,12 @@ export async function advanceAgencyAi(db: any, now = Date.now(), suppliedWorlds?
       const existing = bySlot.get(slot);
       if (!existing) throw Error(`Agency rival slot ${slot} could not be created in ${world.id}.`);
       const pilot = JSON.parse(existing.state);
-      const next = advanceAiPilot(pilot,{now:timestamp,rateMultiplier:world.rateMultiplier}).pilot;
+      const advanced = advanceAiPilot(pilot,{now:timestamp,rateMultiplier:world.rateMultiplier});
+      const next = advanced.pilot;
+      // Persist the actual engine action, not a fabricated presence status.
+      next.lastActivity = { action: advanced.action, at: timestamp,
+        ...(advanced.item ? { item: advanced.item } : {}),
+        ...(advanced.battleAction ? { battleAction: advanced.battleAction } : {}) };
       builds[slot] = next.build;
       updates.push(db.prepare(`INSERT INTO active_ai_pilots(server_id,slot,state,version,last_action_at)
         VALUES (?,?,?,1,?) ON CONFLICT(server_id,slot) DO UPDATE SET state=excluded.state,
