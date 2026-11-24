@@ -65,9 +65,9 @@ export async function advanceAgencyAi(db: any, now = Date.now(), suppliedWorlds?
       const advanced = advanceAiPilot(pilot,{now:timestamp,rateMultiplier:world.rateMultiplier});
       const next = advanced.pilot;
       // Persist the actual engine action, not a fabricated presence status.
-      next.lastActivity = { action: advanced.action, at: timestamp,
+      Object.assign(next, { lastActivity: { action: advanced.action, at: timestamp,
         ...(advanced.item ? { item: advanced.item } : {}),
-        ...(advanced.battleAction ? { battleAction: advanced.battleAction } : {}) };
+        ...(advanced.battleAction ? { battleAction: advanced.battleAction } : {}) } });
       builds[slot] = next.build;
       updates.push(db.prepare(`INSERT INTO active_ai_pilots(server_id,slot,state,version,last_action_at)
         VALUES (?,?,?,1,?) ON CONFLICT(server_id,slot) DO UPDATE SET state=excluded.state,
