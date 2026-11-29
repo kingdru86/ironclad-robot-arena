@@ -472,10 +472,13 @@
   const archetype=training.profile.primary||'strength',primary=attributes[archetype];
   const passive=['assault-calibration','reactive-armor','evasion-matrix'].includes(build.combat?.passive)?build.combat.passive:'assault-calibration';
   const armorBase=combatBase.core.armor+attributes.strength*combatBase.core.armorPerStrength+(g.armor||0),armor=armorBase*(passive==='reactive-armor'?1.12:1)*(1+training.profile.armorPercent),passiveReduction=passive==='reactive-armor'?.05:0;
+  // Item baseValue is in equipment-stat units; the combat weapon table uses
+  // ten damage points per unit. Keep equipped and fallback weapons on one scale.
+  const equippedWeaponDamage=weaponDamage(build);
   const result={
    hp:Math.round(((combatBase.chassis.life[chassis]+combatBase.head.life[head]+combatBase.drive.life[drive])*10+(g.hp||0))*(1+(g.hpPercent||0))*(1+training.profile.hpPercent)),
    speed:(combatBase.chassis.speed[chassis]*combatBase.drive.speed[drive]+(g.speed||0))*(passive==='evasion-matrix'?1.06:1),
-   damage:Math.round(((weaponDamage(build)??(combatBase.weapon.damage[weapon]*10))+(g.damage||0))*(1+primary*.01)*(1+(g.damagePercent||0))*(passive==='assault-calibration'?1.08:1)),
+   damage:Math.round((((equippedWeaponDamage===null?combatBase.weapon.damage[weapon]:equippedWeaponDamage)*10)+(g.damage||0))*(1+primary*.01)*(1+(g.damagePercent||0))*(passive==='assault-calibration'?1.08:1)),
    rate:combatBase.weapon.rate[weapon]*(head===2?.9:1)/(1+(g.attackSpeed||0)),bullet:combatBase.weapon.projectile[weapon]*(head===1?1.12:1),armor,
    critDamage:combatBase.core.criticalDamage+(g.critDamage||0),crit:Math.min(.75,combatBase.core.criticalChance+attributes.dexterity*combatBase.core.criticalPerDexterity+(g.crit||0)+training.profile.critBonus),dodge:Math.min(.5,attributes.dexterity*combatBase.core.dodgePerDexterity+(g.dodge||0)+(passive==='evasion-matrix'?.06:0)),
    regen:combatBase.core.energyRegen+attributes.willpower*combatBase.core.energyRegenPerWillpower+(g.regen||0),heal:1+attributes.willpower*combatBase.core.healingPerWillpower+(g.heal||0)+(training.profile.healBonus||0),overpower:1+attributes.willpower*combatBase.core.overpowerPerWillpower+(g.overpower||0),energyCost:combatBase.weapon.energyCost[weapon],attributes,
