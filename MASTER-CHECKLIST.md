@@ -1,5 +1,22 @@
 # IRONCLAD Master Development Checklist
 
+## OWNER DESIGN UPDATE — 2026-11-29: WORLD BALANCE + AUTONOMOUS BOTS (DOCUMENTED, NOT IMPLEMENTED)
+
+The owner wants **admin-editable per-world progression/economy/BP balancing** and **individualized autonomous standard bots + agency characters** with editable personality sliders, optional custom behavior arguments, varying play schedules, and genuine actions even without humans online. Full Codex specifications:
+
+- [World Balancing & Admin Configuration](./WORLD-BALANCING-DESIGN.md)
+- [Autonomous AI Players & Agency Rivals](./AI-AUTONOMOUS-PLAYER-DESIGN.md)
+
+Confirmed target: **Seasonal 2,000 BP, Blitz 2,000 BP; Blitz 4.5× XP, credit rewards and fixed NPC-controlled credit costs**. Eternal is permanent with considerably higher future level/rebirth caps; 25,000 BP, level 140 and 20 rebirths are **proposed initial tuning**, not irreversible owner-approved limits. Blitz 1.5× drops/materials remains a **proposal**. No new BP/cap implementation or live deployment was performed by this documentation.
+
+- [ ] Design trusted, database-backed per-world balance configuration and admin editor; validate values, staging, permissions, audit history, rollback, migrations and real BP correspondence.
+- [ ] Add persistent per-bot personality sliders, presets, custom-rule compiler/preview, unique behavior profiles, and an authorized admin editor for all 10 standard bots plus 6 named agency rivals per world.
+- [ ] Make standard and agency AI genuinely active independently of human presence via a reliable server-side scheduler with idempotent claims and bounded missed-turn handling; browser refresh should be a safe fallback at most.
+- [ ] Test varied AI strategies (PvP obsessive, farmer, slow starter, power leveler, adaptive) with genuine combat/reward/equipment outcomes and independently variable time budgets; never fabricate wins, levels, BP or HOF ranks.
+- [ ] Simulate 8-month Seasonal, 5-month Blitz and long-term Eternal progression before locking nonapproved multipliers and extended Eternal caps.
+
+**Priority / sequencing:** These are owner-approved design requirements for Codex to read. Preserve the beta-stability release gate and reconcile scheduling work with the most recent real-world live verification above. Do not claim implementation, tests, or production deployment solely because these specs exist.
+
 ## LIVE RELEASE CHECK — 2026-11-29
 
 - [x] Fix password registration on production Cloudflare Workers. A single 600,000-iteration PBKDF2 call was rejected by its 100,000-iteration limit. PR #48 chains six bounded operations; live Site version 188 accepted a new disposable QA account, then password sign-in and `/api/account` both returned success. Passwords and sessions remain server-side; the QA password is stored only in an encrypted local development file.
