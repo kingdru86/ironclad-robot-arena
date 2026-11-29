@@ -1,5 +1,12 @@
 # IRONCLAD Robot Arena
 
+## Owner specifications — world balance and AI management (2026-11-29)
+
+- [World Balancing & Admin Configuration](./WORLD-BALANCING-DESIGN.md): editable Seasonal / Blitz / Eternal BP and economy, configurable future Eternal progression, rollout safeguards and simulation plan.
+- [Autonomous AI Players & Agency Rivals](./AI-AUTONOMOUS-PLAYER-DESIGN.md): unique bot personalities, admin sliders, custom instructions, presets, varied strategies and genuinely unattended advancement.
+
+These documents specify upcoming work; the features are **not yet implemented or deployed**. Track delivery in [MASTER-CHECKLIST.md](./MASTER-CHECKLIST.md).
+
 Public Battle Power rankings are available at `/hall-of-fame`. Architecture, API, synchronization, security, and backfill details are documented in [HALL-OF-FAME.md](./HALL-OF-FAME.md).
 The guest homepage presents the three current world cycles, the robot-combat introduction, Hall of Fame access, and account login in one hero. World end dates and countdowns come from the live world registry; Eternal has no scheduled reset. Public, selection, game, and administration pages share one responsive navigation header. In-game district links preserve the mounted game session and keep the browser route in sync.
 
