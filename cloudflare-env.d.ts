@@ -3,5 +3,6 @@ declare namespace Cloudflare {
     DB?: D1Database;
     BUCKET?: R2Bucket;
     ADMIN_USER_IDS?: string;
+    ADMIN_OWNER_USER_ID?: string;
   }
 }
