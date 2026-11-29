@@ -1,5 +1,5 @@
 import { getServers, type ManagedServer } from './servers';
-import { agencyRivalStartSlot, aiPilotLimit, createAiPilot, advanceAiPilot } from './active-ai-engine.js';
+import { agencyRivalStartSlot, aiPilotLimit, createAiPilot, advanceAiPilotSession } from './active-ai-engine.js';
 import { aiHallUserId, hallOfFameStatements, reconcileAiHallOfFame } from './hall-of-fame';
 
 const tickMs = 60_000;
@@ -62,7 +62,7 @@ export async function advanceAgencyAi(db: any, now = Date.now(), suppliedWorlds?
       const existing = bySlot.get(slot);
       if (!existing) throw Error(`Agency rival slot ${slot} could not be created in ${world.id}.`);
       const pilot = JSON.parse(existing.state);
-      const advanced = advanceAiPilot(pilot,{now:timestamp,rateMultiplier:world.rateMultiplier});
+      const advanced = advanceAiPilotSession(pilot,{now:timestamp,rateMultiplier:world.rateMultiplier});
       const next = advanced.pilot;
       // Persist the actual engine action, not a fabricated presence status.
       Object.assign(next, { lastActivity: { action: advanced.action, at: timestamp,

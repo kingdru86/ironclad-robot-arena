@@ -2,6 +2,7 @@ import { env } from 'cloudflare:workers';
 import PublicSiteHeader from '../public-site-header';
 import { readPublicActives } from '../../lib/public-actives';
 import { readActiveAi } from '../../lib/active-ai';
+import { advanceAgencyAi } from '../../lib/agency-ai';
 import '../portal.css';
 import '../public-player-nav.css';
 import '../welcome.css';
@@ -13,11 +14,13 @@ export default async function ActivesPage() {
   let pilots: Awaited<ReturnType<typeof readPublicActives>> = [];
   let aiPilots: Awaited<ReturnType<typeof readActiveAi>> = [];
   let unavailable = false;
+  // A bounded lease keeps rivals moving when the external scheduler is late.
+  if (env.DB) try { await advanceAgencyAi(env.DB); } catch (error) { console.error('Actives agency tick failed', error); }
   try { [pilots, aiPilots] = await Promise.all([readPublicActives(env.DB), readActiveAi(env.DB)]); } catch { unavailable = true; }
   const actionLabels: Record<string,string> = {
     start: 'Started a hunt', attack: 'Attacked in combat', skill: 'Used a combat skill',
     item: 'Used a combat item', victory: 'Won a battle', defeat: 'Lost a battle',
-    draw: 'Finished a drawn battle', buy: 'Bought equipment', enhance: 'Enhanced a weapon',
+    draw: 'Finished a drawn battle', buy: 'Bought equipment', 'buy-supply': 'Bought combat supplies', enhance: 'Enhanced a weapon',
     rebirth: 'Rebirthed',
   };
   const groups = ['seasonal','blitz','eternal'].map(mode => ({ mode, pilots: pilots.filter(pilot => pilot.worldMode === mode),
