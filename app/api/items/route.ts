@@ -118,7 +118,16 @@ export async function POST(request:Request){
     else if(body.action==='unequipOffhand'){if(inv.offhandWeaponId!==item.id)return json({error:'This weapon is not equipped in the off hand.'},400);I.unequipOffhand(b);outcome='offhand-unequipped';}
     else if(body.action==='unequip')I.removeItem(b,item.id);
     else if(body.action==='salvage'){if(body.confirmed!==true)return json({error:'Review and confirm salvage first.'},400);materialsEarned=I.salvage(b,builds.find(Boolean).inventoryV2,item.id);outcome='salvaged';}
-    else if(body.action==='sell'||body.action==='discard'){if(body.confirmed!==true)return json({error:`Review and confirm ${body.action} first.`},400);if(Object.values(inv.equipped).includes(item.id)||inv.offhandWeaponId===item.id)return json({error:'Unequip or replace this item before removing it.'},400);if((inv.loadouts||[]).some((entry:any)=>Object.values(entry.equipped).includes(item.id)))return json({error:'Remove this item from saved loadouts before removing it.'},400);if(body.action==='sell'&&item.sellValue===null)return json({error:'Sell value is awaiting balance values.'},422);inv.items=inv.items.filter((i:any)=>i.id!==item.id);if(body.action==='sell'){inv.silver=(inv.silver||0)+item.sellValue;saleAmount=item.sellValue;}outcome=body.action==='sell'?'sold':'discarded';}
+    else if(body.action==='sell'||body.action==='discard'){
+     if(body.confirmed!==true)return json({error:`Review and confirm ${body.action} first.`},400);
+     if(Object.values(inv.equipped).includes(item.id)||inv.offhandWeaponId===item.id)return json({error:'Unequip or replace this item before removing it.'},400);
+     if((inv.loadouts||[]).some((entry:any)=>Object.values(entry.equipped).includes(item.id)))return json({error:'Remove this item from saved loadouts before removing it.'},400);
+     const value=body.action==='sell'?I.vendorSellValue(item):null;
+     if(body.action==='sell'&&value===null)return json({error:'Sell value is awaiting balance values.'},422);
+     inv.items=inv.items.filter((i:any)=>i.id!==item.id);
+     if(body.action==='sell'){inv.silver=(inv.silver||0)+value;saleAmount=value;}
+     outcome=body.action==='sell'?'sold':'discarded';
+    }
     else outcome=I.modify(item,body.action,{socket:body.socket,type:body.gemType,rank:body.gemRank,affixIndex:body.affixIndex},random);
    }
   }
