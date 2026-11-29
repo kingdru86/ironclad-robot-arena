@@ -51,6 +51,16 @@ try {
     return build;
   }
   const builds = [character('RAIL TEST', 'dexterity', 'dexterity'), character('PHANTOM TEST', 'assassin', 'assassin')];
+  const legacyBattle = globalThis.IroncladTurnCombat.create(builds[0], { difficulty: 'rookie' }, () => .5);
+  assert.ok(legacyBattle.player.damage >= 50, 'An equipped starter weapon must use combat damage units.');
+  assert.equal(legacyBattle.damageScaleVersion, 2);
+  delete legacyBattle.damageScaleVersion;
+  legacyBattle.player.damage = 6; legacyBattle.enemy.damage = 5;
+  globalThis.IroncladTurnCombat.act(legacyBattle, { action: 'attack' }, () => .5);
+  assert.equal(legacyBattle.player.damage, 60, 'An old saved battle receives the corrected player damage once.');
+  assert.equal(legacyBattle.enemy.damage, 50, 'The enemy receives the same scale correction.');
+  globalThis.IroncladTurnCombat.act(legacyBattle, { action: 'attack' }, () => .5);
+  assert.equal(legacyBattle.player.damage, 60, 'A continued battle must not rescale again.');
   sql.prepare('INSERT INTO server_robot_saves(user_id,server_id,payload,revision,updated_at) VALUES(?,?,?,?,?)').run(user, serverId, JSON.stringify(builds), 1, now);
   sql.prepare('INSERT INTO player_play_context(user_id,server_id,pilot,destination,updated_at) VALUES(?,?,?,?,?)').run(user, serverId, 0, 'arena', now);
   const request = (method, body, selectedServer = serverId) => new Request('https://arena.example/api/turn-battle' + (method === 'GET' ? `?serverId=${selectedServer}` : ''), { method, headers: { 'oai-authenticated-user-id': user, ...(method === 'POST' ? { Origin: 'https://arena.example', 'Content-Type': 'application/json' } : {}) }, ...(body ? { body: JSON.stringify({ ...body, serverId: selectedServer }) } : {}) });

@@ -48,7 +48,7 @@
   e.damage=Math.max(1,Math.round(e.damage*(options.opponentBuild?1:difficultyFactor)));
   p.supplies={repair:bound(Math.trunc(build.combat?.consumables?.repairKits??3),0,99),energy:bound(Math.trunc(build.combat?.consumables?.energyCells??3),0,99)};
   p.ability=build.combat?.skill||'shock-burst';
-  return {version:1,turn:1,status:'active',mode:'pve',tier,difficulty,pilot:options.pilot??0,
+  return {version:1,damageScaleVersion:2,turn:1,status:'active',mode:'pve',tier,difficulty,pilot:options.pilot??0,
    player:p,enemy:e,log:[{turn:0,type:'system',text:'Battle initiated: '+p.name+' vs '+e.name+'.'},
     {turn:1,type:'system',text:'Your turn — choose Attack, Skills, Items, or Run.'}],outcome:null};
  }
@@ -127,6 +127,12 @@
  function act(state,input,random=Math.random){
   if(state.status!=='active')throw Error('Battle has already finished.');
   if(!input||!['attack','skill','item','run'].includes(input.action))throw Error('Invalid battle command.');
+  // Continue low-level battles saved before item damage was converted to the
+  // combat scale. Preserve current HP, turns and rewards; adjust both sides once.
+  if(state.damageScaleVersion!==2){
+   if(state.player.damage<=30&&state.enemy.damage<=30){state.player.damage*=10;state.enemy.damage*=10;}
+   state.damageScaleVersion=2;
+  }
   const p=state.player,e=state.enemy,action=input.action;
   if(action==='run'){
    state.status='finished';state.outcome='escaped';event(state,'system',p.name+' escaped the PvE encounter.');return state;

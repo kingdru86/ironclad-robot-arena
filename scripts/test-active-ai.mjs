@@ -17,7 +17,8 @@ for (let slot = 0; slot < agencyRivalStartSlot; slot++) {
   assert.equal(started.action, 'start');
   assert.equal(started.pilot.battle.status, 'active');
   assert.equal(original.battle, null, 'Advancing must not mutate the saved input.');
-  assert.ok(started.pilot.battle.enemy.damage < 50, 'Ordinary enemy damage must match starter item scale.');
+  assert.ok(started.pilot.battle.enemy.damage >= 30 && started.pilot.battle.enemy.damage <= started.pilot.battle.player.damage,
+    'Ordinary rookie enemy damage must use the corrected item scale without exceeding the starter pilot.');
 }
 for (let slot = agencyRivalStartSlot; slot < aiPilotLimit; slot++) {
   const old = createAiPilot(slot);
@@ -60,6 +61,17 @@ for (let visit = 0; visit < 40 && sessionPilot.wins === 0; visit++) {
 assert.equal(resolvedSessions, 1, 'An AI visit must surface a genuine completed encounter.');
 assert.equal(sessionPilot.wins, 1, 'The resolved encounter grants one victory.');
 assert.ok(sessionPilot.build.progression.lifetimeXp > 0, 'The victory earns ordinary XP.');
+const earnedLevels = new Set(), earnedPower = new Set();
+for (let slot = 0; slot < agencyRivalStartSlot; slot++) {
+  let individual = createAiPilot(slot);
+  let seed = 12345 + slot * 1009;
+  const random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 0x100000000);
+  for (let visit = 0; visit < 12; visit++) individual = advanceAiPilotSession(individual, { random }).pilot;
+  earnedLevels.add(individual.build.progression.level);
+  earnedPower.add(globalThis.IroncladItems.power(individual.build).total);
+}
+assert.ok(earnedLevels.size >= 3, 'Regular pilots should reach varied levels through real encounters.');
+assert.ok(earnedPower.size >= 5, 'Their earned gear and levels should yield varied Battle Power.');
 let freshAgency=createAiPilot(10,new Date().toISOString(),()=>crypto.randomUUID(),{agencyStart:'fresh'});
 for(let turn=0;turn<1500&&freshAgency.build.progression.level===1;turn++)
   freshAgency=advanceAiPilot(freshAgency,{random:()=>.5}).pilot;
