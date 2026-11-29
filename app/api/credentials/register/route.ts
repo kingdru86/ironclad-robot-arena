@@ -41,6 +41,7 @@ export async function POST(request: Request) {
     return json({ account: { username, email, callsign: existing?.callsign ?? username.toUpperCase() }, linked: Boolean(existing) }, 201, session?.cookie);
   } catch (error) {
     if (error instanceof Error && /unique|constraint/i.test(error.message)) return json({ error: 'That username or email is already registered.' }, 409);
+    console.error('Credential registration failed:', error instanceof Error ? error.message : 'Unknown server error');
     return json({ error: 'Could not create your account. Try again.' }, 503);
   }
 }
