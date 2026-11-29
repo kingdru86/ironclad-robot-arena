@@ -58,7 +58,7 @@ export async function readActiveAi(db: any, now = Date.now()): Promise<ActiveAiP
       CAST(json_extract(b.state,'$.wins') AS INTEGER) AS wins,
       json_extract(b.state,'$.build.name') AS name,
       b.last_action_at AS last_action_at,
-      json_extract(b.state,'$.lastActivity.action') AS last_action
+      b.state AS pilot_state
     FROM active_ai_pilots b JOIN server_settings s ON s.server_id=b.server_id
     JOIN hall_of_fame_entries h ON h.world_id=b.server_id AND h.user_id='__ironclad_ai_pilots__' AND h.character_slot=b.slot
     WHERE s.is_active=1 AND s.is_open=1 AND s.status='online' AND (
@@ -71,5 +71,15 @@ export async function readActiveAi(db: any, now = Date.now()): Promise<ActiveAiP
     worldId: String(row.server_id), worldMode: row.world_mode, publicCharacterId: String(row.public_character_id),
     level: Math.max(1, Number(row.level) || 1), wins: Math.max(0, Number(row.wins) || 0), battlePower: Math.max(0, Number(row.battle_power) || 0),
     lastActionAt: String(row.last_action_at ?? ''),
-    lastAction: typeof row.last_action === 'string' ? row.last_action : null }));
+    lastAction: parseLastAiAction(row.pilot_state) }));
+}
+
+/** Read optional activity from the saved pilot without relying on SQLite JSON paths
+ * introduced after existing saves. Never fail the whole Actives listing for one pilot. */
+function parseLastAiAction(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  try {
+    const value = JSON.parse(raw)?.lastActivity?.action;
+    return typeof value === 'string' ? value : null;
+  } catch { return null; }
 }
