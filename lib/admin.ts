@@ -5,7 +5,9 @@ export type AdminPermission = typeof adminPermissions[number];
 export type AdminRole = 'owner';
 
 export function getAdminRole(userId:string):AdminRole|null {
-  return (env.ADMIN_USER_IDS || '').split(',').map(value=>value.trim()).filter(Boolean).includes(userId)?'owner':null;
+  const listed=(env.ADMIN_USER_IDS || '').split(',').map(value=>value.trim()).filter(Boolean).includes(userId);
+  const owner=Boolean(userId && env.ADMIN_OWNER_USER_ID?.trim() === userId);
+  return listed || owner ? 'owner' : null;
 }
 
 export function hasAdminPermission(userId:string,permission:AdminPermission) {
