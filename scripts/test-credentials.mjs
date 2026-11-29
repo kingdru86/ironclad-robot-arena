@@ -8,6 +8,23 @@ import ts from 'typescript';
 import { sessionGate, IDLE_MS } from '../lib/idle-session.js';
 
 const temp = await mkdtemp(path.join(os.tmpdir(), 'ironclad-credentials-'));
+const originalCrypto = Object.getOwnPropertyDescriptor(globalThis, 'crypto');
+const cryptoImpl = globalThis.crypto;
+let passwordDerivationStages = 0;
+const boundedSubtle = new Proxy(cryptoImpl.subtle, { get(target, property) {
+  if (property === 'deriveBits') return (algorithm, ...args) => {
+    assert.ok(algorithm.iterations <= 100_000, 'Password hashing must fit the production Workers limit');
+    passwordDerivationStages++;
+    return target.deriveBits(algorithm, ...args);
+  };
+  const value = Reflect.get(target, property, target);
+  return typeof value === 'function' ? value.bind(target) : value;
+} });
+Object.defineProperty(globalThis, 'crypto', { configurable: true, value: new Proxy(cryptoImpl, { get(target, property) {
+  if (property === 'subtle') return boundedSubtle;
+  const value = Reflect.get(target, property, target);
+  return typeof value === 'function' ? value.bind(target) : value;
+} }) });
 const sql = new DatabaseSync(':memory:');
 sql.exec(`
  CREATE TABLE player_accounts(user_id TEXT PRIMARY KEY,callsign TEXT NOT NULL UNIQUE,ip_hash TEXT UNIQUE,server_id TEXT,created_at TEXT NOT NULL,cell_number INTEGER UNIQUE);
@@ -55,6 +72,7 @@ try {
   assert.equal((await register(request('register', { username: 'Atlas_01', email: 'atlas@example.com', password: 'short' }))).status, 400);
   const created = await register(request('register', { username: 'Atlas_01', email: 'atlas@example.com', password }));
   assert.equal(created.status, 201);
+  assert.equal(passwordDerivationStages, 6);
   const createdCookie = created.headers.get('set-cookie').split(';')[0];
   const player = sql.prepare('SELECT user_id,callsign,cell_number FROM player_accounts').get();
   assert.equal(player.callsign, 'ATLAS_01');
@@ -96,4 +114,4 @@ try {
     return new Response('ok');
   });
   console.log('PASS: credential registration, salted password storage, login throttling, password sessions, expiry, and linking to existing saves.');
-} finally { sql.close(); delete globalThis.__credentialTestEnv; delete globalThis.__credentialTestUser; delete globalThis.__credentialSql; await rm(temp, { recursive: true, force: true }); }
+} finally { sql.close(); Object.defineProperty(globalThis, 'crypto', originalCrypto); delete globalThis.__credentialTestEnv; delete globalThis.__credentialTestUser; delete globalThis.__credentialSql; await rm(temp, { recursive: true, force: true }); }

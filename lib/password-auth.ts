@@ -18,8 +18,20 @@ export function validPassword(value: unknown): value is string {
 }
 
 async function derive(password: string, salt: Uint8Array, iterations: number): Promise<Uint8Array> {
-  const key = await crypto.subtle.importKey('raw', encoder.encode(password), 'PBKDF2', false, ['deriveBits']);
-  return new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: new Uint8Array(salt).buffer as ArrayBuffer, iterations, hash: 'SHA-256' }, key, 256));
+  // Production Workers cap each PBKDF2 operation at 100,000 iterations.
+  // Chain bounded operations so the stored work factor remains 600,000.
+  let input = encoder.encode(password);
+  let remaining = iterations;
+  let stage = 0;
+  while (remaining > 0) {
+    const stageIterations = Math.min(remaining, 100_000);
+    const stageSalt = stage === 0 ? salt : new Uint8Array([...salt, stage >>> 24, stage >>> 16 & 255, stage >>> 8 & 255, stage & 255]);
+    const key = await crypto.subtle.importKey('raw', input, 'PBKDF2', false, ['deriveBits']);
+    input = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: new Uint8Array(stageSalt).buffer as ArrayBuffer, iterations: stageIterations, hash: 'SHA-256' }, key, 256));
+    remaining -= stageIterations;
+    stage++;
+  }
+  return input;
 }
 
 export async function hashPassword(password: string) {
