@@ -1,7 +1,7 @@
 import { env } from 'cloudflare:workers';
 import { readHallOfFame, readHallOfFameArchives, rankingCategories } from '../../../lib/hall-of-fame';
 import { getServers, validServerId } from '../../../lib/servers';
-import { ensureAgencyRivals } from '../../../lib/agency-ai';
+import { ensureAgencyRivals, advanceAgencyAi } from '../../../lib/agency-ai';
 
 export const dynamic = 'force-dynamic';
 const headers = { 'Cache-Control': 'public, max-age=30, s-maxage=60, stale-while-revalidate=300', 'Content-Type': 'application/json' };
@@ -22,6 +22,7 @@ export async function GET(request: Request) {
   if (search.length > 18 || /[\u0000-\u001f]/.test(search)) return json({ error: 'Search must be 18 characters or fewer.' }, 400);
   try {
     const worlds = await getServers();
+    try { await advanceAgencyAi(env.DB, Date.now(), worlds); } catch (error) { console.error('Hall of Fame agency tick failed', error); }
     const archives = await readHallOfFameArchives(env.DB);
     const activeSelected = worldId ? worlds.find(world => world.id === worldId) : worlds.find(world => world.mode === 'seasonal');
     const archivedSelected = worldId ? archives.find(world => world.id === worldId) : null;

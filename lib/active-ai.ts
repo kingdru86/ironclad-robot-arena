@@ -1,5 +1,5 @@
 import { getPlayableServer } from './servers';
-import { agencyRivalStartSlot, createAiPilot, advanceAiPilot, migratePilotName } from './active-ai-engine.js';
+import { agencyRivalStartSlot, createAiPilot, advanceAiPilotSession, migratePilotName } from './active-ai-engine.js';
 import { aiHallUserId, hallOfFameStatements } from './hall-of-fame';
 
 const tickMs = 45_000;
@@ -31,7 +31,7 @@ export async function advanceActiveAi(db: any, serverId: string, now = Date.now(
     const existing = bySlot.get(slot);
     const pilot = existing ? JSON.parse(existing.state) : createAiPilot(slot, timestamp);
     if (existing) migratePilotName(pilot,slot);
-    const actionResult = advanceAiPilot(pilot, { now: timestamp, rateMultiplier: server.rateMultiplier });
+    const actionResult = advanceAiPilotSession(pilot, { now: timestamp, rateMultiplier: server.rateMultiplier });
     const advanced = actionResult.pilot;
     Object.assign(advanced, { lastActivity: { action: actionResult.action, at: timestamp,
       ...(actionResult.item ? { item: actionResult.item } : {}),

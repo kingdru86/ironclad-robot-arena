@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { createAiPilot, advanceAiPilot, aiPilotLimit, agencyRivalStartSlot, agencyRivals, standardAiNames } from '../lib/active-ai-engine.js';
+import { createAiPilot, advanceAiPilot, advanceAiPilotSession, aiPilotLimit, agencyRivalStartSlot, agencyRivals, standardAiNames } from '../lib/active-ai-engine.js';
 
 assert.equal(aiPilotLimit, 16);
 assert.equal(agencyRivalStartSlot, 10);
@@ -48,6 +48,18 @@ assert.ok(pilot.wins > 0, 'The AI must earn at least one actual PvE victory.');
 assert.ok(pilot.build.progression.level > 1, 'Real victories must advance character progression.');
 assert.ok(pilot.build.inventoryV2.silver > 0, 'Victories must persist earned credits.');
 assert.ok(pilot.build.inventoryV2.items.length <= 30);
+let sessionPilot = createAiPilot(0);
+let resolvedSessions = 0;
+for (let visit = 0; visit < 40 && sessionPilot.wins === 0; visit++) {
+  const before = sessionPilot.actions;
+  const result = advanceAiPilotSession(sessionPilot, { random: () => .5 });
+  sessionPilot = result.pilot;
+  assert.ok(sessionPilot.actions - before <= 20, 'A visit must stay bounded.');
+  if (result.action === 'victory') resolvedSessions++;
+}
+assert.equal(resolvedSessions, 1, 'An AI visit must surface a genuine completed encounter.');
+assert.equal(sessionPilot.wins, 1, 'The resolved encounter grants one victory.');
+assert.ok(sessionPilot.build.progression.lifetimeXp > 0, 'The victory earns ordinary XP.');
 let freshAgency=createAiPilot(10,new Date().toISOString(),()=>crypto.randomUUID(),{agencyStart:'fresh'});
 for(let turn=0;turn<1500&&freshAgency.build.progression.level===1;turn++)
   freshAgency=advanceAiPilot(freshAgency,{random:()=>.5}).pilot;
