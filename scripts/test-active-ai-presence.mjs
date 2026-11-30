@@ -59,6 +59,11 @@ try {
   const profile=await readPublicRobotProfile(db,ranked.entries[0].publicCharacterId);
   assert.equal(profile.isAi,true);
   assert.ok(profile.details?.equipment.length);
+  const savedAi=sql.prepare("SELECT state FROM active_ai_pilots WHERE server_id='vanguard'").all()
+    .map(row=>JSON.parse(row.state)).find(pilot=>pilot.build.publicCharacterId===profile.publicCharacterId);
+  assert.equal(profile.combatRecord.wins,savedAi.wins);
+  assert.equal(profile.combatRecord.losses,savedAi.losses);
+  assert.equal(profile.combatRecord.totalDamage,null,'Damage is not yet recorded for AI and must not be fabricated.');
   const humanBuild={publicCharacterId:crypto.randomUUID(),name:'HUMAN ACE',archetype:'strength',chassis:0,
     progression:{level:70,rebirth:3},inventoryV2:{version:2,items:[],equipped:{}}};
   await db.batch(hallOfFameStatements(db,'human',{id:'vanguard',mode:'seasonal',roundNumber:1},[humanBuild],new Date(now).toISOString()));
@@ -86,6 +91,9 @@ try {
   assert.equal(renamedPilot.build.publicCharacterId,legacyId);
   assert.ok(renamedPilot.wins>=9,'Renaming preserves previous wins while normal combat may earn another.');
   assert.equal(renamedPilot.build.name,'Vale Drifter','Legacy pilot gets its individual name.');
+  const renamedProfile=await readPublicRobotProfile(db,legacyId);
+  assert.equal(renamedProfile.combatRecord.wins,renamedPilot.wins,'Public robot records use the saved AI victory count.');
+  assert.equal(renamedProfile.combatRecord.tierKills.regular,renamedPilot.wins);
   assert.equal((await readHallOfFame(db,'vanguard',{page:1,pageSize:25,search:'Vale Drifter'})).entries.length,1);
 
   assert.equal(sql.prepare("SELECT MIN(version) AS n FROM active_ai_pilots WHERE server_id='vanguard'").get().n,2);
