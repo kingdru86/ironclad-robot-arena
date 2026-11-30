@@ -46,6 +46,7 @@ export async function advanceAgencyAi(db: any, now = Date.now(), suppliedWorlds?
   let advancedCount = 0;
   for (const world of worlds) {
     if (!world.isOpen || world.status !== 'online') continue;
+    if (world.cycleStartedAt && now < world.cycleStartedAt) continue;
     await db.prepare('INSERT INTO active_agency_ticks(server_id,next_tick_at) VALUES (?,0) ON CONFLICT(server_id) DO NOTHING')
       .bind(world.id).run();
     const lease = await db.prepare('UPDATE active_agency_ticks SET next_tick_at=? WHERE server_id=? AND next_tick_at<=?')

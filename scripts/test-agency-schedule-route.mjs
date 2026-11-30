@@ -25,12 +25,12 @@ try {
   assert.equal(globalThis.__ironcladAgencyTicks.length,0,'Unauthorized calls cannot progress the game.');
   const response=await POST(request('valid'));
   assert.equal(response.status,200);
-  assert.equal((await response.json()).actions,90);
+  assert.equal((await response.json()).actions,180);
   const ticks=globalThis.__ironcladAgencyTicks;
-  assert.equal(ticks.length,5);
+  assert.equal(ticks.length,10);
   assert.ok(ticks.every(tick=>tick.db===globalThis.__ironcladTestEnv.DB&&tick.worlds.length===3));
   for(let i=1;i<ticks.length;i++)assert.equal(ticks[i].now-ticks[i-1].now,60_000);
-  console.log('PASS: only a verified workflow reaches five bounded agency turns across the three worlds.');
+  console.log('PASS: only a verified workflow offers ten bounded catch-up minutes across the three worlds.');
 }finally{
   delete globalThis.__ironcladTestEnv;
   delete globalThis.__ironcladAgencyTicks;
