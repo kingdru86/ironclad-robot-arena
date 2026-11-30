@@ -142,3 +142,9 @@
 }
 @media(max-width:1000px){.welcome-home-main{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto}.welcome-home-main .welcome-copy,.welcome-home-main .welcome-access-panel{grid-column:1;grid-row:auto;min-width:0}.welcome-world-status{gap:8px;min-width:0}.welcome-world-card{padding:14px 12px}.welcome-world-card>div{display:block}.welcome-world-card span{display:block;margin-top:6px}}
 @media(max-width:700px){.welcome-home-main{width:100%;max-width:100vw;padding-top:28px}.welcome-home-main .welcome-story-panel{width:100%;min-width:0}.welcome-world-status{display:flex;max-width:100%;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:8px;scrollbar-width:thin}.welcome-world-card{flex:0 0 min(72vw,240px);scroll-snap-align:start}}
+@media(max-width:420px){
+ .public-site-header[data-auth=guest] .welcome-header-action{grid-column:1/-1;grid-row:2;justify-self:stretch}
+ .public-site-header[data-auth=guest] .site-guest-actions{width:100%;gap:8px}
+ .public-site-header[data-auth=guest] .site-guest-actions>a{width:calc((100% - 8px)/2)}
+ .public-site-header[data-auth=guest] .welcome-nav{grid-row:3}
+}
