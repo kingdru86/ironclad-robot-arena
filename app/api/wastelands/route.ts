@@ -12,6 +12,28 @@ const headers={'Cache-Control':'private, no-store','Vary':'oai-authenticated-use
 const json=(body:unknown,status=200)=>Response.json(body,{status,headers});
 const random=()=>{const v=new Uint32Array(1);crypto.getRandomValues(v);return v[0]/4294967296;};
 const scanId=(characterId:string)=>'wscan:'+crypto.randomUUID()+':'+characterId;
+async function coreLocationId(serverId:string,kind:string){
+ const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('ironclad-core-wasteland/'+serverId+'/'+kind))).slice(0,16);
+ bytes[6]=(bytes[6]&15)|80;bytes[8]=(bytes[8]&63)|128;
+ const hex=Array.from(bytes,byte=>byte.toString(16).padStart(2,'0')).join('');
+ return [hex.slice(0,8),hex.slice(8,12),hex.slice(12,16),hex.slice(16,20),hex.slice(20)].join('-');
+}
+// Empty worlds need a small, replayable core route. Fixed IDs make concurrent
+// first visits safe and allow admins to disable these locations deliberately.
+async function ensureCoreLocations(db:NonNullable<typeof env.DB>,serverId:string){
+ const published=await db.prepare("SELECT 1 AS present FROM wasteland_locations WHERE server_id=? AND visibility='published' LIMIT 1").bind(serverId).first();
+ if(published)return;
+ const now=new Date().toISOString();
+ const locations=[
+  {kind:'raider-camp',name:'Rustbelt Raider Camp',description:'A raider patrol guards a salvaged outpost beyond the Rustbelt gate.',reset:'daily'},
+  {kind:'dungeon',name:'Abandoned Relay Vault',description:'A sealed relay vault with a perimeter route and a guardian chamber.',reset:'weekly'},
+ ];
+ const statements=await Promise.all(locations.map(async location=>db.prepare(`INSERT INTO wasteland_locations
+  (id,server_id,name,region,kind,description,minimum_level,discovery_chance,visibility,reveal_mode,reset_mode,created_at,updated_at,created_by)
+  VALUES(?,?,?,'outskirts',?,?,1,10000,'published','global',?,?,?,'core-game') ON CONFLICT(id) DO NOTHING`)
+  .bind(await coreLocationId(serverId,location.kind),serverId,location.name,location.kind,location.description,location.reset,now,now)));
+ await db.batch(statements);
+}
 async function recordFieldReport(userId:string,serverId:string,pilot:number,characterId:string,region:string,report:NonNullable<ReturnType<typeof fieldReportFor>>,occurredAt:string){
  await env.DB!.prepare(`INSERT INTO player_activity(id,user_id,category,title,detail,amount,server_id,pilot,occurred_at) VALUES(?,?,'exploration',?,?,NULL,?,?,?)`)
   .bind(scanId(characterId),userId,report.title,JSON.stringify({kind:'field_report',region,category:report.category,message:report.message}),serverId,pilot,occurredAt).run();
@@ -68,6 +90,7 @@ async function session(request:Request,requestedServerId?:string|null){
  if(!context)throw Object.assign(Error('Choose an active character first.'),{status:409});
  const build=JSON.parse(save.payload)?.[context.pilot];
  if(!build?.publicCharacterId)throw Object.assign(Error('Your character record is not ready.'),{status:409});
+ await ensureCoreLocations(env.DB!,serverId);
  return {userId,serverId,pilot:context.pilot,character:build,server,save};
 }
 export async function GET(request:Request){

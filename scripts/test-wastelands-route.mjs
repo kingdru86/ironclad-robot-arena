@@ -14,7 +14,7 @@ try{
  await compile('wastelands.mjs',await readFile('lib/wastelands.ts','utf8'));
  await writeFile(path.join(temp,'server-saves.mjs'),`export async function getSelectedServerSave(userId){const db=globalThis.__ironcladTestEnv.DB;const account=await db.prepare('SELECT server_id FROM player_accounts WHERE user_id=?').bind(userId).first();const serverId=account?.server_id??null;return{serverId,save:serverId?await db.prepare('SELECT payload,revision FROM server_robot_saves WHERE user_id=? AND server_id=?').bind(userId,serverId).first():null};}`);
  await writeFile(path.join(temp,'play-context.mjs'),`export async function getPlayContext(userId,serverId){return globalThis.__ironcladTestEnv.DB.prepare('SELECT pilot FROM player_play_context WHERE user_id=? AND server_id=?').bind(userId,serverId).first();}`);
- await writeFile(path.join(temp,'servers.mjs'),`export async function getPlayableServer(id){return id==='vanguard'?{id}:null;}`);
+ await writeFile(path.join(temp,'servers.mjs'),`export async function getPlayableServer(id){return ['vanguard','forge'].includes(id)?{id}:null;}`);
  await writeFile(path.join(temp,'turn-battle.mjs'),`export async function POST(){return Response.json({battle:{id:'trusted-ambush-id'}});}`);
  const source=(await readFile('app/api/wastelands/route.ts','utf8'))
   .replace("import { env } from 'cloudflare:workers';",'const env=globalThis.__ironcladTestEnv;')
@@ -47,6 +47,23 @@ try{
  const request=(user,method,body,serverId='vanguard')=>new Request('https://arena.example/api/wastelands?serverId='+serverId,{method,headers:{'oai-authenticated-user-id':user,...(method==='POST'?{Origin:'https://arena.example','Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify({...body,serverId})}:{})});
  const post=async(user,body,serverId)=>{const response=await POST(request(user,'POST',body,serverId));return{status:response.status,data:await response.json()};};
  const get=async(user,serverId)=>{const response=await GET(request(user,'GET',null,serverId));return{status:response.status,data:await response.json()};};
+ sql.prepare('INSERT INTO player_accounts(user_id,callsign,server_id,created_at) VALUES(?,?,?,?)').run('scout-c','SCOUT-C','forge',now);
+ sql.prepare('INSERT INTO server_robot_saves(user_id,server_id,payload,revision,updated_at) VALUES(?,?,?,?,?)').run('scout-c','forge',JSON.stringify([{publicCharacterId:crypto.randomUUID(),name:'scout-c',progression:{level:1}}]),1,now);
+ sql.prepare('INSERT INTO player_play_context(user_id,server_id,pilot,destination,updated_at) VALUES(?,?,?,?,?)').run('scout-c','forge',0,'wastelands',now);
+ assert.equal((await get('scout-c','forge')).status,200);
+ const core=sql.prepare("SELECT id,kind,visibility,reset_mode FROM wasteland_locations WHERE server_id='forge' ORDER BY kind").all();
+ assert.deepEqual(core.map(location=>[location.kind,location.visibility,location.reset_mode]),[['dungeon','published','weekly'],['raider-camp','published','daily']]);
+ assert.ok(core.every(location=>/^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(location.id)));
+ assert.equal((await get('scout-c','forge')).status,200);
+ assert.equal(sql.prepare("SELECT COUNT(*) AS count FROM wasteland_locations WHERE server_id='forge'").get().count,2,'Repeat visits do not duplicate core sites.');
+ const firstCore=await post('scout-c',{action:'explore',region:'outskirts'},'forge');
+ assert.equal(firstCore.status,200);
+ assert.equal(firstCore.data.outcome,'discovered','The starter route has a guaranteed first discovery.');
+ assert.equal((await get('scout-c','forge')).data.discoveries.length,1,'The discovered site survives reload.');
+ assert.equal((await post('scout-c',{action:'explore',region:'outskirts'},'forge')).status,429,'The scan cooldown prevents rerolls.');
+ sql.prepare("UPDATE wasteland_locations SET visibility='disabled' WHERE id=?").run(core[0].id);
+ assert.equal((await get('scout-c','forge')).status,200);
+ assert.equal(sql.prepare("SELECT COUNT(*) AS count FROM wasteland_locations WHERE server_id='forge'").get().count,2,'Admin-disabled core sites stay disabled.');
  assert.equal((await get('')).status,401,'Guests cannot read private expedition records.');
  assert.equal((await post('',{action:'explore',region:'outskirts'})).status,401,'Guests cannot record discoveries.');
  assert.equal((await get('scout-a')).data.discoveries.length,0);
@@ -96,8 +113,8 @@ try{
  assert.equal(second.status,200);
  assert.equal(second.data.first,false);
  assert.equal((await get('scout-b')).data.scanLog.length,1,'A second player’s scan history stays separate.');
- assert.equal(sql.prepare('SELECT COUNT(*) AS count FROM wasteland_discoveries').get().count,1);
- assert.equal(sql.prepare('SELECT COUNT(*) AS count FROM wasteland_world_events').get().count,1);
+  assert.equal(sql.prepare("SELECT COUNT(*) AS count FROM wasteland_discoveries WHERE server_id='vanguard'").get().count,1);
+  assert.equal(sql.prepare("SELECT COUNT(*) AS count FROM wasteland_world_events WHERE server_id='vanguard'").get().count,1);
  const characterA=JSON.parse(sql.prepare('SELECT payload FROM server_robot_saves WHERE user_id=? AND server_id=?').get('scout-a','vanguard').payload)[0];
  sql.prepare('INSERT INTO wasteland_locations(id,server_id,name,region,kind,description,minimum_level,discovery_chance,visibility,reveal_mode,reset_mode,created_at,updated_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
   .run('camp-record','vanguard','Old Raider Camp','outskirts','raider-camp','A discovered camp.',1,10000,'published','global','never',now,now,'owner');
