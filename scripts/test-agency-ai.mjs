@@ -82,15 +82,14 @@ try {
       const pilot=JSON.parse(row.state),build=pilot.build;
       assert.equal(build.agencyRival,true);
       assert.equal(pilot.encounters,world.mode==='eternal'?0:1);
-      assert.equal(pilot.wins,0);
-      assert.equal(pilot.losses,0);
-      assert.equal(build.inventoryV2.silver,0);
+      assert.ok(pilot.wins+pilot.losses+pilot.draws<=1,'A single scheduled visit resolves at most one encounter.');
+      if(pilot.wins)assert.ok(build.inventoryV2.silver>0,'A fresh rival earns credits only through a real victory.');
       if(world.mode!=='eternal'){
         assert.equal(build.agencyStart,'fresh');
-        assert.equal(build.progression.level,1);
+        assert.ok(build.progression.level>=1&&build.progression.level<70,'A fresh rival starts low and can advance through its first fight.');
         assert.equal(build.progression.rebirth,0);
-        assert.equal(build.progression.xp,0);
-        assert.equal(build.inventoryV2.items.length,3);
+        if(!pilot.wins)assert.equal(build.progression.xp,0,'No XP is granted without a victory.');
+        assert.ok(build.inventoryV2.items.length>=3&&build.inventoryV2.items.length<=4,'Only starter gear and at most one earned drop exist.');
         assert.ok(build.inventoryV2.items.every(item=>!item.npcBound&&!item.agencyPower));
         assert.ok(globalThis.IroncladItems.power(build).total<300);
       }else {

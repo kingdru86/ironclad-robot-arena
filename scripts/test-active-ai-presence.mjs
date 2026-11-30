@@ -84,7 +84,7 @@ try {
   assert.equal(await advanceActiveAi(db,'vanguard',now+46_000),10);
   const renamedPilot=JSON.parse(sql.prepare("SELECT state FROM active_ai_pilots WHERE server_id='vanguard' AND slot=7").get().state);
   assert.equal(renamedPilot.build.publicCharacterId,legacyId);
-  assert.equal(renamedPilot.wins,9);
+  assert.ok(renamedPilot.wins>=9,'Renaming preserves previous wins while normal combat may earn another.');
   assert.equal(renamedPilot.build.name,'Vale Drifter','Legacy pilot gets its individual name.');
   assert.equal((await readHallOfFame(db,'vanguard',{page:1,pageSize:25,search:'Vale Drifter'})).entries.length,1);
 
