@@ -4,6 +4,20 @@
 .welcome-nav a{min-width:78px;padding:13px 17px;border-radius:999px;color:#aaaeb0;text-align:center;text-decoration:none;font:800 10px ui-monospace,Consolas,monospace;letter-spacing:1.5px;transition:.2s ease}
 .welcome-nav a:hover{color:#f3efe7;background:#ffffff08}.welcome-nav a.is-current{color:#17160e;background:linear-gradient(180deg,#b9ec63,#72aa2d);box-shadow:0 0 22px #8bc53f33}
 .welcome-header-action{justify-self:end;gap:14px}.welcome-register{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 25px;background:linear-gradient(180deg,#b9ec63,#65a321);color:#111607;text-decoration:none;font:900 10px ui-monospace,Consolas,monospace;letter-spacing:1.7px;box-shadow:0 12px 28px #0005}.welcome-register:hover{filter:brightness(1.08)}
+/* Guest authentication is accessible from every public page, even on small phones. */
+.public-site-header .site-guest-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;min-width:0}
+.public-site-header .welcome-login{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 21px;border:1px solid #ff9a59;color:#ffad7e;background:#ff6b2d0d;text-decoration:none;font:900 10px ui-monospace,Consolas,monospace;letter-spacing:1.4px;white-space:nowrap}
+.public-site-header .welcome-login:hover{background:#ff6b2d28;border-color:#ffb587}
+.public-site-header .site-guest-actions .welcome-register{white-space:nowrap}
+@media(max-width:700px){
+ .public-site-header[data-auth=guest] .site-guest-actions{gap:6px}
+ .public-site-header[data-auth=guest] .welcome-login{min-height:39px;padding:0 10px;font-size:8px;letter-spacing:.6px}
+ .public-site-header[data-auth=guest] .site-guest-actions .welcome-register{min-height:39px;padding:0 10px;font-size:8px;letter-spacing:.5px}
+}
+@media(max-width:390px){
+ .public-site-header[data-auth=guest] .site-guest-actions{gap:4px}
+ .public-site-header[data-auth=guest] .welcome-login,.public-site-header[data-auth=guest] .site-guest-actions .welcome-register{padding:0 7px;font-size:7px;letter-spacing:.2px}
+}
 .welcome-main{width:100%;max-width:none;margin:0;position:relative;display:grid;grid-template-columns:minmax(0,1.08fr) minmax(340px,392px);align-items:center;gap:clamp(30px,4vw,62px);min-height:calc(100dvh - 78px);padding:clamp(52px,7vw,96px) max(24px,calc((100vw - 1340px)/2)) 58px;isolation:isolate;overflow:hidden}
 .welcome-hero-backdrop{position:absolute;inset:0;z-index:-2;background-image:linear-gradient(90deg,#080c11f2 0%,#080c11bd 35%,#080c1175 61%,#080c11dc 100%),linear-gradient(180deg,#080c112b,#080c11b8 96%),url('/game/assets/atlas-assault-robot.png');background-repeat:no-repeat;background-size:cover,cover,min(66vw,930px) auto;background-position:center,center,65% 42%;filter:saturate(.86) contrast(1.06)}
 .welcome-main:after{content:'';position:absolute;inset:0;z-index:-1;background-image:linear-gradient(#ff6b2d0a 1px,transparent 1px),linear-gradient(90deg,#ff6b2d0a 1px,transparent 1px),radial-gradient(circle at 64% 45%,#ff6b2d25,transparent 24%);background-size:48px 48px,48px 48px,auto;mask-image:linear-gradient(to bottom,#000 0,transparent 92%);pointer-events:none}
