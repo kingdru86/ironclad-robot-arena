@@ -18,6 +18,10 @@
  .public-site-header[data-auth=guest] .site-guest-actions{gap:4px}
  .public-site-header[data-auth=guest] .welcome-login,.public-site-header[data-auth=guest] .site-guest-actions .welcome-register{padding:0 7px;font-size:7px;letter-spacing:.2px}
 }
+/* Keep both guest actions aligned while retaining their distinct colors. */
+.public-site-header[data-auth=guest] .site-guest-actions>a{box-sizing:border-box;flex:none;width:118px;height:48px;min-height:0;padding:0 10px;font-size:10px;letter-spacing:1px}
+@media(max-width:700px){.public-site-header[data-auth=guest] .site-guest-actions>a{width:96px;height:39px;font-size:8px;letter-spacing:.5px}}
+@media(max-width:390px){.public-site-header[data-auth=guest] .site-guest-actions>a{width:88px;font-size:7px;letter-spacing:.2px}}
 .welcome-main{width:100%;max-width:none;margin:0;position:relative;display:grid;grid-template-columns:minmax(0,1.08fr) minmax(340px,392px);align-items:center;gap:clamp(30px,4vw,62px);min-height:calc(100dvh - 78px);padding:clamp(52px,7vw,96px) max(24px,calc((100vw - 1340px)/2)) 58px;isolation:isolate;overflow:hidden}
 .welcome-hero-backdrop{position:absolute;inset:0;z-index:-2;background-image:linear-gradient(90deg,#080c11f2 0%,#080c11bd 35%,#080c1175 61%,#080c11dc 100%),linear-gradient(180deg,#080c112b,#080c11b8 96%),url('/game/assets/atlas-assault-robot.png');background-repeat:no-repeat;background-size:cover,cover,min(66vw,930px) auto;background-position:center,center,65% 42%;filter:saturate(.86) contrast(1.06)}
 .welcome-main:after{content:'';position:absolute;inset:0;z-index:-1;background-image:linear-gradient(#ff6b2d0a 1px,transparent 1px),linear-gradient(90deg,#ff6b2d0a 1px,transparent 1px),radial-gradient(circle at 64% 45%,#ff6b2d25,transparent 24%);background-size:48px 48px,48px 48px,auto;mask-image:linear-gradient(to bottom,#000 0,transparent 92%);pointer-events:none}
