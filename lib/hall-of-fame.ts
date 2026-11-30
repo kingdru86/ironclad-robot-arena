@@ -243,6 +243,7 @@ export async function readPublicRobotProfile(db:any,publicCharacterId:string) {
   // Resolve internal identifiers only on the server. Publish an explicit, safe
   // equipment/stats/ability allowlist; never serialize a saved robot directly.
   let details: ReturnType<typeof publicRobotDetails> | null = null;
+  let aiCombatRecord: {encounters:number;wins:number;losses:number;draws:number;totalDamage:null;fastestVictory:null;tierKills:Record<string,number>;updatedAt:string} | null = null;
   const isAi = row.user_id === aiHallUserId;
   const saved = isAi
     ? await db.prepare('SELECT state AS payload FROM active_ai_pilots WHERE server_id=? AND slot=?').bind(row.world_id,row.character_slot).first()
@@ -251,13 +252,22 @@ export async function readPublicRobotProfile(db:any,publicCharacterId:string) {
     try {
       const payload = JSON.parse(saved.payload);
       const match = isAi ? payload?.build : Array.isArray(payload) ? payload.find((build:any) => build && build.publicCharacterId === publicCharacterId) : null;
-      if (match?.publicCharacterId === publicCharacterId) details = publicRobotDetails(match);
+      if (match?.publicCharacterId === publicCharacterId) {
+        details = publicRobotDetails(match);
+        if (isAi) {
+          const count=(value:unknown)=>Number.isSafeInteger(value)&&Number(value)>=0?Number(value):0;
+          const wins=count(payload.wins),losses=count(payload.losses),draws=count(payload.draws);
+          aiCombatRecord={encounters:Math.max(count(payload.encounters),wins+losses+draws),wins,losses,draws,
+            totalDamage:null,fastestVictory:null,tierKills:{regular:wins,elite:0,enhanced:0,boss:0,uber:0,world:0},
+            updatedAt:typeof payload.lastActionAt==='string'?payload.lastActionAt:String(row.calculated_at)};
+        }
+      }
     } catch {
       // A legacy or unavailable save must never expose malformed data.
     }
   }
   const record=isAi?null:await db.prepare('SELECT encounters,wins,losses,draws,regular_kills,elite_kills,enhanced_kills,boss_kills,uber_kills,world_kills,total_damage,fastest_victory,updated_at FROM character_combat_records WHERE user_id=? AND server_id=? AND pilot=?').bind(row.user_id,row.world_id,row.character_slot).first();
-  const combatRecord=record?{encounters:Number(record.encounters),wins:Number(record.wins),losses:Number(record.losses),draws:Number(record.draws),totalDamage:Number(record.total_damage),fastestVictory:record.fastest_victory===null?null:Number(record.fastest_victory),tierKills:{regular:Number(record.regular_kills),elite:Number(record.elite_kills),enhanced:Number(record.enhanced_kills),boss:Number(record.boss_kills),uber:Number(record.uber_kills),world:Number(record.world_kills)},updatedAt:String(record.updated_at)}:null;
+  const combatRecord=aiCombatRecord??(record?{encounters:Number(record.encounters),wins:Number(record.wins),losses:Number(record.losses),draws:Number(record.draws),totalDamage:Number(record.total_damage),fastestVictory:record.fastest_victory===null?null:Number(record.fastest_victory),tierKills:{regular:Number(record.regular_kills),elite:Number(record.elite_kills),enhanced:Number(record.enhanced_kills),boss:Number(record.boss_kills),uber:Number(record.uber_kills),world:Number(record.world_kills)},updatedAt:String(record.updated_at)}:null);
   return {publicCharacterId:row.public_character_id,isAi,cellNumber:row.cell_number===null?null:String(row.cell_number).padStart(7,'0'),name:row.character_name,archetype:row.archetype,frame:row.frame,
     level:Number(row.level),rebirth:Number(row.rebirth),battlePower:Number(row.battle_power),worldRank:Number(row.world_rank),calculatedAt:row.calculated_at,
     details,combatRecord,
