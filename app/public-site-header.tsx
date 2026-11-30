@@ -19,7 +19,6 @@ const gameLinks = [
 
 export default async function PublicSiteHeader({
   current,
-  guestAction = 'register',
   variant = 'public',
   userId,
   callsign,
@@ -46,9 +45,10 @@ export default async function PublicSiteHeader({
           <a href="/servers">SWITCH WORLD</a><a href="/characters">SWITCH ROBOT</a><a href="/field-manual">FIELD MANUAL</a>
           <AccountActions userId={user.userId} />
         </nav></details>
-      </> : guestAction === 'login'
-        ? <a className="welcome-register" href="/login">SIGN IN</a>
-        : <a className="welcome-register" href="/signup">REGISTER NOW</a>}
+      </> : <nav className="site-guest-actions" aria-label="Account access">
+        <a className="welcome-login" href="/login">LOGIN</a>
+        <a className="welcome-register" href="/signup">REGISTER NOW</a>
+      </nav>}
     </div>
   </header>;
 }

@@ -1,5 +1,21 @@
 # IRONCLAD Master Development Checklist
 
+## MANDATORY OWNER QA DIRECTIVE — CODEX PROBE PLAYS LIKE A HUMAN (2026-11-30)
+
+**Every implemented add-on, new feature, bug fix, gameplay rebalance and user-facing change must be tested end-to-end by operating the existing `Codex Probe` QA player account in the actual game, whenever the test environment and account access are available.** Do not treat unit tests, successful API responses, compilation, seeded database fixtures, or an admin-only shortcut as a substitute for the player journey.
+
+- Sign in as the **existing non-admin QA account**, select the appropriate world and saved `Codex Probe` robot, and use ordinary player pages/actions (Garage, Explore/Wastelands, PvE, Arena/PvP where applicable, Trader, Forge, inventory/equipment, rankings, world switching). Exercise changed features as a real player would, including normal failure paths, available currencies/materials, eligibility and session/reload behavior.
+- Acquire credits, XP, materials, loot and equipment legitimately through normal game actions. Do not inject levels, BP, wins, items, currencies, or database flags to manufacture a passed test. No privileged API bypass or identity forgery. For functionality unavailable to the existing character, progress through prerequisites or state an honest test blocker.
+- Verify before/after persisted state after refresh, logout/re-login and switch-back where relevant. Check XP, credits, inventory, item changes, BP, wins/losses, saved actions, Hall of Fame and transaction outcomes against actual gameplay.
+- Check negative/security paths when applicable: insufficient funds, invalid equipment, inaccessible content, duplicate reward/sale/purchase claim, stale revisions, cross-world isolation and authentication boundaries. Retain existing QA records and real player data.
+- Use a matrix: Seasonal, Blitz, Eternal where applicable; desktop and narrow-phone UI where supported; initial and subsequent actions; a real encounter/upgrade/transaction; reload persistence. **Do not claim an add-on works across all worlds unless each relevant path was actually verified.**
+- If Codex has authorized access to a browser/computer automation/testing environment, actually drive it through the user interface. API/database checks are supplementary evidence, not a stand-in for visible gameplay. If access to the existing QA account or deployed test build is unavailable, **do not request, copy, log or commit passwords**; flag the blocker and clearly distinguish code-test success from unperformed gameplay QA.
+- Prefer a staging/test world when a change is destructive, expensive, competitively unfair or might affect other players. Do not reset the persistent Codex Probe character, modify other users, disrupt live worlds, or trigger irreversible market/PvP actions merely to test.
+- For each PR, include concrete test evidence: build/version or commit actually exercised, exact player journey, observed before/after values, resulting saved state, screenshots/logs where allowed, regressions, and remaining coverage gaps. Only mark checklist boxes complete after evidence. GitHub merge is not live Site deployment.
+- **New autonomous-bot add-ons:** additionally verify AI behavior without human presence and compare outcomes against Codex Probe gameplay; do not count the bot simulation alone as a real-user test.
+
+Existing checklist records successful Codex Probe registration, PvE fight with reward claim, equip, duplicate-claim rejection and genuine Trader sale. **Reuse that existing account**; these historic passes do not automatically verify future add-ons.
+
 ## OWNER DESIGN UPDATE — 2026-11-29: WORLD BALANCE + AUTONOMOUS BOTS (DOCUMENTED, NOT IMPLEMENTED)
 
 The owner wants **admin-editable per-world progression/economy/BP balancing** and **individualized autonomous standard bots + agency characters** with editable personality sliders, optional custom behavior arguments, varying play schedules, and genuine actions even without humans online. Full Codex specifications:
