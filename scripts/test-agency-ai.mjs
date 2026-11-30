@@ -108,6 +108,18 @@ try {
   const after=sql.prepare("SELECT state FROM active_ai_pilots WHERE server_id='seasonal-new' AND slot=10").get().state;
   assert.equal(JSON.parse(after).build.publicCharacterId,JSON.parse(before).build.publicCharacterId,'Scheduled turns keep identity.');
   assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM active_ai_pilots WHERE server_id='seasonal-new'").get().n,6);
+  const seasonalOnly=[worlds[0]];
+  assert.equal(await advanceAgencyAi(db,start-60_000,seasonalOnly),0,'Catch-up cannot play a new round before it starts.');
+  let recovered=0;
+  for(let minute=9;minute>=0;minute--)
+    recovered+=await advanceAgencyAi(db,start+10*60_000-minute*60_000,seasonalOnly);
+  assert.equal(recovered,8*6,'A late schedule can recover bounded missed minutes without replaying claimed turns.');
+  let onTime=0;
+  for(let minute=9;minute>=0;minute--)
+    onTime+=await advanceAgencyAi(db,start+15*60_000-minute*60_000,seasonalOnly);
+  assert.equal(onTime,5*6,'An on-time five-minute schedule still grants only five ordinary turns.');
+  assert.equal(await advanceAgencyAi(db,start+15*60_000,seasonalOnly),0,'A repeat cannot duplicate the last catch-up turn.');
+  assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM active_ai_pilots WHERE server_id='seasonal-new'").get().n,6);
   const staticWorlds=[
     {id:'seasonal-static',mode:'seasonal',roundNumber:2,cycleStartedAt:start,status:'online',isOpen:true},
     {id:'blitz-static',mode:'blitz',roundNumber:2,cycleStartedAt:start,status:'online',isOpen:true},

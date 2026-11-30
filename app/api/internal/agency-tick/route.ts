@@ -13,10 +13,10 @@ export async function POST(request:Request) {
     const now=Date.now();
     const worlds=await getServers();
     let actions=0;
-    // GitHub Actions runs every five minutes. Replay five ordinary turns at
-    // their scheduled times; the same D1 lease prevents duplicates if native
-    // Worker cron also runs.
-    for(let minute=4;minute>=0;minute--)
+    // The external schedule can arrive late. Offer at most ten one-minute
+    // opportunities, newest last. The D1 lease skips already-claimed minutes,
+    // so an on-time five-minute run still advances only five turns.
+    for(let minute=9;minute>=0;minute--)
       actions+=await advanceAgencyAi(env.DB,now-minute*60_000,worlds);
     return Response.json({actions,worlds:worlds.length,at:new Date(now).toISOString()},{headers:{'Cache-Control':'no-store'}});
   }catch(error){
