@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { createAiPilot, advanceAiPilot, advanceAiPilotSession, aiPilotLimit, agencyRivalStartSlot, agencyRivals, standardAiNames } from '../lib/active-ai-engine.js';
+import { createAiPilot, advanceAiPilot, advanceAiPilotSession, advanceStandardAiVisit, aiPilotLimit, agencyRivalStartSlot, agencyRivals, standardAiNames } from '../lib/active-ai-engine.js';
 
 assert.equal(aiPilotLimit, 16);
 assert.equal(agencyRivalStartSlot, 10);
@@ -62,16 +62,24 @@ assert.equal(resolvedSessions, 1, 'An AI visit must surface a genuine completed 
 assert.equal(sessionPilot.wins, 1, 'The resolved encounter grants one victory.');
 assert.ok(sessionPilot.build.progression.lifetimeXp > 0, 'The victory earns ordinary XP.');
 const earnedLevels = new Set(), earnedPower = new Set();
+const activity = [];
 for (let slot = 0; slot < agencyRivalStartSlot; slot++) {
   let individual = createAiPilot(slot);
   let seed = 12345 + slot * 1009;
   const random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 0x100000000);
-  for (let visit = 0; visit < 12; visit++) individual = advanceAiPilotSession(individual, { random }).pilot;
+  for (let visit = 0; visit < 12; visit++) {
+    const before = individual.actions;
+    individual = advanceStandardAiVisit(individual, slot, { random }).pilot;
+    assert.ok(individual.actions - before <= 20 * (1 + Math.floor(slot / 3)), 'Each pilot has a bounded ordinary-action budget.');
+  }
+  activity.push({slot,level:individual.build.progression.level,wins:individual.wins,actions:individual.actions});
   earnedLevels.add(individual.build.progression.level);
   earnedPower.add(globalThis.IroncladItems.power(individual.build).total);
 }
-assert.ok(earnedLevels.size >= 3, 'Regular pilots should reach varied levels through real encounters.');
+assert.ok(earnedLevels.size >= 4, 'Regular pilots should reach varied levels through real encounters.');
 assert.ok(earnedPower.size >= 5, 'Their earned gear and levels should yield varied Battle Power.');
+assert.ok(activity.every(pilot=>pilot.wins>0&&pilot.actions>0), 'Every visible level must be backed by actual play.');
+assert.throws(()=>advanceStandardAiVisit(createAiPilot(0),10),/Invalid standard AI pilot slot/);
 let freshAgency=createAiPilot(10,new Date().toISOString(),()=>crypto.randomUUID(),{agencyStart:'fresh'});
 for(let turn=0;turn<1500&&freshAgency.build.progression.level===1;turn++)
   freshAgency=advanceAiPilot(freshAgency,{random:()=>.5}).pilot;
