@@ -9,11 +9,13 @@ const groups = [
     { id: 'users', href: '/admin/users#staff-access', label: 'Grant Staff Access', planned:true },
   ] },
   { label: 'Users', links: [
-    { id: 'users', href: '/admin/users', label: 'Player Directory' },
-    { id: 'users', href: '/admin/users#new', label: 'Create New User', planned:true },
-    { id: 'users', href: '/admin/users#edit', label: 'Edit User', planned:true },
-    { id: 'users', href: '/admin/users#inventory', label: 'View User Inventory', planned:true },
-    { id: 'users', href: '/admin/users#reports', label: 'Player Reports', planned:true },
+    { id: 'users', href: '/admin/users?type=players', label: 'Player Directory' },
+    { id: 'users', href: '/admin/users?type=ai', label: 'AI Bot Directory' },
+    { id: 'users', href: '/admin/users?create=1#admin-user-create', label: 'Create User (setup)' },
+    { id: 'users', href: '/admin/users', label: 'Edit User (details)' },
+    { id: 'users', href: '/admin/users#inventory', label: 'Edit User Inventory', planned:true },
+    { id: 'users', href: '/admin/users#stats', label: 'Edit Stats & Equipment', planned:true },
+    { id: 'users', href: '/admin/users#ai-behavior', label: 'AI Behavior Settings', planned:true },
   ] },
   { label: 'Items', links: [
     { id: 'items', href: '/admin/items', label: 'Item Operations' },
