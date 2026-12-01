@@ -222,3 +222,14 @@
 .admin-tool-setup>a{display:inline-flex;color:#111;background:#ff9959;padding:11px 16px;text-decoration:none;font:800 12px ui-monospace,Consolas,monospace;margin:7px 0 23px}
 .admin-tool-setup ol{margin:0 0 20px;padding-left:25px;color:#d6dee3;line-height:1.8;font-size:13px}
 .admin-tool-setup li{padding-bottom:5px}
+
+.admin-index-nav{margin-top:22px}
+.admin-index-nav h2{font:900 15px ui-monospace,Consolas,monospace;letter-spacing:.8px;color:#ffab7d;margin:0 0 12px}
+.admin-index-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.admin-index-links>a{display:flex;flex-direction:column;gap:8px;min-height:105px;padding:16px;background:#1a252d;border:1px solid #3b4b57;text-decoration:none}
+.admin-index-links>a:hover{background:#293540;border-color:#ed8c55}
+.admin-index-links strong{font:800 13px ui-monospace,Consolas,monospace;color:#f0f4f3}
+.admin-index-links small{font-size:11px;line-height:1.45;color:#a6b5bc}
+.admin-index-links span{margin-top:auto;color:#a6dc73;font:800 9px ui-monospace,Consolas,monospace}
+@media(max-width:960px){.admin-index-links{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:500px){.admin-index-links{grid-template-columns:1fr}}
