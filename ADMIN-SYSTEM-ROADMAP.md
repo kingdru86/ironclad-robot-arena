@@ -1,5 +1,23 @@
 # Administration System — Navigation-First Foundation (2026-12-01)
 
+## Functional module foundation — 2026-12-01
+
+The previously setup-only `/admin/tools/[slug]` destinations now use `lib/admin-tool-data.ts` to display **real, server-authorized, read-only records**, not filler notes:
+- Player inventory: search by user ID, cell number, callsign or username; list saved characters, equipment items, stack quantities, backpack and vault summaries, each world and revision.
+- Player stats: find saved characters, current level, rebirth, XP, attributes and calculated BP.
+- AI behavior: browse saved per-world standard and agency pilots and link to their existing character profiles. No persistence for personality sliders yet.
+- Items: view current equipment slots, rarity tiers, recipes and consumables; link to existing item grants.
+- Enemies & shops: view actual combat reward tiers and item/recipe definitions, *not* fabricated world bosses or player markets.
+- Staff: view currently configured owner-role counts without revealing identities or implying that role grants can be edited.
+- Bank logs: filter recorded vault/bank-like ledger entries by search and world.
+- System events / Round control: show actual world/status information; the background scheduler does not yet produce a complete persistent error/event history.
+- Settings: live world registry table with round number, status, reward multiplier, round-end date and links to real administrative tools.
+- All 13 linked tools resolve to an allowed slug; unknown slugs 404. The existing active edit/publish/grant operations remain in their established modules.
+
+**Still not implemented:** Arbitrary staff-role changes, user creation, player/AI edits to items or stats, dynamic shop edits, scheduling changes, manual server rollover, AI personality sliders, account deletion. These require guarded server APIs and audited writes, not misleading fake Save buttons.
+
+**Testing:** Source-level route validation completed. A full build, hosted authenticated owner smoke test, Codex Probe gameplay walkthrough and deploy are pending. GitHub merging alone is not deployment.
+
 ## Owner direction
 Use MCCodes as the *workflow/navigation pattern*, not its light/teal styling. The admin surface should be Ironclad dark graphite with orange and restrained lime accents. **Prioritize working main destinations and operations now; revisit removing, renaming, combining or visually polishing links later.**
 
