@@ -80,3 +80,156 @@
   .ui-theme .admin-shell > .admin-status-rail .admin-status-list dd{font-size:10px}
   .ui-theme .admin-shell > .admin-status-rail > footer{grid-column:1/-1;flex-direction:row;justify-content:space-between;padding:6px 10px}
 }
+
+
+/* IRONCLAD ADMIN DESIGN SYSTEM — MCCodes-style dense layout, Ironclad appearance.
+   Applied last so the administration remains distinct from game/player pages. */
+.admin-shell{
+  --admin-bg:#0b1015;--admin-surface:#151c23;--admin-panel:#1b252d;
+  --admin-raised:#23303a;--admin-line:#384754;--admin-muted:#a0aeb9;
+  --admin-text:#f0f2f2;--admin-orange:#ff8747;--admin-green:#a6dc73;
+  background:radial-gradient(ellipse at 65% 0%,#22282b 0%,#0b1015 58%);
+  color:var(--admin-text);font:13px Arial,Helvetica,sans-serif;
+}
+.admin-shell .portal-header{background:linear-gradient(180deg,#18232b,#0c1217);border-bottom:3px solid var(--admin-orange)}
+.admin-shell .portal-footer{color:var(--admin-muted)}
+.admin-shell .admin-workspace{
+  background:var(--admin-surface);border:1px solid var(--admin-line);
+  box-shadow:0 18px 48px #0007;
+}
+.admin-shell .admin-sidebar{background:#101820;color:var(--admin-text);border-color:var(--admin-line)}
+.admin-shell .admin-sidebar-heading,
+.admin-shell .admin-status-rail>header{
+  background:linear-gradient(105deg,#3b251d,#202c35 72%);
+  border-color:#7a462d;color:var(--admin-text);
+}
+.admin-shell .admin-sidebar-heading span,.admin-shell .admin-status-rail>header span{color:var(--admin-orange)}
+.admin-shell .admin-back-link{color:var(--admin-green)}
+.admin-shell .admin-back-link:hover{color:#e1f7c8}
+.admin-shell .admin-menu-group{border-color:var(--admin-line)}
+.admin-shell .admin-menu-group h2,
+.admin-shell .admin-section-title{
+  background:linear-gradient(180deg,#2c3943,#1d2831);border-color:var(--admin-line);
+  color:var(--admin-text);
+}
+.admin-shell .admin-sidebar .admin-menu-group a{color:#d2dbe0}
+.admin-shell .admin-sidebar .admin-menu-group a span{color:var(--admin-orange)}
+.admin-shell .admin-sidebar .admin-menu-group a:hover,
+.admin-shell .admin-sidebar .admin-menu-group a.active{
+  background:#29333a;color:#fff;border-left:2px solid var(--admin-orange);text-decoration:none;
+}
+.admin-shell .admin-sidebar .admin-menu-group .admin-planned-link{color:#82929d}
+.admin-shell .admin-planned-link>i{color:#6d7a84}
+.admin-shell .admin-planned-link>b{color:#f4b476}
+.admin-shell .admin-sidebar-note{background:var(--admin-panel);border-color:var(--admin-line)}
+.admin-shell .admin-sidebar-note strong{color:var(--admin-green)}
+.admin-shell .admin-sidebar-note small{color:var(--admin-muted)}
+.admin-shell .admin-main{color:var(--admin-text)}
+.admin-shell .admin-main .portal-eyebrow{
+  background:linear-gradient(95deg,#88421e,#412a24 70%,#202a30);
+  border-color:#9e512b;color:#fff;letter-spacing:.7px;
+}
+.admin-shell .admin-heading{border-color:var(--admin-line)}
+.admin-shell .admin-heading h1,.admin-shell .admin-server-heading h1,
+.admin-shell .admin-module-heading h1{color:#fff;font-weight:800}
+.admin-shell .admin-heading h1 em{color:var(--admin-orange)}
+.admin-shell .admin-heading p,.admin-shell .admin-heading>span{color:var(--admin-muted)}
+.admin-shell .admin-index-grid,.admin-shell .admin-module-grid{background:var(--admin-line)}
+.admin-shell .admin-index-grid>div,.admin-shell .admin-module-card,
+.admin-shell .admin-module-card:nth-child(even){
+  background:var(--admin-surface);border-color:var(--admin-line);
+}
+.admin-shell .admin-module-card:nth-child(even){background:var(--admin-panel)}
+.admin-shell .admin-index-grid span,.admin-shell .admin-index-grid small,
+.admin-shell .admin-module-card p{color:var(--admin-muted)}
+.admin-shell .admin-index-grid strong,.admin-shell .admin-module-card h2,
+.admin-shell .admin-section-title h2{color:var(--admin-text)}
+.admin-shell .admin-module-card>span{
+  background:#352a25;border-color:#99532e;color:var(--admin-orange)
+}
+.admin-shell .admin-module-card>strong{color:var(--admin-green)}
+.admin-shell .admin-section-title>div>span{color:var(--admin-orange)}
+.admin-shell .admin-section-title p{color:var(--admin-muted)}
+.admin-shell .admin-server-tools,.admin-shell .admin-server-card,
+.admin-shell .admin-server-id{background:var(--admin-panel);border-color:var(--admin-line);color:var(--admin-text)}
+.admin-shell .admin-server-id strong{color:var(--admin-orange)}
+.admin-shell .admin-server-id span,.admin-shell .admin-server-id small,
+.admin-shell .admin-fields label>span{color:#c5d0d4}
+.admin-shell .admin-fields input,.admin-shell .admin-fields textarea,
+.admin-shell .admin-fields select{
+  background:#0e161c;color:var(--admin-text);border:1px solid #53616b;
+}
+.admin-shell .admin-fields input:focus,.admin-shell .admin-fields textarea:focus,
+.admin-shell .admin-fields select:focus{outline:2px solid var(--admin-orange);border-color:var(--admin-orange)}
+.admin-shell .portal-secondary,.admin-shell .portal-primary,
+.admin-shell .admin-server-tools .portal-secondary{
+  min-height:34px;background:#1c2932;border:1px solid #64747e;color:#f1f3f1;
+  font:800 11px ui-monospace,Consolas,monospace;
+}
+.admin-shell .portal-primary{background:linear-gradient(180deg,#ff9a57,#d95b28);border-color:#c45b2e;color:#160d09}
+.admin-shell .admin-save p{color:var(--admin-muted)}
+.admin-shell .admin-save p.success,.admin-shell .admin-server-tools strong{color:var(--admin-green)}
+.admin-shell .admin-remove,.admin-shell .admin-toggle button{
+  background:#351d1e;border:1px solid #a65451;color:#ffb4af;
+}
+.admin-shell .admin-toggle button.open{background:#263921;border-color:#749755;color:#c5edb5}
+.admin-shell .admin-status-rail{background:var(--admin-surface);border-color:var(--admin-line);color:var(--admin-text)}
+.admin-shell .admin-status-total{background:var(--admin-panel);border-color:var(--admin-line)}
+.admin-shell .admin-status-total strong,.admin-shell .admin-status-list dd{color:var(--admin-green)}
+.admin-shell .admin-status-total span,.admin-shell .admin-status-total small,
+.admin-shell .admin-status-name span,.admin-shell .admin-status-list dt,
+.admin-shell .admin-status-rail>footer{color:var(--admin-muted)}
+.admin-shell .admin-status-name strong{color:var(--admin-text)}
+.admin-shell .admin-status-list section,.admin-shell .admin-status-list dl,
+.admin-shell .admin-status-list dl>div+div{border-color:var(--admin-line)}
+.admin-shell .admin-user-directory form,.admin-shell .admin-user-table-scroll,
+.admin-shell .admin-user-detail,.admin-shell .admin-user-empty,
+.admin-shell .admin-user-error{background:var(--admin-surface);border-color:var(--admin-line);color:var(--admin-text)}
+.admin-shell .admin-user-directory form label{color:var(--admin-orange)}
+.admin-shell .admin-user-directory input,.admin-shell .admin-user-directory select{
+  background:#0e161c;color:#fff;border:1px solid #53616b;min-height:38px;
+}
+.admin-shell .admin-user-table thead{background:#28353d}
+.admin-shell .admin-user-table th{color:var(--admin-orange)}
+.admin-shell .admin-user-table td{color:var(--admin-text);border-color:var(--admin-line)}
+.admin-shell .admin-user-table tbody tr:hover{background:#25343e}
+.admin-shell .admin-user-cell-id{color:#bfcfd7}
+.admin-shell .admin-user-table td small{color:var(--admin-muted)}
+.admin-shell .admin-user-summary{color:var(--admin-green)}
+.admin-shell .admin-user-row-actions a{color:#ffad79}
+.admin-shell .admin-user-detail-heading h2{color:#fff}
+.admin-shell .admin-user-detail-heading p,.admin-shell .admin-user-detail-meta{color:var(--admin-muted)}
+.admin-shell .admin-user-characters>a{background:#101c24}
+.admin-shell .admin-user-characters>a:hover{background:#24333e}
+.admin-shell .admin-account-notes{color:var(--admin-text)}
+.admin-shell :is(a,button,input,select,textarea,summary):focus-visible{
+  outline:2px solid #ffc08a;outline-offset:2px;
+}
+@media(max-width:760px){
+  .admin-shell .admin-workspace{width:calc(100% - 12px)}
+  .admin-shell .admin-sidebar{border-bottom:1px solid var(--admin-line)}
+  .admin-shell .admin-menu-group{border:1px solid var(--admin-line)}
+  .admin-shell .admin-status-rail{border-color:var(--admin-line)}
+}
+
+/* Route-based module hubs for functionality that does not yet have a write API. */
+.admin-shell .admin-sidebar .admin-menu-group a.admin-planned-link{display:flex;gap:5px;align-items:center;color:#aab7c0;padding:6px 4px;text-decoration:none}
+.admin-shell .admin-sidebar .admin-menu-group a.admin-planned-link:hover{background:#29333a;color:#fff}
+.admin-shell .admin-sidebar .admin-menu-group a.admin-planned-link>b{margin-left:auto;color:#f9b17d;font:800 8px ui-monospace,Consolas,monospace}
+.admin-tool-setup{margin-top:20px;background:#17212a;border:1px solid #40505a;padding:24px;color:#e8edf0}
+.admin-tool-setup h2{font-size:16px;margin:0 0 12px;color:#ffab79}
+.admin-tool-setup p{color:#b3c2cc;font-size:13px;line-height:1.65}
+.admin-tool-setup>a{display:inline-flex;color:#111;background:#ff9959;padding:11px 16px;text-decoration:none;font:800 12px ui-monospace,Consolas,monospace;margin:7px 0 23px}
+.admin-tool-setup ol{margin:0 0 20px;padding-left:25px;color:#d6dee3;line-height:1.8;font-size:13px}
+.admin-tool-setup li{padding-bottom:5px}
+
+.admin-index-nav{margin-top:22px}
+.admin-index-nav h2{font:900 15px ui-monospace,Consolas,monospace;letter-spacing:.8px;color:#ffab7d;margin:0 0 12px}
+.admin-index-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.admin-index-links>a{display:flex;flex-direction:column;gap:8px;min-height:105px;padding:16px;background:#1a252d;border:1px solid #3b4b57;text-decoration:none}
+.admin-index-links>a:hover{background:#293540;border-color:#ed8c55}
+.admin-index-links strong{font:800 13px ui-monospace,Consolas,monospace;color:#f0f4f3}
+.admin-index-links small{font-size:11px;line-height:1.45;color:#a6b5bc}
+.admin-index-links span{margin-top:auto;color:#a6dc73;font:800 9px ui-monospace,Consolas,monospace}
+@media(max-width:960px){.admin-index-links{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:500px){.admin-index-links{grid-template-columns:1fr}}
