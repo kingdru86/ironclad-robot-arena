@@ -6,7 +6,7 @@ const groups = [
   ] },
   { label: 'Staff Roles', links: [
     { id: 'users', href: '/admin/tools/staff-roles', label: 'View Staff Roles', planned:true },
-    { id: 'users', href: '/admin/tools/staff-roles-access', label: 'Grant Staff Access', planned:true },
+    { id: 'users', href: '/admin/tools/staff-access', label: 'Grant Staff Access', planned:true },
   ] },
   { label: 'Users', links: [
     { id: 'users', href: '/admin/users?type=players', label: 'Player Directory' },
