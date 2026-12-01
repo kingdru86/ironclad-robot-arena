@@ -1,6 +1,11 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import AdminSectionPage from '../../admin-section-page';
+import { requireChatGPTUser } from '../../../chatgpt-auth';
+import { hasAdminPermission } from '../../../../lib/admin';
+import { readAdminToolData } from '../../../../lib/admin-tool-data';
+import { getServers } from '../../../../lib/servers';
+import './tools.css';
 import type { AdminSection } from '../../admin-sidebar';
 
 export const dynamic = 'force-dynamic';
@@ -25,20 +30,44 @@ const tools: Record<string, Tool> = {
   'round-control': { title:'ROUND CONTROL',active:'settings',description:'Schedule and inspect Seasonal and Blitz round transitions.',destination:'/admin/settings',destinationLabel:'Open system settings',steps:['Expose active per-world cycle data and projected rollover time.','Require an explicit dry run, approval and archival before a destructive rollover.','Eternal must never reset automatically.'] },
 };
 
-export default async function AdminToolSetup({params}:{params:Promise<{slug:string}>}) {
+export default async function AdminToolSetup({params,searchParams}:{params:Promise<{slug:string}>;searchParams:Promise<{q?:string;world?:string}>}) {
   const {slug}=await params;
   const tool=tools[slug];
   if(!tool)notFound();
-  return <AdminSectionPage active={tool.active} eyebrow="ADMIN TOOL" title={tool.title.split(' ')[0]} accent={tool.title.split(' ').slice(1).join(' ')||'SETUP'}
+  const current=await requireChatGPTUser('/admin/tools/'+slug);
+  const access=slug==='staff-roles'||slug==='staff-access'?'manage_staff':tool.active==='activity'?'review_logs':tool.active==='users'?'view_accounts':tool.active==='items'?'manage_items':tool.active==='settings'?'manage_settings':'manage_servers';
+  const authorized=hasAdminPermission(current.userId,access);
+  const p=await searchParams;
+  const query=String(p.q??'').slice(0,64);
+  const world=String(p.world??'').slice(0,40);
+  let data:Awaited<ReturnType<typeof readAdminToolData>>={rows:[],total:0,source:'',note:''},worlds:Awaited<ReturnType<typeof getServers>>=[],error='';
+  if(authorized)try{[data,worlds]=await Promise.all([readAdminToolData(slug,query,world),getServers()]);}
+  catch(cause){error=cause instanceof Error?cause.message:'The module could not load.';}
+  const searchable=['user-inventory','user-stats','ai-behavior','bank-logs','system-logs'].includes(slug);
+  const worldFiltering=['user-inventory','user-stats','ai-behavior','bank-logs'].includes(slug);
+  return <AdminSectionPage active={tool.active} eyebrow="ADMIN TOOL" title={tool.title.split(' ')[0]} accent={tool.title.split(' ').slice(1).join(' ')||'MANAGEMENT'}
     description={tool.description}
-    cards={[{number:'SETUP',title:'Module preparation',description:'This administration destination is connected. Its write operations have not yet been implemented.',status:'NOT ACTIVE'}]}>
-    <section className="admin-tool-setup">
-      <h2>Available now</h2>
-      <p>Use the existing operational management page while this tool is being developed.</p>
-      <Link href={tool.destination}>{tool.destinationLabel} →</Link>
-      <h2>Required before enabling this tool</h2>
-      <ol>{tool.steps.map(step=><li key={step}>{step}</li>)}</ol>
-      <p>No account, item, player economy or game records are modified on this page.</p>
-    </section>
+    cards={[{number:'DATA',title:'Live module foundation',description:'Read-only real data, filters and links to existing operational tools.',status:'READ ONLY'},
+      {number:'NEXT',title:'Editing controls',description:'Validated, permission-scoped writes will be enabled after backend and gameplay checks.',status:'PLANNED'}]}>
+    {authorized&&<section className="admin-tool-workbench">
+      <div className="admin-tool-header">
+        <div><h2>{tool.title}</h2><p>{data.source||'Administrative data'}</p></div>
+        <Link href={tool.destination}>{tool.destinationLabel} →</Link>
+      </div>
+      {(searchable||worldFiltering)&&<form method="get" className="admin-tool-filters">
+        {searchable&&<label>SEARCH <input name="q" maxLength={64} defaultValue={query} placeholder={slug==='user-inventory'||slug==='user-stats'?'Exact ID, cell number, callsign, username':'Search records'}/></label>}
+        {worldFiltering&&<label>WORLD <select name="world" defaultValue={world}><option value="">ALL WORLDS</option>{worlds.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>}
+        <button type="submit">FILTER RESULTS</button>
+        {(query||world)&&<Link href={`/admin/tools/${slug}`}>CLEAR</Link>}
+      </form>}
+      {error?<p className="admin-tool-error" role="alert">{error}</p>:<>
+        {data.details&&<div className="admin-tool-facts">{Object.entries(data.details).map(([label,value])=><div key={label}><small>{label}</small><strong>{value}</strong></div>)}</div>}
+        <p className="admin-tool-note">{data.note}</p>
+        <div className="admin-tool-count">{data.rows.length} SHOWN{data.total>data.rows.length?` / ${data.total} TOTAL`:''}</div>
+        {data.rows.length?<div className="admin-tool-table-wrap"><table className="admin-tool-table"><thead><tr><th>RECORD</th><th>DETAILS</th><th>VALUE / STATUS</th><th>ACTION</th></tr></thead><tbody>{data.rows.map(record=><tr key={record.id}><td><strong>{record.name}</strong><small>{record.id}</small></td><td>{record.detail}{record.extra&&<small>{record.extra}</small>}</td><td>{record.metric}</td><td>{record.link?<Link href={record.link}>OPEN</Link>:<span>VIEW ONLY</span>}</td></tr>)}</tbody></table></div>
+        :<p className="admin-tool-empty">{query?'No matching records in this view.':'No saved records are available for this module yet.'}</p>}
+      </>}
+      <details className="admin-tool-next"><summary>Next development steps</summary><ol>{tool.steps.map(step=><li key={step}>{step}</li>)}</ol></details>
+    </section>}
   </AdminSectionPage>;
 }
