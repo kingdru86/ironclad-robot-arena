@@ -35,7 +35,7 @@ export default async function AdminToolSetup({params,searchParams}:{params:Promi
   const tool=tools[slug];
   if(!tool)notFound();
   const current=await requireChatGPTUser('/admin/tools/'+slug);
-  const access=tool.active==='activity'?'review_logs':tool.active==='users'?'view_accounts':tool.active==='items'?'manage_items':tool.active==='settings'?'manage_settings':'manage_servers';
+  const access=slug==='staff-roles'||slug==='staff-access'?'manage_staff':tool.active==='activity'?'review_logs':tool.active==='users'?'view_accounts':tool.active==='items'?'manage_items':tool.active==='settings'?'manage_settings':'manage_servers';
   const authorized=hasAdminPermission(current.userId,access);
   const p=await searchParams;
   const query=String(p.q??'').slice(0,64);
