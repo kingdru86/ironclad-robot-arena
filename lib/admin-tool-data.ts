@@ -9,7 +9,6 @@ export type ToolRow={id:string;name:string;detail:string;metric:string;extra?:st
 export type ToolData={rows:ToolRow[];total:number;note:string;source:string;details?:Record<string,string>;};
 function like(value:string){return '%'+value.replaceAll('\\','\\\\').replaceAll('%','\\%').replaceAll('_','\\_')+'%';}
 const safe=(v:unknown,max=64)=>typeof v==='string'?v.trim().slice(0,max):'';
-function asNumber(v:unknown){const n=Number(v);return Number.isFinite(n)?n:0;}
 export async function readAdminToolData(slug:string,queryRaw='',worldRaw='',selectedRaw=''):Promise<ToolData> {
   const query=safe(queryRaw),world=safe(worldRaw,40),selected=safe(selectedRaw,160);
   if(/[\u0000-\u001f\u007f]/.test(query+world+selected))throw Error('Invalid search characters.');
@@ -54,10 +53,14 @@ export async function readAdminToolData(slug:string,queryRaw='',worldRaw='',sele
       const tiers=Object.entries(Items.progression?.rewardTiers??{}).map(([id,rule]:[string,any])=>({id,name:id.toUpperCase(),detail:'Current reward-tier definition',metric:`${rule.xp}× XP · ${rule.credits}× credits`,extra:'Encounter design is managed separately from future world bosses'}));
       return defaultData(tiers,'Combat reward tiers','Current PvE reward tiers, not a list of future world bosses.');
     }
-    const inv=(Items.vendorStock??[]);
-    const stock=Array.isArray(inv)?inv:[];
-    const rows=stock.slice(0,60).map((entry:any,i:number)=>({id:String(i),name:String(entry.name??entry.item?.name??entry.id??'Vendor item'),detail:String(entry.description??'NPC vendor entry'),metric:entry.price===undefined?'PRICE RULE':String(entry.price)}));
-    return defaultData(rows,'NPC shop/item engine','Vendor definitions are read-only here; player-driven markets have not been implemented.');
+    const definitions=Object.entries(Items.stackDefinitions??{}).map(([id,entry]:[string,any])=>({
+      id,name:String(entry.name??id),detail:String(entry.description??'Defined consumable or material'),metric:String(entry.category??entry.kind??'STACK ITEM').toUpperCase(),
+      extra:`Stack limit: ${entry.maxStack??'engine-defined'}`
+    }));
+    const stockRules=Object.entries(Items.recipes??{}).map(([id,entry]:[string,any])=>({
+      id:'recipe-'+id,name:id,detail:'Current crafting definition',metric:String(entry.scrap??'—')+' scrap',extra:'This is not a player-market listing'
+    }));
+    return defaultData([...definitions,...stockRules],'NPC consumable/material and recipe definitions','This page shows existing game item definitions, not dynamic shop prices. Actual vendor quotes depend on a character build. Player markets are not implemented.');
   }
 
   if(slug==='bank-logs'||slug==='system-logs') {
@@ -104,8 +107,17 @@ export async function readAdminToolData(slug:string,queryRaw='',worldRaw='',sele
         const extra=slug==='user-inventory'
           ?`Equipped ${equipment} · Backpack ${items.length} · Stash ${inv.stash?.length??0} · Materials ${inv.materialItems?.length??0} · Consumables ${inv.consumableItems?.length??0} · Credits ${inv.silver??0}`
           :`STR ${attributes.strength??'—'} · INT ${attributes.intelligence??'—'} · WIL ${attributes.willpower??'—'} · DEX ${attributes.dexterity??'—'} · Rebirth ${build.progression?.rebirth??0} · XP ${build.progression?.xp??0}`;
-        records.push({id:`${row.server_id}:${index}`,name:String(build.name??'Unnamed'),detail:`${row.world_name} · ${build.archetype} · Save revision ${row.revision}`,metric:`LV ${build.progression?.level??1} · ${bp} BP`,extra,
-          link:build.publicCharacterId?`/robots/${encodeURIComponent(build.publicCharacterId)}`:undefined});
+        const profileLink=build.publicCharacterId?`/robots/${encodeURIComponent(build.publicCharacterId)}`:undefined;
+        records.push({id:`${row.server_id}:${index}`,name:String(build.name??'Unnamed'),detail:`${row.world_name} · ${build.archetype} · Save revision ${row.revision}`,metric:`LV ${build.progression?.level??1} · ${bp} BP`,extra,link:profileLink});
+        if(slug==='user-inventory'){
+          const worn=new Set(Object.values(inv.equipped??{}));
+          for(const item of items.slice(0,30)) {
+            records.push({id:`${row.server_id}:${index}:item:${item.id}`,name:String(item.name??'Unknown equipment'),detail:`${build.name} · ${row.world_name} · ${item.slot??'item'} · ${worn.has(item.id)?'EQUIPPED':'BACKPACK'}`,
+              metric:`Rank ${item.rank??1} · +${item.enhancement??0}`,extra:`Rarity: ${Items.rarities?.[item.rarity]?.name??'Unknown'} · Durability ${item.durability??'—'}`});
+          }
+          const stacks=[...(inv.consumableItems??[]),...(inv.materialItems??[])];
+          for(const item of stacks.slice(0,60))records.push({id:`${row.server_id}:${index}:stack:${item.id}`,name:String(item.name??'Stack item'),detail:`${build.name} · ${row.world_name} · ${item.category??'materials'}`,metric:`×${item.quantity??0}`});
+        }
       }
     }
     return defaultData(records,'Persisted character saves',`Found account ${acct.callsign}. This is a read-only, server-calculated inspection view; editing will require revisions and audit logging.`);
