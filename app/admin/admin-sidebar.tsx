@@ -26,8 +26,8 @@ const groups = [
   ] },
   { label: 'Logs', links: [
     { id: 'activity', href: '/admin/activity', label: 'Player Activity' },
-    { id: 'activity', href: '/admin/activity?category=economy', label: 'Economy Logs', planned:true },
-    { id: 'activity', href: '/admin/activity?category=bank', label: 'Bank Transfer Logs', planned:true },
+    { id: 'activity', href: '/admin/activity?category=income', label: 'Economy Logs', planned:true },
+    { id: 'activity', href: '/admin/tools/bank-logs', label: 'Bank Transfer Logs', planned:true },
     { id: 'activity', href: '/admin/activity?category=item', label: 'Item Transfer Logs', planned:true },
     { id: 'activity', href: '/admin/activity', label: 'Administrator Logs' },
   ] },
@@ -41,7 +41,7 @@ const groups = [
   ] },
   { label: 'Special', links: [
     { id: 'announcements', href: '/admin/announcements', label: 'Edit Newspaper' },
-    { id: 'activity', href: '/admin/activity?category=system', label: 'System Events', planned:true },
+    { id: 'activity', href: '/admin/tools/system-events', label: 'System Events', planned:true },
     { id: 'index', href: '/newspaper', label: 'Back To Game' },
   ] },
 ] as const;
