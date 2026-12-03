@@ -135,6 +135,7 @@ advanced all six fresh Seasonal rivals, including a level-up. An equipment
 drop, XP, and credits survived a container restart. The Docker health probe
 now checks database and application readiness. Endowment, sockets, gems,
 repair, salvage, and common crafting also persisted with Scrap deduction.
+An isolated Blitz rollover archived its old world and left Eternal active.
 The target WebHostingCore network, Nginx,
 Cloudflare Tunnel, exact MySQL version, admin account, backups/restore, and
 mobile browser flow still require verification. Do not route the production
