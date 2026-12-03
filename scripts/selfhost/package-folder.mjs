@@ -19,8 +19,7 @@ function copy(source,target){
 for(const name of ['start.mjs','gateway.mjs','node-loader.mjs','migrate.mjs','backup.mjs','healthcheck.mjs','agency-tick.mjs','agency-tick-core.mjs'])
  copy(`scripts/selfhost/${name}`,`scripts/selfhost/${name}`);
 for(const name of ['mysql-adapter.mjs','cloudflare-workers.mjs'])copy(`lib/selfhost/${name}`,`lib/selfhost/${name}`);
-copy('mysql/0001_baseline.sql','mysql/0001_baseline.sql');
-copy('mysql/install-phpmyadmin.sql','mysql/install-phpmyadmin.sql');
+copy('mysql','mysql');
 copy('.env.folder.example','.env.example');
 copy('deploy/nginx-folder-lan.conf.example','nginx-folder-lan.conf.example');
 copy('FOLDER-INSTALL.md','README-FIRST.md');
