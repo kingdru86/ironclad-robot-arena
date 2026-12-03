@@ -8,6 +8,7 @@ coverage/
 !.env.example
 !.env.production.example
 !.env.folder.example
+!.env.domain.example
 *.log
 .DS_Store
 *.tsbuildinfo
@@ -46,6 +47,7 @@ yarn-error.log*
 !.env.example
 !.env.production.example
 !.env.folder.example
+!.env.domain.example
 .dev.vars*
 *.pem
 

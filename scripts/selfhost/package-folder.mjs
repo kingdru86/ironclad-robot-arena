@@ -21,7 +21,9 @@ for(const name of ['start.mjs','gateway.mjs','node-loader.mjs','migrate.mjs','ba
 for(const name of ['mysql-adapter.mjs','cloudflare-workers.mjs'])copy(`lib/selfhost/${name}`,`lib/selfhost/${name}`);
 copy('mysql','mysql');
 copy('.env.folder.example','.env.example');
+copy('.env.domain.example','.env.domain.example');
 copy('deploy/nginx-folder-lan.conf.example','nginx-folder-lan.conf.example');
+copy('deploy/nginx-folder-domain.conf.example','nginx-folder-domain.conf.example');
 copy('FOLDER-INSTALL.md','README-FIRST.md');
 copy('SELF-HOSTING.md','SELF-HOSTING.md');
 

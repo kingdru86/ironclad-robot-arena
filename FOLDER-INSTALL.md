@@ -9,6 +9,64 @@ The game is a server application. PHP and Nginx cannot execute its pages or
 combat by themselves. The host or existing Node service must run **Node 24**
 from the extracted folder, and WebHostingCore Nginx must proxy requests to it.
 
+## Existing ironclad.kingdru.cc website
+
+The `W:\ironclad\public` share currently contains the test `index.html` served
+at `https://ironclad.kingdru.cc`. Keep the game server folder **beside**
+`public`, never inside it. A release archive may be staged in `W:\ironclad`,
+but the Node host must have a readable private path to the extracted files.
+The mapped Windows drive letter is not necessarily a path inside a Linux host
+or container.
+
+The supplied WebHostingCore stack mounts `/opt/webhosting/websites` into Nginx
+and publishes its port 80 at `10.0.20.10:80`. On that Docker host the private
+game folder can be `/opt/webhosting/websites/ironclad/game`, corresponding to
+`W:\ironclad\game` on Windows. Extract the release there, removing its one
+outer archive folder:
+
+```sh
+mkdir -p /opt/webhosting/websites/ironclad/game
+tar -xzf /opt/webhosting/websites/ironclad/ironclad-folder-domain-2026-12-03.tar.gz \
+  -C /opt/webhosting/websites/ironclad/game --strip-components=1
+```
+
+The current container list has no Node game service. To keep the user's
+existing stack unchanged, a standalone Portainer container can run the game:
+
+- Image: `node:24-bookworm-slim`; name: `hosting-ironclad`.
+- Bind mount: `/opt/webhosting/websites/ironclad/game` to `/app`.
+- Working directory: `/app`.
+- Command: `node --env-file=.env --import ./scripts/selfhost/node-loader.mjs scripts/selfhost/start.mjs`.
+- Network: the same Docker network as `hosting-nginx` and the MySQL service.
+- Restart policy: `unless-stopped`; do not publish game port 8080 to the Internet.
+
+Set `MYSQL_HOST` in `.env` to the MySQL service's name on that shared Docker
+network, or another address reachable from the Node container. If the existing
+cron jobs run on the Docker host, use `docker exec hosting-ironclad sh
+/app/run-agencies.sh` every five minutes. If Node 24 is installed on the host
+instead, run the game and agency scripts directly from the extracted folder.
+
+Use `.env.domain.example` instead of `.env.example` for the domain. Copy it to
+`.env` in the private extracted folder. Fill in the MySQL values and two
+independent random secrets. `IRONCLAD_PUBLIC_ORIGIN` must remain exactly
+`https://ironclad.kingdru.cc`; do not enable `IRONCLAD_LAN_HTTP` for this
+domain. Import `mysql/install-phpmyadmin.sql` into a **new empty database**
+through phpMyAdmin as described below, then run `./run-ironclad.sh` under the
+host's Node 24 service manager.
+
+Adapt `nginx-folder-domain.conf.example` inside the existing WebHostingCore
+Nginx service. Replace its upstream host with the Node process address that
+Nginx can reach, and replace its secret with the matching value from `.env`.
+Configure `set_real_ip_from` for the actual trusted Cloudflare Tunnel source
+and `real_ip_header CF-Connecting-IP`; otherwise different players can appear
+to come from the same proxy IP and registration may reject them. If an existing
+Nginx server block already serves the test page for this hostname, change its
+`location /` to the game proxy instead of adding a second conflicting block.
+Test and reload Nginx only after the Node game and database health checks pass.
+Leave the test page file in place until the proxy serves the game successfully.
+The Portainer container list currently shows Nginx published on `80:80`;
+confirm the actual Tunnel target and use that existing Nginx listener.
+
 ## First installation on your LAN
 
 1. Extract this package into your chosen private game folder. Keep the whole

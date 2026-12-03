@@ -1,0 +1,25 @@
+# Add or adapt this server block in the existing WebHostingCore Nginx service.
+# The observed Portainer container publishes 80:80; confirm the Tunnel route.
+# Replace the upstream with the address Nginx can reach for the Node 24 process.
+# Replace the secret with IRONCLAD_PROXY_SECRET from the private game .env.
+server {
+    listen 80;
+    server_name ironclad.kingdru.cc;
+    client_max_body_size 2m;
+
+    # Trust only the Cloudflare Tunnel source, then use its real client IP.
+    # set_real_ip_from REPLACE_WITH_TUNNEL_IP_OR_SUBNET;
+    # real_ip_header CF-Connecting-IP;
+
+    location / {
+        proxy_pass http://REPLACE_WITH_REACHABLE_NODE_HOST:8080;
+        proxy_http_version 1.1;
+        proxy_set_header Host ironclad.kingdru.cc;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Ironclad-Proxy-Secret REPLACE_WITH_IRONCLAD_PROXY_SECRET;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header X-Forwarded-Host ironclad.kingdru.cc;
+        proxy_set_header Connection "";
+        proxy_read_timeout 60s;
+    }
+}
