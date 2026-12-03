@@ -1,0 +1,18 @@
+FROM node:24-bookworm-slim AS build
+WORKDIR /app
+RUN corepack enable && corepack prepare pnpm@11.25.0 --activate
+COPY package.json pnpm-lock.yaml .npmrc pnpm-workspace.yaml ./
+RUN pnpm install --frozen-lockfile
+COPY . .
+ENV IRONCLAD_SELF_HOSTED=1
+RUN pnpm exec vinext build --config vite.config.selfhost.ts
+
+FROM node:24-bookworm-slim
+RUN apt-get update && apt-get install -y --no-install-recommends default-mysql-client ca-certificates \
+  && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+COPY --from=build --chown=node:node /app /app
+ENV NODE_ENV=production IRONCLAD_SELF_HOSTED=1
+USER node
+EXPOSE 8080
+CMD ["node","--import","./scripts/selfhost/node-loader.mjs","scripts/selfhost/start.mjs"]

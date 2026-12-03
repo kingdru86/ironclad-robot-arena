@@ -9,6 +9,7 @@ import './welcome.css';
 export const dynamic = 'force-dynamic';
 
 export default async function Home() {
+  const selfHosted = process.env.IRONCLAD_SELF_HOSTED === '1';
   const user = await getChatGPTUser();
   let callsign: string | null = null;
   let accountError = false;
@@ -58,8 +59,8 @@ export default async function Home() {
           <p className="welcome-access-intro">Access your pilots, equipment, world progress, and active combat unit from one account.</p>
           <LoginForm destination="/play" />
           <div className="welcome-connection"><span><b /> SYSTEM ONLINE</span><span>SECURE CONNECTION</span></div>
-          <div className="welcome-provider-divider"><span>OR</span></div>
-          <a className="portal-secondary welcome-chatgpt-login" href={chatGPTSignInPath('/play')} target="_top">CONTINUE WITH CHATGPT →</a>
+          {!selfHosted&&<><div className="welcome-provider-divider"><span>OR</span></div>
+          <a className="portal-secondary welcome-chatgpt-login" href={chatGPTSignInPath('/play')} target="_top">CONTINUE WITH CHATGPT →</a></>}
           <div className="welcome-panel-links"><a href="/forgot-password">RECOVER ACCOUNT</a><a href="/signup">CREATE NEW PILOT</a></div>
         </>}
       </aside>

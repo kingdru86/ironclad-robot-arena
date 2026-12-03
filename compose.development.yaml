@@ -1,0 +1,52 @@
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: ironclad_dev
+      MYSQL_USER: ironclad_dev
+      MYSQL_PASSWORD: development-only-password
+      MYSQL_ROOT_PASSWORD: development-only-root-password
+    volumes:
+      - ironclad_dev_mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL","mysqladmin ping -h 127.0.0.1 -u root -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  game:
+    build:
+      context: .
+      dockerfile: Dockerfile.selfhost
+    environment:
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+      MYSQL_DATABASE: ironclad_dev
+      MYSQL_USER: ironclad_dev
+      MYSQL_PASSWORD: development-only-password
+      ACCOUNT_IP_SALT: development-only-salt-change-before-production
+      IRONCLAD_PROXY_SECRET: development-only-proxy-secret-change-me
+      IRONCLAD_PUBLIC_ORIGIN: http://localhost:8788
+      IRONCLAD_SELF_HOSTED: 1
+    depends_on:
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD","node","scripts/selfhost/healthcheck.mjs"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+
+  proxy:
+    image: nginx:1.27-alpine
+    volumes:
+      - ./deploy/nginx-development.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - 127.0.0.1:8788:8080
+    depends_on:
+      game:
+        condition: service_healthy
+
+volumes:
+  ironclad_dev_mysql:

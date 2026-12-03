@@ -582,3 +582,14 @@ Planning update (November 4, 2026). This is a long-term design backlog appended 
 - [x] Explicit server-side administration permissions protect each current module and mutation. The established `ADMIN_USER_IDS` allowlist is treated as Owner with all current permissions; lower staff roles remain disabled until their exact grants and assignment authority are approved.
 - [x] Administration sidebar distinguishes working destinations from planned modules; unfinished staff, moderation, economy, enemy, shop, and system-log controls are non-interactive and visibly labeled instead of linking to empty anchors.
 - [ ] Add audited moderation actions, account notes, suspension, and bans after explicit permissions and audit-log storage are implemented.
+
+## Self-Hosting — 2026-12-02 (in progress; not a production cutover)
+
+- [x] Keep the existing Sites/D1 build intact while adding an isolated Node/MySQL build and a non-demo, header-stripping gateway.
+- [x] Generate the current 39-table MySQL baseline from all SQLite migrations through 0040; apply and rerun the hash-checked migration on an empty MySQL 8.4 test database without dropping player tables.
+- [x] Verify isolated MySQL registration/login, session renewal/logout, world and character selection, PvE victory, XP/credit claim, duplicate-claim rejection, Garage/Wastelands pages, agency scheduled records, admin pages, and saved character after container restart.
+- [x] Force a Seasonal round rollover on the isolated MySQL database; verify the old world becomes inactive, a fresh round appears, the prior standings archive is retained, the old character save remains, and the Hall of Fame responds for the new round.
+- [x] Build a Linux Docker image, start it against the isolated MySQL database, and create/validate a compressed SQL backup.
+- [ ] Verify equipment-drop persistence, shop/Forge mutations, Arena challenges, Wastelands dungeon/camp cycles, Blitz/Eternal lifecycle, and concurrent economic actions against MySQL; check desktop and mobile UI through the production proxy.
+- [ ] Confirm the actual MySQL version, VLAN route, WebHostingCore Docker network and Nginx configuration, Cloudflare Tunnel, HTTPS cookies, admin identity, backup restore, and production monitoring before enabling `ironclad.kingdru.cc`.
+- [ ] If existing Sites accounts and saves must move, obtain an authorized D1 export and perform an identity-preserving import with record-count, equipment, and progression verification. No live data has been copied or wiped.

@@ -6,6 +6,7 @@ import PublicSiteHeader from '../public-site-header';
 
 export const dynamic = 'force-dynamic';
 export default async function Login({ searchParams }: { searchParams: Promise<{ return_to?: string }> }) {
+  const selfHosted = process.env.IRONCLAD_SELF_HOSTED === '1';
   const returnTo = (await searchParams).return_to;
   let destination = '/play';
   if (returnTo?.startsWith('/') && !returnTo.startsWith('//')) {
@@ -27,11 +28,11 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
       <aside className="welcome-access-panel" aria-label="Account login">
         <div className="welcome-access-accent" aria-hidden="true" />
         <div className="welcome-access-heading"><div><span>SECURE PILOT NETWORK</span><h2>ACCOUNT LOGIN</h2></div><i aria-hidden="true">◆</i></div>
-        <p className="welcome-access-intro">Sign in with your game credentials or continue through your existing ChatGPT account.</p>
+        <p className="welcome-access-intro">{selfHosted?'Sign in with your Ironclad account.':'Sign in with your game credentials or continue through your existing ChatGPT account.'}</p>
         <LoginForm destination={destination}/>
         <div className="welcome-connection"><span><b /> SYSTEM ONLINE</span><span>SECURE CONNECTION</span></div>
-        <div className="welcome-provider-divider"><span>OR</span></div>
-        <a className="portal-secondary welcome-chatgpt-login" href={chatGPTSignInPath(destination)} target="_top">CONTINUE WITH CHATGPT →</a>
+        {!selfHosted&&<><div className="welcome-provider-divider"><span>OR</span></div>
+        <a className="portal-secondary welcome-chatgpt-login" href={chatGPTSignInPath(destination)} target="_top">CONTINUE WITH CHATGPT →</a></>}
         <div className="welcome-panel-links"><a href="/forgot-password">RECOVER ACCOUNT</a><a href="/signup">CREATE NEW PILOT</a></div>
       </aside>
     </main>

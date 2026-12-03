@@ -1,0 +1,43 @@
+services:
+  ironclad-game:
+    build:
+      context: .
+      dockerfile: Dockerfile.selfhost
+    image: ${IRONCLAD_IMAGE:-ironclad-selfhost:latest}
+    restart: unless-stopped
+    init: true
+    env_file:
+      - ${IRONCLAD_ENV_FILE:-.env.production}
+    networks:
+      - webhostingcore
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test: ["CMD","node","scripts/selfhost/healthcheck.mjs"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+
+  backup:
+    image: ${IRONCLAD_IMAGE:-ironclad-selfhost:latest}
+    profiles: [maintenance]
+    env_file:
+      - ${IRONCLAD_ENV_FILE:-.env.production}
+    command: ["node","scripts/selfhost/backup.mjs"]
+    volumes:
+      - ${IRONCLAD_BACKUP_PATH:-/srv/ironclad/backups}:/backups
+    networks:
+      - webhostingcore
+    read_only: true
+    user: node
+
+networks:
+  webhostingcore:
+    external: true
+    name: ${WEBHOSTINGCORE_NETWORK:?Set the existing Nginx Docker network name}
