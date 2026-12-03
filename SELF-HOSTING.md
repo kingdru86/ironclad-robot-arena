@@ -1,10 +1,15 @@
 # Ironclad self-hosting
 
 This is a separate Node/MySQL build. The existing ChatGPT Sites build, D1
-database, and deployment remain available. Do **not** publish the existing
-`compose.yaml`/`scripts/local-gateway.mjs`: those are a localhost demo that
-injects a fixed test identity. Use `compose.production.yaml` only after the
-release checks below pass on the target infrastructure.
+database, and deployment remain available. For an existing WebHostingCore
+installation, use the ready-to-extract release folder and follow
+[FOLDER-INSTALL.md](FOLDER-INSTALL.md). It uses your existing MySQL,
+phpMyAdmin, Nginx, and cron jobs; it does not require a new Compose stack.
+The game still requires a running Node 24 process. The Docker instructions
+below remain available for hosts that choose that deployment method.
+
+Do **not** publish the existing `compose.yaml`/`scripts/local-gateway.mjs`:
+those are a localhost demo that injects a fixed test identity.
 
 ## Required infrastructure
 

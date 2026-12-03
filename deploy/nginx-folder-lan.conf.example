@@ -1,0 +1,19 @@
+# Add this location/server to your existing WebHostingCore Nginx configuration.
+# Replace both IPs and the secret; do not publish this HTTP-only LAN test route.
+server {
+    listen 18080;
+    server_name 10.0.20.50;
+    client_max_body_size 2m;
+
+    location / {
+        proxy_pass http://10.0.20.50:8080;
+        proxy_http_version 1.1;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Ironclad-Proxy-Secret REPLACE_WITH_IRONCLAD_PROXY_SECRET;
+        proxy_set_header X-Forwarded-Proto http;
+        proxy_set_header X-Forwarded-Host $http_host;
+        proxy_set_header Connection "";
+        proxy_read_timeout 60s;
+    }
+}
