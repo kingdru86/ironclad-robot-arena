@@ -136,6 +136,9 @@ drop, XP, and credits survived a container restart. The Docker health probe
 now checks database and application readiness. Endowment, sockets, gems,
 repair, salvage, and common crafting also persisted with Scrap deduction.
 An isolated Blitz rollover archived its old world and left Eternal active.
+With an explicitly boosted test-only character, a Raider Camp boss clear
+persisted its occupation stage, first-clear event, daily reset time, and
+re-entry lock. The normal-balance boss outcome remains a gameplay check.
 The target WebHostingCore network, Nginx,
 Cloudflare Tunnel, exact MySQL version, admin account, backups/restore, and
 mobile browser flow still require verification. Do not route the production
