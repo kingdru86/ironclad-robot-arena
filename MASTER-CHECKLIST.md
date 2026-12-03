@@ -593,6 +593,7 @@ Planning update (November 4, 2026). This is a long-term design backlog appended 
 - [x] Restore a compressed MySQL backup into a separate test database; account, credential, character-save, reward, Hall of Fame, and archive row counts match the source.
 - [x] Verify a MySQL agency Arena challenge records its actual result; Wastelands exploration discovers a Raider Camp, enforces cooldown, retains a claimed stage-one clear, and opens the stage-two boss. The test character lost the boss, so occupation remains unverified.
 - [x] Send two concurrent trader purchases with the same save revision on isolated MySQL; one succeeds, one returns 409, and credits fall by the price of exactly one item.
+- [x] Observe the container's independent agency schedule update all six newly reset Seasonal rivals over multiple ticks; saved versions and XP advance, with one rival reaching level 2.
 - [x] Build a Linux Docker image, start it against the isolated MySQL database, and create/validate a compressed SQL backup.
 - [ ] Verify equipment-drop persistence, remaining Forge actions, completed Raider Camp occupation, dungeon cycles, Blitz/Eternal lifecycle, and broader concurrent economic actions against MySQL; check desktop and mobile UI through the production proxy.
 - [ ] Confirm the actual MySQL version, VLAN route, WebHostingCore Docker network and Nginx configuration, Cloudflare Tunnel, HTTPS cookies, admin identity, backup restore, and production monitoring before enabling `ironclad.kingdru.cc`.

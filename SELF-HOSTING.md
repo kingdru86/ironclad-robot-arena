@@ -130,7 +130,8 @@ enhancement persisted with stale-revision rejection. A compressed backup was
 restored into a separate test database with matching account, save, reward,
 ranking, and archive counts. An agency challenge recorded its real result, and
 a Raider Camp retained its claimed first stage. Two concurrent trader purchases
-with one save revision deducted credits only once. The target WebHostingCore network, Nginx,
+with one save revision deducted credits only once. Background agency ticks
+advanced all six fresh Seasonal rivals, including a level-up. The target WebHostingCore network, Nginx,
 Cloudflare Tunnel, exact MySQL version, admin account, backups/restore, and
 mobile browser flow still require verification. Do not route the production
 domain or migrate live player records until those checks pass.
