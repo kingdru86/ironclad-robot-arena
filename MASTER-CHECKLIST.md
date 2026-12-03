@@ -595,7 +595,8 @@ Planning update (November 4, 2026). This is a long-term design backlog appended 
 - [x] Send two concurrent trader purchases with the same save revision on isolated MySQL; one succeeds, one returns 409, and credits fall by the price of exactly one item.
 - [x] Observe the container's independent agency schedule update all six newly reset Seasonal rivals over multiple ticks; saved versions and XP advance, with one rival reaching level 2.
 - [x] Verify a Wastelands equipment drop, XP, credits, and backpack count survive a game-container restart; fix the Docker health probe to require both database and application readiness, with wrong-secret and wrong-host probes rejected.
+- [x] Exercise MySQL Endowment, socket creation, gem insertion/removal, repair, salvage, and common equipment crafting; confirm five Scrap is spent and the crafted equipment persists.
 - [x] Build a Linux Docker image, start it against the isolated MySQL database, and create/validate a compressed SQL backup.
-- [ ] Verify remaining Forge actions, completed Raider Camp occupation, dungeon cycles, Blitz/Eternal lifecycle, and broader concurrent economic actions against MySQL; check desktop and mobile UI through the production proxy.
+- [ ] Verify approved enchanting, Tempering, and Transmutation balances when those mechanics are enabled; completed Raider Camp occupation, dungeon cycles, Blitz/Eternal lifecycle, and broader concurrent economic actions against MySQL; check desktop and mobile UI through the production proxy.
 - [ ] Confirm the actual MySQL version, VLAN route, WebHostingCore Docker network and Nginx configuration, Cloudflare Tunnel, HTTPS cookies, admin identity, backup restore, and production monitoring before enabling `ironclad.kingdru.cc`.
 - [ ] If existing Sites accounts and saves must move, obtain an authorized D1 export and perform an identity-preserving import with record-count, equipment, and progression verification. No live data has been copied or wiped.

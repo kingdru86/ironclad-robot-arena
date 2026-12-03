@@ -133,7 +133,9 @@ a Raider Camp retained its claimed first stage. Two concurrent trader purchases
 with one save revision deducted credits only once. Background agency ticks
 advanced all six fresh Seasonal rivals, including a level-up. An equipment
 drop, XP, and credits survived a container restart. The Docker health probe
-now checks database and application readiness. The target WebHostingCore network, Nginx,
+now checks database and application readiness. Endowment, sockets, gems,
+repair, salvage, and common crafting also persisted with Scrap deduction.
+The target WebHostingCore network, Nginx,
 Cloudflare Tunnel, exact MySQL version, admin account, backups/restore, and
 mobile browser flow still require verification. Do not route the production
 domain or migrate live player records until those checks pass.
