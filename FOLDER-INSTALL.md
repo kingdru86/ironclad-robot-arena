@@ -129,6 +129,11 @@ existing Cloudflare Tunnel and HTTPS Nginx configuration described in
 
 ## Updates and player data
 
+For Windows drag-and-drop updates, use the runnable release ZIP and follow
+`UPDATING.md`. It has the same folders as `W:\ironclad\game`: copy the ZIP's
+contents over the existing files and choose Replace. It never contains `.env`
+or player data. The Node container must be restarted after the copy.
+
 The MySQL database is separate from the game folder. Before every update,
 export a backup through phpMyAdmin and keep a copy outside the host. Replace
 the game files with the new folder release but retain your private `.env`.

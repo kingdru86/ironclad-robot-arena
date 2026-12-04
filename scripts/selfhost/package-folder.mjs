@@ -25,6 +25,7 @@ copy('.env.domain.example','.env.domain.example');
 copy('deploy/nginx-folder-lan.conf.example','nginx-folder-lan.conf.example');
 copy('deploy/nginx-folder-domain.conf.example','nginx-folder-domain.conf.example');
 copy('FOLDER-INSTALL.md','README-FIRST.md');
+copy('DROP-IN-UPDATES.md','UPDATING.md');
 copy('SELF-HOSTING.md','SELF-HOSTING.md');
 
 const require=createRequire(import.meta.url),visited=new Set();
