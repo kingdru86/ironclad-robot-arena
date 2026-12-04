@@ -23,16 +23,22 @@ if ($output.StartsWith($source + [System.IO.Path]::DirectorySeparatorChar, [Syst
 }
 Push-Location -LiteralPath $source
 try {
-  & tar -a -cf $output .
-  if ($LASTEXITCODE -ne 0) { throw "ZIP creation failed with exit code $LASTEXITCODE." }
+  $winRar = 'C:\Program Files\WinRAR\WinRAR.exe'
+  if (Test-Path -LiteralPath $winRar) {
+    $process = Start-Process -FilePath $winRar -ArgumentList @('a','-afzip','-m1','-r',('"' + $output + '"'),'.\*') -WorkingDirectory $source -WindowStyle Hidden -Wait -PassThru
+    if ($process.ExitCode -ne 0) { throw "ZIP creation failed with exit code $($process.ExitCode)." }
+  } else {
+    & tar -a -cf $output .
+    if ($LASTEXITCODE -ne 0) { throw "ZIP creation failed with exit code $LASTEXITCODE." }
+  }
 } finally {
   Pop-Location
 }
 $entries = & tar -tf $output
-if ($LASTEXITCODE -ne 0 -or -not ($entries -match '^\./dist/standalone/server\.js$')) {
+if ($LASTEXITCODE -ne 0 -or -not ($entries -match '^(\./)?dist/standalone/server\.js$')) {
   throw 'The ZIP layout could not be verified.'
 }
-if ($entries -match '^\./\.env$') {
+if ($entries -match '^(\./)?\.env$') {
   throw 'The ZIP contains a private .env and must not be distributed.'
 }
 Write-Output "Drop-in release ready: $output"
