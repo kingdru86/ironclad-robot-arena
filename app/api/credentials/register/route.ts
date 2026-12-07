@@ -27,13 +27,19 @@ export async function POST(request: Request) {
     if (existing && await env.DB.prepare('SELECT user_id FROM player_credentials WHERE user_id=?').bind(identity!.userId).first()) return json({ error: 'Password sign-in is already linked to this account.' }, 409);
     const ipHash = existing ? null : await registrationIpHash(request.headers);
     if (!existing && !ipHash) return json({ error: 'A verified connection address is required to register.' }, 503);
-    if (!existing && await env.DB.prepare('SELECT user_id FROM player_accounts WHERE ip_hash=?').bind(ipHash).first()) return json({ error: 'Only one game account can be registered from this IP address.' }, 409);
+    const ipLimit = (env as { ACCOUNT_IP_LIMIT?: number }).ACCOUNT_IP_LIMIT ?? 1;
+    const ipSlot = existing ? 0 : ipLimit > 1
+      ? Number((await env.DB.prepare('SELECT COALESCE(MAX(ip_slot),0) AS last_slot FROM player_accounts WHERE ip_hash=?').bind(ipHash).first<{ last_slot: number }>())?.last_slot ?? 0) + 1
+      : (await env.DB.prepare('SELECT user_id FROM player_accounts WHERE ip_hash=?').bind(ipHash).first()) ? 2 : 1;
+    if (!existing && ipSlot > ipLimit) return json({ error: `This connection has reached its ${ipLimit}-account registration limit.` }, 409);
     const userId = identity?.userId ?? `local:${crypto.randomUUID()}`;
     const now = Date.now(), createdAt = new Date(now).toISOString();
     const passwordRecord = await hashPassword(password);
     const session = identity ? null : await newPasswordSession(new URL(request.url).protocol === 'https:');
     const statements = [];
-    if (!existing) statements.push(env.DB.prepare('INSERT INTO player_accounts (user_id,callsign,ip_hash,created_at,cell_number) VALUES (?,?,?,?,(SELECT COALESCE(MAX(cell_number) + 1, 1000000) FROM player_accounts))').bind(userId, username.toUpperCase(), ipHash, createdAt));
+    if (!existing) statements.push(ipLimit > 1
+      ? env.DB.prepare('INSERT INTO player_accounts (user_id,callsign,ip_hash,ip_slot,created_at,cell_number) VALUES (?,?,?,?,?,(SELECT COALESCE(MAX(cell_number) + 1, 1000000) FROM player_accounts))').bind(userId, username.toUpperCase(), ipHash, ipSlot, createdAt)
+      : env.DB.prepare('INSERT INTO player_accounts (user_id,callsign,ip_hash,created_at,cell_number) VALUES (?,?,?,?,(SELECT COALESCE(MAX(cell_number) + 1, 1000000) FROM player_accounts))').bind(userId, username.toUpperCase(), ipHash, createdAt));
     statements.push(env.DB.prepare('INSERT INTO player_credentials (user_id,username,email,password_salt,password_hash,password_iterations,created_at) VALUES (?,?,?,?,?,?,?)').bind(userId, username, email, passwordRecord.salt, passwordRecord.hash, passwordRecord.iterations, createdAt));
     if (session) statements.push(env.DB.prepare("INSERT INTO player_sessions (token_hash,user_id,last_activity,created_at,revoked,auth_method) VALUES (?,?,?,?,0,'password')").bind(session.tokenHash, userId, now, now));
     await env.DB.batch(statements);

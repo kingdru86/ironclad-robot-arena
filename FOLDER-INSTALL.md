@@ -109,6 +109,9 @@ the private `.env`. Do not put either file in `public`.
    and create a robot. No default admin account is created. After registering,
    find your account's `user_id` in `player_credentials` in phpMyAdmin; set
    `ADMIN_OWNER_USER_ID` to that ID in `.env` and restart the Node process.
+   Self-hosted registration permits two separate accounts from one network
+   address, so a development account does not prevent the KINGDRU account from
+   registering. The original ChatGPT Sites deployment keeps its existing limit.
 
 ## Agency cron job
 

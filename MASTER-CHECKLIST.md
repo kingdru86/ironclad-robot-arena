@@ -583,7 +583,7 @@ Planning update (November 4, 2026). This is a long-term design backlog appended 
 - [x] Administration sidebar distinguishes working destinations from planned modules; unfinished staff, moderation, economy, enemy, shop, and system-log controls are non-interactive and visibly labeled instead of linking to empty anchors.
 - [ ] Add audited moderation actions, account notes, suspension, and bans after explicit permissions and audit-log storage are implemented.
 
-## Self-Hosting — 2026-12-02 (in progress; not a production cutover)
+## Self-Hosting — 2026-12-02 (in progress; public route enabled, release verification open)
 
 - [x] Keep the existing Sites/D1 build intact while adding an isolated Node/MySQL build and a non-demo, header-stripping gateway.
 - [x] Generate the current 39-table MySQL baseline from all SQLite migrations through 0040; apply and rerun the hash-checked migration on an empty MySQL 8.4 test database without dropping player tables.
@@ -604,7 +604,10 @@ Planning update (November 4, 2026). This is a long-term design backlog appended 
 - [x] Run the six agency rivals from the standalone cron command on all three test worlds; saved rows advance, the one-shot command exits successfully, and the internal agency timer is disabled when cron mode is selected.
 - [x] Start the folder build with `https://ironclad.kingdru.cc` as its configured origin against isolated MySQL; health and login routes respond, password login works, and the session cookie has `Secure`.
 - [x] Produce a Windows drag-and-drop runnable ZIP whose files sit at the archive root, with the same relative paths as the installed `game` folder. Verify launchers, MySQL installer, update guide, and domain example are present, and private `.env` is absent. The ZIP and a matching copy are staged locally and on `W:\ironclad`.
-- [ ] Extract and test the final distributable folder archive on the target WebHostingCore host; confirm the actual Nginx domain route and port, a real browser login, cron execution, and private `.env` permissions before public cutover.
+- [x] Start the game in a standalone Node 24 Portainer container on `webhosting-network`, migrate the dedicated MySQL database, verify local health and login, and connect the existing Nginx domain route without publishing the game port. Keep `.env` beside `public` in the private `game` folder.
+- [x] Verify the additive household registration migration on isolated MySQL 8.4: two separate accounts can share one trusted network address, a repeated slot is rejected, and the existing Sites/D1 limit remains one. TypeScript, credential tests, and the self-hosted production build pass. The updated drop-in ZIP is staged on `W:\ironclad`; the live container has not yet been updated with this increment.
+- [ ] Resolve intermittent public Cloudflare Tunnel timeouts. The LAN route returned 200 consistently, while several public requests timed out despite other public requests returning 200. Verify with the tunnel and Nginx logs before declaring the domain stable.
+- [ ] Apply and test the latest drop-in archive on WebHostingCore; confirm a real browser registration and login, agency execution through the internal timer or configured cron, and private `.env` permissions before beta release.
 - [ ] Verify approved enchanting, Tempering, and Transmutation balances when those mechanics are enabled; Raider Camp victory at normal balance, dungeon cycles, and broader concurrent economic actions against MySQL; check desktop and mobile UI through the production proxy.
 - [ ] Confirm the actual MySQL version, VLAN route, WebHostingCore Docker network and Nginx configuration, Cloudflare Tunnel, HTTPS cookies, admin identity, backup restore, and production monitoring before enabling `ironclad.kingdru.cc`.
 - [ ] If existing Sites accounts and saves must move, obtain an authorized D1 export and perform an identity-preserving import with record-count, equipment, and progression verification. No live data has been copied or wiped.
