@@ -30,21 +30,25 @@ tar -xzf /opt/webhosting/websites/ironclad/ironclad-folder-domain-2026-12-03.tar
   -C /opt/webhosting/websites/ironclad/game --strip-components=1
 ```
 
-The current container list has no Node game service. To keep the user's
-existing stack unchanged, a standalone Portainer container can run the game:
+The installed game runs in a standalone Portainer container, leaving the
+existing WebHostingCore stack unchanged:
 
-- Image: `node:24-bookworm-slim`; name: `hosting-ironclad`.
-- Bind mount: `/opt/webhosting/websites/ironclad/game` to `/app`.
+- Image: `node:24-bookworm-slim`; name: `hosting-ironclad-game`.
+- Bind mount: `/opt/webhosting/websites/ironclad/game` to `/app` (read only).
 - Working directory: `/app`.
-- Command: `node --env-file=.env --import ./scripts/selfhost/node-loader.mjs scripts/selfhost/start.mjs`.
-- Network: the same Docker network as `hosting-nginx` and the MySQL service.
+- Command: `sh /app/run-container.sh`. It applies pending numbered MySQL
+  migrations and then starts the game; it never reimports the baseline dump.
+- Network: `webhosting-network`, shared with `hosting-nginx` and `hosting-mysql`.
 - Restart policy: `unless-stopped`; do not publish game port 8080 to the Internet.
 
 Set `MYSQL_HOST` in `.env` to the MySQL service's name on that shared Docker
-network, or another address reachable from the Node container. If the existing
-cron jobs run on the Docker host, use `docker exec hosting-ironclad sh
-/app/run-agencies.sh` every five minutes. If Node 24 is installed on the host
-instead, run the game and agency scripts directly from the extracted folder.
+network, or another address reachable from the Node container. The installed
+container currently uses `IRONCLAD_AI_SCHEDULER=internal`, which advances the
+agencies even when no players are online. To use the existing cron service
+instead, set that value to `cron`, restart the container, and run `docker exec
+hosting-ironclad-game sh /app/run-agencies.sh` every five minutes. Do not run
+both schedulers. If Node 24 is installed on the host instead, run the game and
+agency scripts directly from the extracted folder.
 
 Use `.env.domain.example` instead of `.env.example` for the domain. Copy it to
 `.env` in the private extracted folder. Fill in the MySQL values and two
@@ -64,8 +68,10 @@ Nginx server block already serves the test page for this hostname, change its
 `location /` to the game proxy instead of adding a second conflicting block.
 Test and reload Nginx only after the Node game and database health checks pass.
 Leave the test page file in place until the proxy serves the game successfully.
-The Portainer container list currently shows Nginx published on `80:80`;
-confirm the actual Tunnel target and use that existing Nginx listener.
+The existing Nginx listener is published at `10.0.20.10:80`. The Ironclad
+route is `/opt/webhosting/core/nginx/conf.d/ironclad.conf` on the Docker host
+and proxies to `hosting-ironclad-game:8080`. Keep its proxy secret matched to
+the private `.env`. Do not put either file in `public`.
 
 ## First installation on your LAN
 
@@ -137,8 +143,9 @@ or player data. The Node container must be restarted after the copy.
 The MySQL database is separate from the game folder. Before every update,
 export a backup through phpMyAdmin and keep a copy outside the host. Replace
 the game files with the new folder release but retain your private `.env`.
-Run new schema migrations from the updated folder, then restart the Node
-process:
+The installed Portainer container runs new numbered migrations automatically
+when restarted. For a manual Node installation, run new schema migrations from
+the updated folder before restarting the Node process:
 
 ```sh
 node --env-file=.env scripts/selfhost/migrate.mjs

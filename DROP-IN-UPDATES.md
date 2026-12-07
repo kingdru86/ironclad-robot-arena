@@ -11,18 +11,17 @@ contains your private `.env`. Keep that file and the MySQL database between
 updates. Existing character saves, equipment, and accounts live in MySQL; a
 file copy does not reset them.
 
-Before replacing files, export a MySQL backup in phpMyAdmin. If the new release
-contains a new numbered SQL file in `mysql`, run the included migration command
-once after copying files and before restarting the game. This is the only step
-that file replacement cannot perform:
+Before replacing files, export a MySQL backup in phpMyAdmin. In the installed
+Portainer container, `run-container.sh` applies any new numbered SQL migrations
+on restart. Restart the container after copying the files, then check its logs
+and the login page. For a manual Node installation, run this command before
+restarting:
 
 ```sh
 cd /app
 node --env-file=.env scripts/selfhost/migrate.mjs
 ```
 
-With a Portainer container, run that command in its console. Restart the game
-container after the copy and migration, then check its logs and the login page.
 Do not reimport `mysql/install-phpmyadmin.sql` on an existing database.
 
 New releases must keep the same relative filenames and include any new files

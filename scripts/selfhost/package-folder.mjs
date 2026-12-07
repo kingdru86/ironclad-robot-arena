@@ -27,6 +27,7 @@ copy('deploy/nginx-folder-domain.conf.example','nginx-folder-domain.conf.example
 copy('FOLDER-INSTALL.md','README-FIRST.md');
 copy('DROP-IN-UPDATES.md','UPDATING.md');
 copy('SELF-HOSTING.md','SELF-HOSTING.md');
+copy('run-container.sh','run-container.sh');
 
 const require=createRequire(import.meta.url),visited=new Set();
 function packageFile(name,from,refFile){
