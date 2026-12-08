@@ -11,9 +11,11 @@ from the extracted folder, and WebHostingCore Nginx must proxy requests to it.
 
 ## Existing ironclad.kingdru.cc website
 
-The `W:\ironclad\public` share currently contains the test `index.html` served
-at `https://ironclad.kingdru.cc`. Keep the game server folder **beside**
-`public`, never inside it. A release archive may be staged in `W:\ironclad`,
+The `W:\ironclad\public` share contains the original test `index.html`;
+Nginx now proxies the Ironclad hostname to the running game on the LAN. The
+public Cloudflare hostname still requires DNS/Tunnel verification. Keep the
+game server folder **beside** `public`, never inside it. A release archive
+may be staged in `W:\ironclad`,
 but the Node host must have a readable private path to the extracted files.
 The mapped Windows drive letter is not necessarily a path inside a Linux host
 or container.
@@ -68,10 +70,13 @@ Nginx server block already serves the test page for this hostname, change its
 `location /` to the game proxy instead of adding a second conflicting block.
 Test and reload Nginx only after the Node game and database health checks pass.
 Leave the test page file in place until the proxy serves the game successfully.
-The existing Nginx listener is published at `10.0.20.10:80`. The Ironclad
+The existing Nginx listener is published at `10.0.20.10:80`; direct LAN
+health checks with the Ironclad Host header return 200. The Ironclad
 route is `/opt/webhosting/core/nginx/conf.d/ironclad.conf` on the Docker host
 and proxies to `hosting-ironclad-game:8080`. Keep its proxy secret matched to
-the private `.env`. Do not put either file in `public`.
+the private `.env`. Do not put either file in `public`. The Cloudflare Tunnel
+public hostname should target `http://10.0.20.10:80`; verify that its public
+DNS record resolves before testing the HTTPS website.
 
 ## First installation on your LAN
 

@@ -16,13 +16,14 @@ those are a localhost demo that injects a fixed test identity.
 - Docker/Portainer host with Node 24-compatible image support.
 - Existing MySQL 8 server reachable from the game container on VLAN
   `10.0.20.0/24`. Use a dedicated empty database and dedicated account.
-- Existing WebHostingCore Nginx container on port 18080, attached to the same
-  Docker network as `ironclad-game`.
+- Existing WebHostingCore Nginx container published at `10.0.20.10:80`,
+  attached to the same Docker network as `hosting-ironclad-game`.
 - Cloudflare Tunnel route `ironclad.kingdru.cc` to that Nginx listener.
   TLS terminates at Cloudflare; Nginx passes the original HTTPS origin.
 
-No production database address, credentials, Docker network name, Cloudflare
-Tunnel identity, or Nginx configuration has been supplied or changed here.
+The observed installation uses the `webhosting-network` Docker network and
+keeps the game at `/opt/webhosting/websites/ironclad/game`, outside the public
+web root. Keep private credentials in `.env`, not in the release ZIP or Git.
 
 ## Installation
 
@@ -53,8 +54,11 @@ Tunnel identity, or Nginx configuration has been supplied or changed here.
    Cloudflare Tunnel container/IP, then enable `real_ip_header
    CF-Connecting-IP`. Test Nginx locally before reloading it. Direct traffic
    to `ironclad-game:8080` without the shared secret receives 403.
-6. Point the Tunnel's public hostname to the existing Nginx service on port
-   18080. Verify sign-up, login, world selection, robot creation, combat,
+6. Point the Tunnel's public hostname to the existing Nginx service at
+   `http://10.0.20.10:80`. Ensure the Cloudflare DNS/public hostname entry for
+   `ironclad.kingdru.cc` resolves publicly; the private LAN Nginx route alone
+   does not create a public DNS record. Verify sign-up, login, world selection,
+   robot creation, combat,
    reward claim, Garage, shop, Forge, Actives, Hall of Fame, admin permissions,
    and logout on the actual domain and a phone before opening it to players.
 
@@ -125,8 +129,8 @@ blocked.
 
 ## Release status
 
-This branch is an isolated self-hosting implementation, **not a completed
-production cutover**. The isolated MySQL 8.4 test has covered schema creation,
+This branch is a deployed self-hosting implementation, **not a completed
+public beta cutover**. The isolated MySQL 8.4 test has covered schema creation,
 idempotent migration, password registration/login, session renewal/logout,
 world and robot selection, PvE victory and single-use rewards, the main pages,
 scheduled agency records, and an isolated Seasonal round rollover with archived
@@ -144,7 +148,16 @@ An isolated Blitz rollover archived its old world and left Eternal active.
 With an explicitly boosted test-only character, a Raider Camp boss clear
 persisted its occupation stage, first-clear event, daily reset time, and
 re-entry lock. The normal-balance boss outcome remains a gameplay check.
-The target WebHostingCore network, Nginx,
-Cloudflare Tunnel, exact MySQL version, admin account, backups/restore, and
-mobile browser flow still require verification. Do not route the production
-domain or migrate live player records until those checks pass.
+The live Node 24 container runs on `webhosting-network` against MySQL 8.4;
+Nginx proxies `ironclad.kingdru.cc` to the game on its internal port 8080 and
+answers the LAN health route on `10.0.20.10:80`. Registration, starter robot
+creation, live PvE reward claiming, a Trader purchase and sale, persistence,
+and stale-revision rejection have passed. The post-shop backup restored in a
+separate MySQL 8.4 container with matching key row counts. The live `.env` is
+owner-readable only and is excluded from the release ZIP. On December 7,
+public DNS resolvers returned NXDOMAIN for `ironclad.kingdru.cc`, while the
+LAN health route returned 200. Repair and verify the public Cloudflare
+DNS/Tunnel route, register and verify the owner admin account, and finish
+signed-in desktop and mobile checks before calling the public beta ready.
+Do not migrate Sites player records without a verified identity-preserving
+import.
