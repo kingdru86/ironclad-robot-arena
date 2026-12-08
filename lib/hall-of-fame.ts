@@ -125,12 +125,12 @@ export async function readHallOfFame(db: any, worldId: string, options: { page: 
   const ranked = `WITH ranked AS (
     SELECT public_character_id,character_name,archetype,frame,level,rebirth,battle_power,calculated_at,
       CASE WHEN user_id='__ironclad_ai_pilots__' THEN 1 ELSE 0 END AS is_ai,
-      ROW_NUMBER() OVER (ORDER BY battle_power DESC,level DESC,rebirth DESC,public_character_id ASC) AS rank
+      ROW_NUMBER() OVER (ORDER BY battle_power DESC,level DESC,rebirth DESC,public_character_id ASC) AS \`rank\`
     FROM hall_of_fame_entries WHERE world_id=? AND category='battle_power' AND eligible=1
-  ), visible AS (SELECT * FROM ranked WHERE rank<=500 ${filter})`;
+  ), visible AS (SELECT * FROM ranked WHERE \`rank\`<=500 ${filter})`;
   const values = search ? [worldId, like] : [worldId];
   const [rows, count, updated] = await Promise.all([
-    db.prepare(`${ranked} SELECT * FROM visible ORDER BY rank LIMIT ? OFFSET ?`).bind(...values,pageSize,(page-1)*pageSize).all(),
+    db.prepare(`${ranked} SELECT * FROM visible ORDER BY \`rank\` LIMIT ? OFFSET ?`).bind(...values,pageSize,(page-1)*pageSize).all(),
     db.prepare(`${ranked} SELECT COUNT(*) AS total FROM visible`).bind(...values).first(),
     db.prepare("SELECT MAX(calculated_at) AS updated_at FROM hall_of_fame_entries WHERE world_id=? AND category='battle_power' AND eligible=1").bind(worldId).first(),
   ]);

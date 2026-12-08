@@ -6,6 +6,9 @@ coverage/
 .env
 .env.*
 !.env.example
+!.env.production.example
+!.env.folder.example
+!.env.domain.example
 *.log
 .DS_Store
 *.tsbuildinfo
@@ -42,6 +45,9 @@ yarn-error.log*
 # Local environment and keys
 .env*
 !.env.example
+!.env.production.example
+!.env.folder.example
+!.env.domain.example
 .dev.vars*
 *.pem
 

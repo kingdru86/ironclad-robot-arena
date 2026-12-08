@@ -27,7 +27,7 @@ Object.defineProperty(globalThis, 'crypto', { configurable: true, value: new Pro
 } }) });
 const sql = new DatabaseSync(':memory:');
 sql.exec(`
- CREATE TABLE player_accounts(user_id TEXT PRIMARY KEY,callsign TEXT NOT NULL UNIQUE,ip_hash TEXT UNIQUE,server_id TEXT,created_at TEXT NOT NULL,cell_number INTEGER UNIQUE);
+ CREATE TABLE player_accounts(user_id TEXT PRIMARY KEY,callsign TEXT NOT NULL UNIQUE,ip_hash TEXT,ip_slot INTEGER NOT NULL DEFAULT 1,server_id TEXT,created_at TEXT NOT NULL,cell_number INTEGER UNIQUE,UNIQUE(ip_hash,ip_slot));
  CREATE TABLE player_sessions(token_hash TEXT PRIMARY KEY,user_id TEXT,last_activity INTEGER NOT NULL,created_at INTEGER NOT NULL,revoked INTEGER NOT NULL DEFAULT 0,auth_method TEXT NOT NULL DEFAULT 'chatgpt');
  CREATE TABLE player_credentials(user_id TEXT PRIMARY KEY,username TEXT NOT NULL UNIQUE,email TEXT NOT NULL UNIQUE,password_salt TEXT NOT NULL,password_hash TEXT NOT NULL,password_iterations INTEGER NOT NULL,created_at TEXT NOT NULL);
  CREATE TABLE credential_attempts(key TEXT PRIMARY KEY,attempts INTEGER NOT NULL,window_started INTEGER NOT NULL);
@@ -40,7 +40,7 @@ const db = {
   }; } }; },
   async batch(statements) { sql.exec('BEGIN'); try { const results = []; for (const statement of statements) results.push(await statement.run()); sql.exec('COMMIT'); return results; } catch (error) { sql.exec('ROLLBACK'); throw error; } },
 };
-globalThis.__credentialTestEnv = { DB: db };
+globalThis.__credentialTestEnv = { DB: db, ACCOUNT_IP_LIMIT: 2 };
 globalThis.__credentialTestUser = null;
 const compile = async (sourcePath, outputName, replacements) => {
   let source = await readFile(sourcePath, 'utf8');
@@ -113,5 +113,14 @@ try {
     assert.ok(sql.prepare('SELECT payload FROM server_robot_saves WHERE user_id=?').get(id));
     return new Response('ok');
   });
+  const household = await register(request('register', { username: 'Housemate', email: 'housemate@example.com', password }));
+  assert.equal(household.status, 201);
+  assert.equal(sql.prepare('SELECT ip_slot FROM player_accounts WHERE callsign=?').get('HOUSEMATE').ip_slot, 2);
+  const overLimit = await register(request('register', { username: 'ThirdPilot', email: 'third@example.com', password }));
+  assert.equal(overLimit.status, 409);
+  assert.match((await overLimit.json()).error, /2-account registration limit/);
+  delete globalThis.__credentialTestEnv.ACCOUNT_IP_LIMIT;
+  assert.equal((await register(request('register', { username: 'HostedOne', email: 'hosted@example.com', password }, '192.0.2.11'))).status, 201);
+  assert.equal((await register(request('register', { username: 'HostedTwo', email: 'hosted2@example.com', password }, '192.0.2.11'))).status, 409);
   console.log('PASS: credential registration, salted password storage, login throttling, password sessions, expiry, and linking to existing saves.');
 } finally { sql.close(); Object.defineProperty(globalThis, 'crypto', originalCrypto); delete globalThis.__credentialTestEnv; delete globalThis.__credentialTestUser; delete globalThis.__credentialSql; await rm(temp, { recursive: true, force: true }); }
