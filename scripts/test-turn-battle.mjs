@@ -28,7 +28,9 @@ try {
   await compile('hall.mjs',(await readFile('lib/hall-of-fame.ts','utf8')).replace("import '../public/game/items-engine.js';",'').replaceAll("'./servers'","'./servers.mjs'"));
   await compile('agency-ai.mjs',(await readFile('lib/agency-ai.ts','utf8')).replace("'./servers'","'./servers.mjs'")
     .replace("'./active-ai-engine.js'",`'${pathToFileURL(path.resolve('lib/active-ai-engine.js')).href}'`)
-    .replace("'./hall-of-fame'","'./hall.mjs'"));
+    .replace("'./hall-of-fame'","'./hall.mjs'")
+    .replace("'./ai-play-window.js'","'./window.mjs'"));
+  await writeFile(path.join(temp,'window.mjs'),'export function aiPlayWindow(){return {active:true}}');
   await compile('server-rates.mjs', await readFile('lib/server-rates.ts', 'utf8'));
   await compile('wastelands.mjs', await readFile('lib/wastelands.ts', 'utf8'));
   await compile('wasteland-encounters.mjs', (await readFile('lib/wasteland-encounters.ts', 'utf8')).replace("'./wastelands'", "'./wastelands.mjs'"));

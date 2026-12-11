@@ -1,6 +1,7 @@
 import {env} from 'cloudflare:workers';
 import {getServers} from '../../../../lib/servers';
 import {advanceAgencyAi} from '../../../../lib/agency-ai';
+import {advanceScheduledAi} from '../../../../lib/active-ai';
 import {verifyAgencyCronRequest,verifyAgencyScheduleToken} from '../../../../lib/agency-schedule-auth';
 
 export const dynamic='force-dynamic';
@@ -21,6 +22,8 @@ export async function POST(request:Request) {
     // so an on-time five-minute run still advances only five turns.
     for(let minute=9;minute>=0;minute--)
       actions+=await advanceAgencyAi(env.DB,now-minute*60_000,worlds);
+    for(const world of worlds)
+      if(world.isOpen&&world.status==='online')actions+=await advanceScheduledAi(env.DB,world.id,now);
     return Response.json({actions,worlds:worlds.length,at:new Date(now).toISOString()},{headers:{'Cache-Control':'no-store'}});
   }catch(error){
     console.error('Agency schedule fallback failed',error);

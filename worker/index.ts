@@ -3,11 +3,18 @@ import { runWithConnectorBinding } from "../lib/connector-context";
 import type { ConnectorBinding } from "../lib/connector-contract.mjs";
 import { sessionGate } from '../lib/idle-session';
 import { advanceAgencyAi } from '../lib/agency-ai';
+import { advanceScheduledAi } from '../lib/active-ai';
+import { getServers } from '../lib/servers';
 
 const worker = {
   scheduled(controller: ScheduledController, env: Cloudflare.Env, ctx: ExecutionContext) {
     if (!env.DB) return;
-    ctx.waitUntil(advanceAgencyAi(env.DB, controller.scheduledTime).catch(error => {
+    ctx.waitUntil((async () => {
+      await advanceAgencyAi(env.DB, controller.scheduledTime);
+      for(const world of await getServers())
+        if(world.isOpen&&world.status==='online')
+          await advanceScheduledAi(env.DB,world.id,controller.scheduledTime);
+    })().catch(error => {
       console.error('Scheduled agency AI tick failed', error);
     }));
   },
