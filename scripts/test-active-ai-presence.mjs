@@ -23,12 +23,14 @@ try {
   const source = (await readFile('lib/active-ai.ts','utf8'))
     .replace("'./servers'", "'./servers.mjs'")
     .replace("'./active-ai-engine.js'", `'${engine}'`)
+    .replace("'./ai-play-window.js'", "'./window.mjs'")
     .replace("'./hall-of-fame'", "'./hall.mjs'");
   await writeFile(path.join(dir,'active-ai.mjs'),ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText);
   const hall=(await readFile('lib/hall-of-fame.ts','utf8')).replace("import '../public/game/items-engine.js';",'').replaceAll("'./servers'","'./servers.mjs'");
   await writeFile(path.join(dir,'hall.mjs'),ts.transpileModule(hall,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText);
   await writeFile(path.join(dir,'servers.mjs'),"export async function getPlayableServer(id){return ['vanguard','forge'].includes(id)?{id,mode:id==='forge'?'blitz':'seasonal',roundNumber:1,rateMultiplier:id==='forge'?4.5:1}:null};export async function getServer(id){return getPlayableServer(id)}");
-  const {advanceActiveAi,readActiveAi} = await import(pathToFileURL(path.join(dir,'active-ai.mjs')));
+  await writeFile(path.join(dir,'window.mjs'),'export function aiPlayWindow(world,slot){return {active:globalThis.__blockedAi!==`${world}:${slot}`}}');
+  const {advanceActiveAi,advanceScheduledAi,readActiveAi} = await import(pathToFileURL(path.join(dir,'active-ai.mjs')));
   const {readHallOfFame,readPublicRobotProfile,hallOfFameStatements,reconcileAiHallOfFame} = await import(pathToFileURL(path.join(dir,'hall.mjs')));
   const db = {
     prepare(query) { return { bind(...args) { return {
@@ -98,7 +100,8 @@ try {
 
   assert.equal(sql.prepare("SELECT MIN(version) AS n FROM active_ai_pilots WHERE server_id='vanguard'").get().n,2);
   assert.equal(await advanceActiveAi(db,'vanguard',now+100_000),0,'Pilots stop after the human heartbeat expires.');
-  assert.equal((await readActiveAi(db,now+100_000)).length,0);
+  assert.equal((await readActiveAi(db,now+100_000)).length,10,
+    'Recently scheduled standard pilots remain visible after a human leaves.');
   assert.equal((await readHallOfFame(db,'vanguard',{page:1,pageSize:25,search:'Vex Mercer'})).entries.length,1,
     'Saved AI competitors remain ranked while they are idle.');
   sql.prepare("DELETE FROM hall_of_fame_entries WHERE user_id='__ironclad_ai_pilots__'").run();
@@ -114,10 +117,29 @@ try {
     .run('vanguard',10,JSON.stringify(agency),1,agencyAt);
   const agencyBuilds=Array(16).fill(null);agencyBuilds[10]=agency.build;
   await db.batch(hallOfFameStatements(db,'__ironclad_ai_pilots__',{id:'vanguard',mode:'seasonal',roundNumber:1},agencyBuilds,agencyAt,16,true));
-  assert.deepEqual((await readActiveAi(db,now)).map(pilot=>pilot.callsign),['NSA'],
-    'Scheduled agency rivals stay visible without a human between five-minute runs.');
-  assert.equal((await readActiveAi(db,now+10*60_000)).length,0,'A stalled agency rival leaves Actives after fifteen minutes.');
+  assert.equal((await readActiveAi(db,now)).length,11,
+    'Agency and recently active standard rivals remain visible without a human.');
+  assert.equal((await readActiveAi(db,now+10*60_000)).length,10,
+    'A stalled agency rival leaves Actives after fifteen minutes.');
+  assert.equal(await advanceScheduledAi(db,'forge',now+10*60_000),10,
+    'The trusted schedule creates and advances Blitz pilots without human presence.');
+  assert.equal(await advanceScheduledAi(db,'forge',now+10*60_000),0,
+    'A duplicate scheduled turn cannot advance the same world twice.');
+  assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM active_ai_pilots WHERE server_id='forge' AND slot<10").get().n,10);
+  assert.equal((await readActiveAi(db,now+10*60_000)).length,20,
+    'Scheduled standard pilots appear on both worlds without current human presence.');
+  const rested=sql.prepare("SELECT state,version FROM active_ai_pilots WHERE server_id='forge' AND slot=0").get();
+  globalThis.__blockedAi='forge:0';
+  assert.equal(await advanceScheduledAi(db,'forge',now+10*60_000+46_000),9,
+    'A resting pilot takes no turn while the other nine continue.');
+  assert.deepEqual(sql.prepare("SELECT state,version FROM active_ai_pilots WHERE server_id='forge' AND slot=0").get(),rested,
+    'The play limit cannot modify a resting pilot save.');
+  assert.equal((await readHallOfFame(db,'forge',{page:1,pageSize:25,search:''})).entries.length,10,
+    'A resting pilot keeps its saved ranking.');
+  assert.equal((await readActiveAi(db,now+10*60_000+46_000)).filter(pilot=>pilot.worldId==='forge').length,9,
+    'A resting pilot leaves Actives without deleting its profile.');
+  delete globalThis.__blockedAi;
   console.log('PASS: active human presence advances ten ordinary pilots in one world per tick.');
-  console.log('PASS: pilot activity stops when human presence expires and stays out of other worlds.');
+  console.log('PASS: the trusted schedule advances ordinary pilots without humans while world leases reject duplicate turns.');
   console.log('PASS: human and AI Battle Power share rankings; AI profiles and idle ranking history persist.');
 } finally { sql.close(); await rm(dir,{recursive:true,force:true}); }

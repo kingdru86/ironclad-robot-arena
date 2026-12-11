@@ -1,6 +1,7 @@
 import { getServers, type ManagedServer } from './servers';
 import { agencyRivalStartSlot, aiPilotLimit, createAiPilot, advanceAiPilotSession } from './active-ai-engine.js';
 import { aiHallUserId, hallOfFameStatements, reconcileAiHallOfFame } from './hall-of-fame';
+import { aiPlayWindow } from './ai-play-window.js';
 
 const tickMs = 60_000;
 
@@ -60,6 +61,7 @@ export async function advanceAgencyAi(db: any, now = Date.now(), suppliedWorlds?
     const updates = [];
     const builds = Array(aiPilotLimit).fill(null);
     for (let slot = agencyRivalStartSlot; slot < aiPilotLimit; slot++) {
+      if (!aiPlayWindow(world.id,slot,now).active) continue;
       const existing = bySlot.get(slot);
       if (!existing) throw Error(`Agency rival slot ${slot} could not be created in ${world.id}.`);
       const pilot = JSON.parse(existing.state);
@@ -76,8 +78,8 @@ export async function advanceAgencyAi(db: any, now = Date.now(), suppliedWorlds?
         .bind(world.id,slot,JSON.stringify(next),timestamp));
     }
     updates.push(...hallOfFameStatements(db,aiHallUserId,world,builds,timestamp,aiPilotLimit,true));
-    await db.batch(updates);
-    advancedCount += aiPilotLimit - agencyRivalStartSlot;
+    if (updates.length) await db.batch(updates);
+    advancedCount += builds.filter(Boolean).length;
   }
   return advancedCount;
 }

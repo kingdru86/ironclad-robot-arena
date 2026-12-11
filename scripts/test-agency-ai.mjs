@@ -28,8 +28,10 @@ try {
   await writeFile(path.join(dir,'hall.mjs'),compile(hall));
   await writeFile(path.join(dir,'servers.mjs'),'export async function getServers(){return []};export async function getServer(){return null}');
   const agency=(await readFile('lib/agency-ai.ts','utf8')).replace("'./servers'","'./servers.mjs'")
-    .replace("'./active-ai-engine.js'",`'${engine}'`).replace("'./hall-of-fame'","'./hall.mjs'");
+    .replace("'./active-ai-engine.js'",`'${engine}'`).replace("'./hall-of-fame'","'./hall.mjs'")
+    .replace("'./ai-play-window.js'","'./window.mjs'");
   await writeFile(path.join(dir,'agency.mjs'),compile(agency));
+  await writeFile(path.join(dir,'window.mjs'),'export function aiPlayWindow(){return {active:true}}');
   const {advanceAgencyAi,ensureAgencyRivals}=await import(pathToFileURL(path.join(dir,'agency.mjs')));
   const {hallOfFameStatements,readHallOfFame,aiHallUserId}=await import(pathToFileURL(path.join(dir,'hall.mjs')));
   const db = {
