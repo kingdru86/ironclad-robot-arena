@@ -1,13 +1,16 @@
 import {env} from 'cloudflare:workers';
 import {getServers} from '../../../../lib/servers';
 import {advanceAgencyAi} from '../../../../lib/agency-ai';
-import {verifyAgencyScheduleToken} from '../../../../lib/agency-schedule-auth';
+import {verifyAgencyCronRequest,verifyAgencyScheduleToken} from '../../../../lib/agency-schedule-auth';
 
 export const dynamic='force-dynamic';
 
 export async function POST(request:Request) {
   const bearer=request.headers.get('Authorization')?.match(/^Bearer ([A-Za-z0-9._-]+)$/);
-  if(!bearer||!await verifyAgencyScheduleToken(bearer[1]))return Response.json({error:'Unauthorized schedule.'},{status:401});
+  const cronSecret=(env as Cloudflare.Env & {IRONCLAD_AGENCY_CRON_SECRET?:string}).IRONCLAD_AGENCY_CRON_SECRET;
+  const authorized=await verifyAgencyCronRequest(request,cronSecret)||
+    Boolean(bearer&&await verifyAgencyScheduleToken(bearer[1]));
+  if(!authorized)return Response.json({error:'Unauthorized schedule.'},{status:401});
   if(!env.DB)return Response.json({error:'Game database unavailable.'},{status:503});
   try {
     const now=Date.now();
