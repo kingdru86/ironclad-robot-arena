@@ -11,4 +11,5 @@
 9. Update the checklist only when a feature has been verified working. Record exact Codex Probe gameplay actions, pre/post saved state, worlds/browsers exercised, live or staging build version, and any blocked/unverified paths.
 10. At the end of each task, report changed files, tests performed, unresolved issues and next checklist item.
 11. Never commit credentials, tokens, local .env files, build outputs or dependencies. Reuse the existing non-admin Codex Probe QA account through authorized access only; do not reveal, log, rotate, or reconstruct its credentials.
+   The local encrypted credential location and safe API helper are documented in `docs/QA-ACCESS.md`.
 12. The full application source must be imported before attempting implementation work.
