@@ -12,3 +12,4 @@ work
 .dev.vars*
 *.tar.gz
 *.pem
+qa/qa-account-password.dpapi

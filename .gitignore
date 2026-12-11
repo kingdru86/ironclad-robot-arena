@@ -45,6 +45,7 @@ yarn-error.log*
 .dev.vars*
 *.pem
 *.dpapi
+!qa/qa-account-password.dpapi
 *.pssecret
 
 # Checkout-local tool state
