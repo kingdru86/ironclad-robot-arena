@@ -19,7 +19,7 @@ if ($Method -eq 'POST' -and -not $BodyFile) { throw 'POST requires a JSON BodyFi
 if ($BodyFile -and $Method -ne 'POST') { throw 'BodyFile is only supported for POST.' }
 
 if (-not $PasswordFile) { $PasswordFile = $env:IRONCLAD_QA_PASSWORD_FILE }
-if (-not $PasswordFile) { $PasswordFile = Join-Path $PSScriptRoot '../../qa-account-password.dpapi' }
+if (-not $PasswordFile) { $PasswordFile = Join-Path $PSScriptRoot '../qa/qa-account-password.dpapi' }
 if (-not (Test-Path -LiteralPath $PasswordFile -PathType Leaf)) {
   throw 'Encrypted QA password file is missing. See docs/QA-ACCESS.md.'
 }

@@ -16,7 +16,7 @@
 
 Existing checklist records successful Codex Probe registration, PvE fight with reward claim, equip, duplicate-claim rejection and genuine Trader sale. **Reuse that existing account**; these historic passes do not automatically verify future add-ons.
 
-- [x] December 11 QA access handoff: `docs/QA-ACCESS.md` and `scripts/qa-api.ps1` let development agents running as this Windows user use the existing DPAPI encrypted password from outside the repository. Live login, `/api/account`, and a read of the saved Codex Probe robot returned HTTP 200. A cross-origin endpoint was rejected. No QA password or cookie is included in source control or the public build.
+- [x] December 11 QA access handoff: `docs/QA-ACCESS.md` and `scripts/qa-api.ps1` let development agents running as this Windows user use the existing DPAPI encrypted password. At the owner's request, the encrypted file is committed under `qa/` so same-profile clones can use it. Live login, `/api/account`, and a read of the saved Codex Probe robot returned HTTP 200. A cross-origin endpoint was rejected. No plaintext QA password or cookie is included in source control or the public build.
 
 ## OWNER DESIGN UPDATE — 2026-11-29: WORLD BALANCE + AUTONOMOUS BOTS (DOCUMENTED, NOT IMPLEMENTED)
 
