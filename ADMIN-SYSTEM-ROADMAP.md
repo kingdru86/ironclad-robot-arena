@@ -1,5 +1,9 @@
 # Administration System — Navigation-First Foundation (2026-12-01)
 
+## Owner directive — 2026-12-14: Staff management first
+
+Defer AI development until last. Staff management must support a persistent, extensible rank registry with four default ranks: Owner, Administrator (Admin), Moderator, and Support. The Owner can create additional custom ranks, rename custom ranks, configure granular permissions, assign/revoke ranks on existing accounts, and remove unused custom ranks. Default ranks remain available; the Owner rank and trusted owner identity must be protected against deletion, demotion, unauthorized assignment, or permission reduction. Enforce permissions on the server, deny by default, and audit rank creation, edits, assignment, revocation and deletion. Reject deletion of assigned ranks until assignments are resolved. Do not expose credentials or permit privilege escalation. Exact non-owner default permission grants remain subject to policy verification before enabling them. Preserve existing admin styling and navigation. Add separate Staff Ranks, Create Rank, and Manage Staff destinations. This is a design directive, not an implementation or test claim.
+
 ## Functional module foundation — 2026-12-01
 
 The previously setup-only `/admin/tools/[slug]` destinations now use `lib/admin-tool-data.ts` to display **real, server-authorized, read-only records**, not filler notes:
