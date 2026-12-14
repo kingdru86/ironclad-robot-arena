@@ -1,5 +1,20 @@
 # IRONCLAD Master Development Checklist
 
+## OWNER DEVELOPMENT ORDER — 2026-12-14 (current)
+
+The owner approved the following sequence for the existing browser game. AI development is deferred until the final phase; preserve existing AI functionality without expanding it. Hosting is being prepared independently.
+
+1. Staff Panel & Administration — current priority.
+2. Character & Equipment.
+3. World Management.
+4. Economy & Trading.
+5. Combat & Exploration.
+6. Guilds & Territories.
+7. Player Communication.
+8. AI Players.
+
+Staff Panel starts with four default ranks (Owner, Administrator, Moderator, Support), additional custom ranks, granular server-enforced permissions, audited rank assignment/revocation and protected owner access. Next complete player/character management, item tools, world administration and logs. See ADMIN-SYSTEM-ROADMAP.md. Preserve current game data, auth, design and mandatory Codex Probe QA requirements. Do not mark implementation complete without evidence.
+
 ## MANDATORY OWNER QA DIRECTIVE — CODEX PROBE PLAYS LIKE A HUMAN (2026-11-30)
 
 **Every implemented add-on, new feature, bug fix, gameplay rebalance and user-facing change must be tested end-to-end by operating the existing `Codex Probe` QA player account in the actual game, whenever the test environment and account access are available.** Do not treat unit tests, successful API responses, compilation, seeded database fixtures, or an admin-only shortcut as a substitute for the player journey.
