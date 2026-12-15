@@ -19,6 +19,9 @@ var port_field = LineEdit.new()
 var enter = Button.new()
 var roster = Label.new()
 var profile = Label.new()
+var vitals = Label.new()
+var chat = Label.new()
+var skillbar = HBoxContainer.new()
 var touch_mode = OS.has_feature("mobile") or "--touch" in OS.get_cmdline_user_args()
 var controls = HBoxContainer.new()
 var strike: Button
@@ -34,6 +37,26 @@ func _ready():
 	add_child(layer)
 	layer.add_child(hud)
 	hud.position=Vector2(14,14)
+	layer.add_child(vitals)
+	vitals.position=Vector2(14,58)
+	vitals.custom_minimum_size=Vector2(300,54)
+	layer.add_child(chat)
+	chat.position=Vector2(14,468)
+	chat.custom_minimum_size=Vector2(360,74)
+	layer.add_child(skillbar)
+	skillbar.position=Vector2(650,520)
+	skillbar.custom_minimum_size=Vector2(295,62)
+	for title in ["1  Strike","2  Collect","3  Travel"]:
+		var skill=Button.new()
+		skill.text=title
+		skill.custom_minimum_size=Vector2(94,58)
+		skillbar.add_child(skill)
+		if title.begins_with("1"):
+			skill.pressed.connect(func(): send("attack"); scene.trigger_attack())
+		elif title.begins_with("2"):
+			skill.pressed.connect(func(): send("take"))
+		else:
+			skill.pressed.connect(func(): send("travel"))
 	layer.add_child(guide)
 	guide.position=Vector2(14,550)
 	layer.add_child(return_button)
@@ -70,6 +93,11 @@ func _ready():
 		label.add_theme_stylebox_override("normal",panel)
 		label.add_theme_font_size_override("font_size",14)
 		label.hide()
+	for panel in [vitals,chat]:
+		panel.add_theme_stylebox_override("normal",hud.get_theme_stylebox("normal"))
+		panel.add_theme_font_size_override("font_size",14)
+		panel.hide()
+	skillbar.hide()
 	layer.add_child(form)
 	form.position=Vector2(280,116)
 	form.custom_minimum_size.x=400
@@ -203,6 +231,9 @@ func status(message):
 		peer.close.call_deferred()
 		roster.hide()
 		profile.hide()
+		vitals.hide()
+		chat.hide()
+		skillbar.hide()
 		controls.hide()
 		return_button.hide()
 		routes.hide()
@@ -268,10 +299,15 @@ func display(frame):
 	guide.show()
 	roster.show()
 	profile.show()
+	vitals.show()
+	chat.show()
+	skillbar.show()
 	var archetype=me[2] if me.size()>2 else "Warrior"
 	var rank=me[3] if me.size()>3 else 1
 	var tier=me[4] if me.size()>4 else "starter"
 	profile.text="PAPER DOLL\n"+archetype+"  Lv"+str(rank)+"\nGear: "+tier.to_upper()
+	vitals.text="HP  %s  %d / 10\nEN  %s  READY" % ["▰".repeat(clampi(me[1],0,10)),me[1],"▰▰▰▰▰"]
+	chat.text="WORLD CHAT\n%s entered %s" % [state.me,World.MAPS[state.zone]]
 	update_roster()
 	guide.text="Click or WASD   Move      E   Travel      Green cross   Auto-repair" if state.zone==0 else "Click or WASD   Move      Space   Strike      F   Collect      E   Travel"
 	if touch_mode:
