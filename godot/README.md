@@ -45,3 +45,7 @@ docker compose build arena
 After deployment approval, `docker compose up -d` starts the independent service. Set BIND_IP to a private host address for LAN access (defaults to loopback) and PORT for both host and container. Restrict UDP by firewall. Keep the pilots volume mounted at /data across upgrades.
 
 See [module authoring](MODULES.md) and [wire protocol](PROTOCOL.md).
+
+## Foundry City clock
+
+One in-game day lasts 24 real minutes. The server derives the 24-hour HUD clock from Unix time, so reconnects and restarts keep the same cycle. Sunrise is at 06:00 and sunset at 18:00. The lighting is cosmetic and confined to the city.

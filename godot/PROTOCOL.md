@@ -15,3 +15,5 @@ Reliable channel 0 carries request(version int, command String, data String) and
 The last action per tick wins. Dead characters cannot act. Distance for melee and pickup is at most 1.5 tiles.
 
 Server snapshot(frame Dictionary) uses unreliable ordered channel 1 every tick. Full frames include me (tag), zone (0 city or 1 outdoors), pilots (zone tags mapped to [Vector2i position, HP]), scrap (private count), bots (pos, spawn, hp, wake tick) and loot (pos, expires tick). Clients replace the entire view on receipt. Never include login proofs in frames.
+
+Snapshots also include minute (integer 0–1439), the shared city clock sampled once per tick. Clients without this field display noon for compatibility.

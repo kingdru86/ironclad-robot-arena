@@ -10,6 +10,11 @@ class Plugin:
 	func stop(_bus): pass
 
 func _initialize():
+	var world = preload("res://shared/world.gd")
+	assert(world.city_minute(1439.9)==1439 and world.city_minute(1440)==0)
+	assert(is_equal_approx(world.daylight(720),1.0))
+	assert(is_equal_approx(world.daylight(0),-1.0))
+	assert(is_zero_approx(world.daylight(360)) and is_zero_approx(world.daylight(1080)))
 	var bus=load("res://modules.gd").new()
 	assert(bus.register(Plugin.new("a",["b"])))
 	assert(not bus.register(Plugin.new("a",[])))

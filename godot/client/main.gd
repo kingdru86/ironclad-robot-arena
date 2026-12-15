@@ -98,6 +98,10 @@ func display(frame):
 	camera.position=Vector2(0,235) if foundry.visible else project(me[0])
 	hud.text="%s    /    %s     •     HP %d/10     •     Scrap %d" % [
 		World.MAPS[state.zone].to_upper(),state.me,me[1],state.scrap]
+	if foundry.visible:
+		var minute: int = state.get("minute", 720)
+		foundry.set_time(minute)
+		hud.text += "     •     %02d:%02d" % [minute / 60, minute % 60]
 	guide.show()
 	guide.text="Click or WASD   Move      E   Travel      Green cross   Auto-repair" if foundry.visible else "Click or WASD   Move      Space   Strike      F   Collect      E   Travel"
 	if me[1]==0:

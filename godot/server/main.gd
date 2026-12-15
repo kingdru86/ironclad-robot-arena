@@ -160,11 +160,12 @@ func _process(delta):
 		act(p)
 	for e in enemies:
 		hunt(e)
+	var minute = World.city_minute(Time.get_unix_time_from_system())
 	for id in players:
 		var p=players[id]
 		var visible={}
 		for other in players.values():
 			if other.zone==p.zone:
 				visible[other.key]=[other.pos,other.hp]
-		snapshot.rpc_id(id,{me=p.key, zone=p.zone, pilots=visible, scrap=p.scrap,
+		snapshot.rpc_id(id,{minute=minute, me=p.key, zone=p.zone, pilots=visible, scrap=p.scrap,
 			bots=enemies if p.zone else [], loot=drops if p.zone else []})

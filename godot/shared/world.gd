@@ -24,3 +24,10 @@ static func grid(zone):
 			var p = Vector2i(x,y)
 			nav.set_point_solid(p, blocked(zone,p))
 	return nav
+
+# One real second per game minute. Wall time keeps the cycle across restarts.
+static func city_minute(unix_seconds: float) -> int:
+	return int(unix_seconds) % 1440
+
+static func daylight(minute: int) -> float:
+	return -cos(TAU * minute / 1440.0)

@@ -27,6 +27,8 @@ func _process(_delta):
 	if not s or is_same(last_frame,s):
 		return false
 	last_frame=s
+	assert(s.minute>=0 and s.minute<1440)
+	assert(s.zone!=0 or client.foundry.minute==s.minute)
 	var pos=s.pilots[s.me][0]
 	if mode=="reload":
 		if s.scrap==1 and s.zone==1 and pos==Vector2i(2,8):
