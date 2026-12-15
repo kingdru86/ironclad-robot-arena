@@ -1,0 +1,59 @@
+extends SceneTree
+
+var client
+var mode = OS.get_environment("MODE")
+var phase = 0
+var last_frame = {}
+
+func _initialize():
+	client=load("res://main.tscn").instantiate()
+	root.add_child(client)
+	call_deferred("begin")
+
+func begin():
+	client.pilot.text="Scout" if mode=="observer" else "Miner"
+	client.form.get_child(4).pressed.emit()
+
+func _process(_delta):
+	if Time.get_ticks_msec()>20000:
+		print(mode," timeout ",phase," ",client.hud.text)
+		quit(1)
+		return false
+	var s=client.state
+	if mode=="denied" and client.hud.text=="Pilot unavailable":
+		print("Ownership check OK")
+		quit()
+		return false
+	if not s or is_same(last_frame,s):
+		return false
+	last_frame=s
+	var pos=s.pilots[s.me][0]
+	if mode=="reload":
+		if s.scrap==1 and s.zone==1 and pos==Vector2i(2,8):
+			print("Persistence OK")
+			quit()
+	elif mode=="observer":
+		if s.pilots.has("Miner-1") and s.pilots["Miner-1"][0].x>6 and s.scrap==0:
+			print("Observed movement OK")
+			quit()
+	elif phase==0 and s.pilots.size()==2:
+		client.send("move","4,4")
+		client.send("travel")
+		phase=1
+		create_timer(0.6).timeout.connect(func(): phase=2)
+	elif phase==2:
+		if pos!=Vector2i(6,8) or s.zone!=0:
+			quit(1)
+		client.send("move","12,8")
+		phase=3
+	elif phase==3 and pos==Vector2i(12,8):
+		client.send("travel")
+		phase=4
+	elif phase==4 and s.zone==1:
+		client.send("attack")
+		if s.loot:
+			client.send("take")
+		if s.scrap==1:
+			print("Combat and salvage OK")
+			quit()
+	return false

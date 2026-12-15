@@ -1,0 +1,36 @@
+extends SceneTree
+
+class Plugin:
+	var id
+	var requires
+	func _init(key, deps):
+		id=key
+		requires=deps
+	func start(_bus): pass
+	func stop(_bus): pass
+
+func _initialize():
+	var bus=load("res://modules.gd").new()
+	assert(bus.register(Plugin.new("a",["b"])))
+	assert(not bus.register(Plugin.new("a",[])))
+	assert(not bus.start())
+	assert(bus.register(Plugin.new("b",[])))
+	assert(bus.start() and bus.active==["b","a"])
+	bus.stop()
+	assert(bus.active.is_empty())
+	bus.registry.b.requires=["a"]
+	assert(not bus.start())
+	var arena=load("res://main.gd").new()
+	var p={pos=Vector2i(3,8),zone=1,hp=2,target=Vector2i(3,8),action="",key="unit",scrap=2}
+	arena.db.directory="user://unit"
+	assert(arena.db.open())
+	arena.players[2]=p
+	arena.tick=5
+	arena.hunt({pos=Vector2i(4,8),hp=1})
+	assert(p.hp==0)
+	arena.tick=20
+	arena.act(p)
+	assert(p.hp==10 and p.zone==0 and p.scrap==2)
+	arena.free()
+	print("Module and respawn checks OK")
+	quit()
