@@ -2,7 +2,7 @@ extends Node3D
 
 const World = preload("res://shared/world.gd")
 const SCALE = 45.254834 # projected tile half-width = 32 at 45 degrees
-const CENTER = Vector3(7.5,0,7.5)
+const CENTER = Vector3(31.5,0,31.5)
 var camera := Camera3D.new()
 var light := DirectionalLight3D.new()
 var stream := preload("terrain_stream.gd").new()
@@ -47,7 +47,10 @@ func zoom(amount):
 	camera.size = distance
 
 func pick(screen):
-	var hit = Plane(Vector3.UP,0).intersects_ray(camera.project_ray_origin(screen),camera.project_ray_normal(screen))
+	# Off-screen tiles can project behind the orthographic near plane.
+	var origin=camera.project_ray_origin(screen)
+	var direction=camera.project_ray_normal(screen)
+	var hit=origin-direction*(origin.y/direction.y)
 	return Vector2i(roundi(hit.x),roundi(hit.z))
 
 func destination(screen):
@@ -88,19 +91,24 @@ func build_map():
 	art.root = terrain
 	if zone==0:
 		# Map the painted diamond to the XZ plane, undoing the camera's foreshortening.
-		var floor_mesh = PlaneMesh.new()
-		floor_mesh.size = Vector2(1680,1920)/SCALE
+		var floor_mesh=SurfaceTool.new()
+		floor_mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for v in [Vector2(-8,-8),Vector2(8,-8),Vector2(8,8),Vector2(-8,-8),Vector2(8,8),Vector2(-8,8)]:
+			var pixel=Vector2(840+(v.x-v.y)*32,480+(v.x+v.y)*16)
+			floor_mesh.set_uv(pixel/Vector2(backdrop.size))
+			floor_mesh.set_normal(Vector3.UP)
+			floor_mesh.add_vertex(Vector3(v.x,0,v.y))
 		var material = StandardMaterial3D.new()
 		material.metallic_specular = 0.0
 		material.albedo_texture = backdrop.get_texture()
 		material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
 		var ground = MeshInstance3D.new()
-		ground.mesh = floor_mesh
+		ground.mesh = floor_mesh.commit()
 		ground.material_override = material
 		ground.position = CENTER
-		ground.rotation_degrees.y = 45
 		terrain.add_child(ground)
 		art.city()
+		art.box(CENTER-Vector3.UP*0.75,Vector3(130,0.4,130),Color("#347d85"))
 	elif zone==1:
 		art.gate(World.ENTRY,"FOUNDRY CITY")
 	else:
@@ -137,8 +145,8 @@ func update_frame(s):
 	focus = me
 	if zone==0:
 		var local = camera.basis.inverse()*(me-CENTER)
-		var x = clampf(move_toward(local.x,0.0,1.5),-5,5)
-		var y = clampf(local.y+0.8,-2.4,2.4)
+		var x = move_toward(local.x,0.0,1.5)
+		var y = local.y+0.8
 		focus = CENTER + camera.basis.x*x + camera.basis.y*y
 
 	if changed:
@@ -184,5 +192,5 @@ func _process(delta):
 		return
 	camera.position = camera.position.lerp(focus+camera.basis.z*32,1-exp(-12*delta))
 	if effects.visible:
-		effects.position = camera.unproject_position(Vector3.ZERO)
+		effects.position = camera.unproject_position(point(World.CORE.position))
 		effects.scale = Vector2.ONE*get_viewport().get_visible_rect().size.y/(camera.size*SCALE)

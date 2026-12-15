@@ -8,6 +8,7 @@ var scene = preload("world_view.gd").new()
 var guide = Label.new()
 var return_button = Button.new()
 var exit_cell = Vector2i.ZERO
+var routes = MenuButton.new()
 var hud = Label.new()
 var form = VBoxContainer.new()
 var pilot = LineEdit.new()
@@ -40,6 +41,19 @@ func _ready():
 	return_button.pressed.connect(func():
 		if state and state.zone!=0:
 			send("move","%d,%d"%[exit_cell.x,exit_cell.y]))
+	layer.add_child(routes)
+	routes.position=Vector2(14,68)
+	routes.text="City routes  ▾"
+	routes.custom_minimum_size=Vector2(164,48)
+	routes.hide()
+	var destinations=[World.HOME,World.GATE,World.far_end(World.BRIDGES[0]),World.far_end(World.BRIDGES[1])]
+	for title in ["Central plaza","Wastelands gate","Blossom Gardens","Lantern Wharf"]:
+		routes.get_popup().add_item(title)
+	routes.get_popup().add_theme_constant_override("v_separation",20)
+	routes.get_popup().index_pressed.connect(func(i):
+		if state and state.zone==0:
+			var cell=destinations[i]
+			send("move","%d,%d"%[cell.x,cell.y]))
 	for label in [hud,guide]:
 		var panel=StyleBoxFlat.new()
 		panel.bg_color=Color("#0c1426ed")
@@ -179,6 +193,7 @@ func status(message):
 		roster.hide()
 		controls.hide()
 		return_button.hide()
+		routes.hide()
 		show_names=false
 		state={}
 		scene.hide()
@@ -197,8 +212,8 @@ func display(frame):
 	scene.update_frame(frame)
 	hud.text="%s    /    %s     •     HP %d/10     •     Scrap %d" % [
 		World.MAPS[state.zone].to_upper(),state.me,me[1],state.scrap]
-	if state.zone!=0:
-		hud.text+="    •    %d, %d" % [me[0].x,me[0].y]
+	routes.visible=state.zone==0
+	hud.text+="    •    %d, %d" % [me[0].x,me[0].y]
 	if state.zone!=1:
 		var minute: int = state.get("minute", 720)
 		hud.text += "     •     %02d:%02d" % [minute / 60, minute % 60]
@@ -212,7 +227,7 @@ func display(frame):
 	if state.zone>=World.GARDENS:
 		guide.text="Follow the bridge back to Foundry City."
 	elif state.zone==0:
-		guide.text="Tap a bridge to cross    •    Travel on the blue gate" if touch_mode else "Click a bridge to cross    •    WASD   Move      E   Gate"
+		guide.text="City routes   •   Tap a bridge to cross    •    Travel on the blue gate" if touch_mode else "City routes   •   Click a bridge to cross    •    WASD   Move      E   Gate"
 		var id=World.entrance_at(me[0])
 		if not id.is_empty():
 			var entry=Directory.LISTINGS[id]

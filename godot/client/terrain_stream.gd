@@ -29,24 +29,78 @@ func update(zone_id, tile):
 			chunks.erase(key)
 	zone=zone_id
 	center=next
-	if zone==0:
-		return
 	for x in range(center.x-RADIUS,center.x+RADIUS+1):
 		for y in range(center.y-RADIUS,center.y+RADIUS+1):
 			var key=Vector2i(x,y)
-			if key in chunks or min(x,y)<0 or max(x,y)*WIDTH>=World.OUTSIDE_SIZE:
+			if key in chunks or min(x,y)<0 or max(x,y)*WIDTH>=World.extent(zone):
 				continue
 			chunks[key]=make_chunk(key*WIDTH)
 			add_child(chunks[key])
+
+# Outer wards share the same collision features as the server. Each chunk
+# batches all masonry and roofs into one draw, and foliage into another.
+func city_tile(p, variation, transforms, colors, crowns, petals):
+	var at=Vector3(p.x,0,p.y)
+	var local=p%8
+	var road=local.x in [7,0] or local.y in [7,0]
+	var stone=Color("#c1aa89") if road else Color("#85957a")
+	var feature=World.city_feature(p)
+	var on_wall=p.x in [0,63] or p.y in [0,63]
+	if on_wall:
+		if not World.bridge_at(0,p).is_empty():
+			return
+		feature="wall"
+	var top=-0.14 if feature=="pool" else 0.0
+	if feature=="pool":
+		stone=Color("#4faeb8")
+	block(transforms,colors,at+Vector3(0,top-0.2,0),Vector3(0.998,0.4,0.998),stone.darkened(0.018*(variation%5)))
+	match feature:
+		"wall":
+			block(transforms,colors,at+Vector3.UP*0.34,Vector3(1,0.68,1),Color("#867568"))
+			block(transforms,colors,at+Vector3.UP*0.72,Vector3(1,0.09,1),Color("#375e5b"))
+			if (p.x+p.y)%4==0:
+				block(transforms,colors,at+Vector3.UP*0.92,Vector3.ONE*0.32,Color("#ffae53"))
+		"tree":
+			block(transforms,colors,at+Vector3.UP*0.52,Vector3(0.14,1.04,0.14),Color("#64362a"))
+			var leaf=Color("#df8a99") if p.x<32 else Color("#438467")
+			for i in 4:
+				var offset=Vector3(0.3*cos(i*2.4),1.08+i*0.16,0.3*sin(i*2.4))
+				crowns.append(Transform3D(Basis.from_scale(Vector3(1.06,0.93,1.06)),at+offset))
+				petals.append(leaf.lightened(0.08*i))
+		"pool":
+			crowns.append(Transform3D(Basis.from_scale(Vector3(0.64,0.1,0.64)),at-Vector3.UP*0.09))
+			petals.append(Color("#618c4a"))
+		"house":
+			if local!=Vector2i(2,2):
+				return
+			var center=at+Vector3(0.5,0,0.5)
+			var roof=[Color("#306064"),Color("#924330"),Color("#394a6b"),Color("#714061")][(1 if p.x>=32 else 0)+(2 if p.y>=32 else 0)]
+			block(transforms,colors,center+Vector3.UP*0.6,Vector3(1.74,1.2,1.74),Color("#893c29"))
+			for side in [Vector3.RIGHT,Vector3.BACK]:
+				for i in range(-2,3):
+					var window=center+side*0.875+side.cross(Vector3.UP)*i*0.3
+					var width=side.cross(Vector3.UP).abs()*0.17
+					block(transforms,colors,window+Vector3.UP*0.66,width+Vector3(0.04,0.47,0.04),Color("#ffca76"))
+			for level in 5:
+				var w=2.1-level*0.37
+				block(transforms,colors,center+Vector3.UP*(1.2+level*0.145),Vector3(w,0.15,w),roof.lightened(level*0.04))
+
+func block(transforms,colors,pos,size,color):
+	transforms.append(Transform3D(Basis.from_scale(size),pos))
+	colors.append(color)
 
 func make_chunk(origin):
 	var transforms=[]
 	var colors=[]
 	var crowns=[]
 	var petals=[]
-	for x in range(origin.x,min(origin.x+WIDTH,World.OUTSIDE_SIZE)):
-		for z in range(origin.y,min(origin.y+WIDTH,World.OUTSIDE_SIZE)):
+	for x in range(origin.x,min(origin.x+WIDTH,World.extent(zone))):
+		for z in range(origin.y,min(origin.y+WIDTH,World.extent(zone))):
 			var p=Vector2i(x,z)
+			if zone==0:
+				if not World.CORE.has_point(p):
+					city_tile(p,hash(p),transforms,colors,crowns,petals)
+				continue
 			if World.channel(zone,p):
 				continue
 			var solid=World.blocked(zone,p)
@@ -94,6 +148,8 @@ func make_chunk(origin):
 			var dimensions=Vector3(0.996,top+0.4,0.996)
 			transforms.append(Transform3D(Basis.from_scale(dimensions),Vector3(x,(top-0.4)/2,z)))
 			colors.append(color.darkened(0.018*(variation%6)))
+	if transforms.is_empty():
+		return Node3D.new()
 	var node=instances(cube,transforms,colors)
 	if not crowns.is_empty():
 		node.add_child(instances(foliage,crowns,petals))

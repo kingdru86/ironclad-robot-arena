@@ -39,7 +39,7 @@ func _process(_delta):
 				assert(client.scene.destination(marker)==shop.entrance)
 				var roof=client.scene.point(shop.origin)+Vector3(0.5,shop.height*0.85,0.5)
 				assert(client.scene.destination(client.scene.camera.unproject_position(roof))==shop.entrance)
-		for cell in [pos,Vector2i(12,8),Vector2i(6,11),Vector2i(1,1)]:
+		for cell in [pos,client.World.GATE,client.World.REPAIR,Vector2i(1,1)]:
 			var screen=client.scene.camera.unproject_position(client.scene.point(cell))
 			assert(client.scene.pick(screen)==cell)
 	if mode=="reload":
@@ -54,7 +54,7 @@ func _process(_delta):
 			quit()
 	elif phase==0 and s.pilots.size()==2:
 		spawn=pos
-		client.send("move","4,4")
+		client.send("move","28,28")
 		client.send("travel")
 		phase=1
 		create_timer(0.6).timeout.connect(func(): phase=2)
@@ -64,10 +64,10 @@ func _process(_delta):
 		var click=InputEventMouseButton.new()
 		click.button_index=MOUSE_BUTTON_LEFT
 		click.pressed=true
-		click.position=client.scene.camera.unproject_position(client.scene.point(Vector2i(12,8)))
+		click.position=client.scene.camera.unproject_position(client.scene.point(client.World.GATE))
 		client._unhandled_input(click)
 		phase=3
-	elif phase==3 and pos==Vector2i(12,8):
+	elif phase==3 and pos==client.World.GATE:
 		client.send("travel")
 		phase=4
 	elif phase==4 and s.zone==1:

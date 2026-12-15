@@ -14,7 +14,8 @@ func _draw():
 		var y = (i*79)%350-105+age*215
 		draw_rect(Rect2(x,y,3,2),Color(1,0.74,0.8,sin(age*PI)))
 	# This layer follows the same orthographic projection as the painted tiles.
-	var origin=preload("res://shared/world.gd").BUILDINGS.Smelter.origin
+	const World=preload("res://shared/world.gd")
+	var origin=World.BUILDINGS.Smelter.origin-World.CORE.position
 	var base=Vector2((origin.x-origin.y)*32,(origin.x+origin.y+1)*16)
 	for stack in [-1,0,1]:
 		var top=base+Vector2(stack*28,-89 if stack==0 else -72)

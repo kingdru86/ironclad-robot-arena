@@ -1,6 +1,6 @@
 extends SceneTree
 
-const GOALS={"Atlas-1":Vector2i(6,8),"Jade-1":Vector2i(8,6),"Nova-1":Vector2i(9,8)}
+const GOALS={"Atlas-1":Vector2i(30,32),"Jade-1":Vector2i(32,30),"Nova-1":Vector2i(33,32)}
 var client
 var stage=0
 

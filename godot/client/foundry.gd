@@ -67,48 +67,6 @@ func slab(p,w,h,c):
 	line(l+up,f+up,c.lightened(0.16*(1.0-night*0.75)),1)
 	line(f+up,r+up,c.darkened(0.16),1)
 
-func skyline():
-	var top = palette(Color("#713754"),Color("#338bd0"),Color("#060e27"))
-	var horizon = palette(Color("#ffa060"),Color("#d9f6ff"),Color("#293970"))
-	for i in 90:
-		rect(-1200,-210+i*4,2400,5,top.lerp(horizon,i/89.0))
-	# Keep sky randomness independent of the seeded city layout.
-	var stars = RandomNumberGenerator.new()
-	stars.seed = 12
-	for i in 175:
-		rect(stars.randi_range(-480,480), stars.randi_range(-160,128), 2,2,Color(0.8,0.9,1,night*stars.randf()))
-	for body in [1,-1]:
-		var height = sun * body
-		var pos = Vector2(245 - body*84*sin(TAU*minute/1440.0),45-height*68)
-		var light = Color("#ffefae") if body==1 else Color("#c8eaff")
-		light.a = smoothstep(-0.28,0.05,height)
-		glow(pos,100,light)
-		draw_circle(pos,33 if body==1 else 24,light)
-		if body==-1:
-			for spot in [Vector2(-10,-6),Vector2(7,11),Vector2(12,-5)]:
-				draw_circle(pos+spot,4,Color(0.48,0.67,0.89,0.34*light.a))
-	for i in 70:
-		rect(rng.randi_range(-900,900),rng.randi_range(-90,110),rng.randi_range(18,190),3,Color(1,0.94,0.86,0.16-0.14*night))
-	for layer in 3:
-		var rock = palette(Color("#995e64"),Color("#628d8d"),Color("#263658")).darkened(layer*0.22)
-		for x in range(-840,880,16):
-			var y = 28+layer*36+sin(x*0.024+layer)*26+rng.randf_range(-12,10)
-			poly([Vector2(x-68,170),Vector2(x-20,y+24),Vector2(x,y),Vector2(x+25,y+16),Vector2(x+58,170)],rock)
-	rect(-840,130,1680,600,Color("#428989")*ambient)
-	for side in [-1,1]:
-		poly([Vector2(side*222,130),Vector2(side*326,32),Vector2(side*438,65),Vector2(side*404,168)],Color("#428989")*ambient)
-	for i in 950:
-		rect(rng.randi_range(-800,800),rng.randi_range(132,660),rng.randi_range(4,44),1,Color("#91dbce")*ambient)
-	for side in [-1,1]:
-		for i in 13:
-			if i in [5,6,7]:
-				continue
-			slab(Vector2(side*(i*52+24),i*21+24),76,10,Color("#538454"))
-		for i in 13:
-			if i in [5,6,7]:
-				continue
-			tree(Vector2(side*(i*52+24),i*21+15),i%4==1,0.9)
-
 const TRIM = Color("#efbd63")
 const JADE = Color("#326667")
 
@@ -234,7 +192,7 @@ func courtyard():
 func wall(front):
 	for i in (range(15,-1,-1) if front else range(16)):
 		for side in [-1,1]:
-			if not front and i==8:
+			if i==((9 if side==-1 else 7) if front else 8):
 				continue
 			var at=Vector2(side*i*32,480-i*16 if front else i*16)
 			var h=12 if front else 28
@@ -245,12 +203,13 @@ func wall(front):
 				lantern(at-Vector2(0,h+23))
 
 func pad(tile,c):
+	tile-=World.CORE.position
 	var at=Vector2((tile.x-tile.y)*32,(tile.x+tile.y)*16)
 	slab(at,32,2,INK)
 	slab(at-Vector2(0,2),28,2,c)
 	slab(at-Vector2(0,4),22,1,INK)
 	glow(at,40+night*31,c)
-	if tile==World.REPAIR:
+	if tile==World.REPAIR-World.CORE.position:
 		draw_rect(Rect2(at-Vector2(10,7),Vector2(20,4)),c)
 		draw_rect(Rect2(at-Vector2(3,11),Vector2(6,12)),c)
 	else:
@@ -258,8 +217,9 @@ func pad(tile,c):
 
 func _draw():
 	rng.seed=79
-	skyline()
 	courtyard()
+	for cell in [Vector2i(0,8),Vector2i(8,0),Vector2i(15,8),Vector2i(6,15)]:
+		slab(Vector2((cell.x-cell.y)*32,(cell.x+cell.y)*16),32,0,Color("#baa987"))
 	wall(false)
 	for side in [-1,1]:
 		for i in [3,12]:
@@ -276,9 +236,3 @@ func _draw():
 		for i in [2,5,10]:
 			flower_bed(Vector2(side*i*32,i*16-31))
 	riverside()
-	for side in [-1,1]:
-		for i in [3,7,11,14]:
-			var base=Vector2(side*i*32,540-i*16)
-			slab(base+Vector2.DOWN*9,44,9,Color("#554f49"))
-			slab(base,39,2,Color("#7a9654"))
-			tree(Vector2(side*i*32,540-i*16),i%3!=2,0.88)

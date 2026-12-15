@@ -3,7 +3,25 @@ extends SceneTree
 func _initialize():
 	var world=load("res://shared/world.gd")
 	var arena=load("res://main.gd").new()
-	assert(world.extent(0)==16)
+	assert(world.extent(0)==64)
+	assert(world.restore_city(Vector2i(6,8),true)==world.HOME)
+	assert(world.restore_city(Vector2i(-1,8),true)==Vector2i(-1,32))
+	assert(world.restore_city(world.HOME,false)==world.HOME)
+	var seen={}
+	var pending=[world.HOME]
+	while not pending.is_empty():
+		var pos=pending.pop_back()
+		if seen.has(pos) or world.blocked(0,pos):
+			continue
+		seen[pos]=true
+		for dir in [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]:
+			pending.append(pos+dir)
+	for x in 64:
+		for y in 64:
+			var cell=Vector2i(x,y)
+			assert(arena.grids[0].is_point_solid(cell)==world.blocked(0,cell))
+			assert(seen.has(cell)!=world.blocked(0,cell),str(cell))
+	print("Foundry City 64x64 verified, ",seen.size()," reachable tiles including bridges")
 	arena.db.directory="user://extent"
 	assert(arena.db.open())
 	for zone in [1,2,3]:

@@ -1,4 +1,4 @@
-# Arena protocol v3
+# Arena protocol v4
 
 Both projects use Godot high-level multiplayer over ENet at /root/Arena. Keep shared/link.gd and the engine version aligned. The server is peer 1. Clients never supply a peer ID. The server keys sessions by RPC sender and removes them on disconnect.
 

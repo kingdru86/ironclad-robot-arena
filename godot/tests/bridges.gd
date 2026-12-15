@@ -30,7 +30,9 @@ func run():
 		click.button_index=MOUSE_BUTTON_LEFT
 		click.pressed=true
 		click.position=client.scene.camera.unproject_position(client.scene.point(span.start+span.dir))
-		if span.zone==client.World.WHARF:
+		if span.zone==0:
+			client.routes.get_popup().index_pressed.emit(i+2)
+		elif span.zone==client.World.WHARF:
 			client.return_button.pressed.emit()
 		else:
 			client._unhandled_input(click)

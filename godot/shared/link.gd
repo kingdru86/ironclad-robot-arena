@@ -1,7 +1,7 @@
 extends Node2D
 
 const World = preload("res://shared/world.gd")
-const VERSION = 3
+const VERSION = 4
 var peer := ENetMultiplayerPeer.new()
 var port := int(OS.get_environment("PORT")) if OS.has_environment("PORT") else 7400
 

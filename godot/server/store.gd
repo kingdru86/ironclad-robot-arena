@@ -17,6 +17,8 @@ func open() -> bool:
 func save(key, player) -> bool:
 	var path = directory.path_join("pilots.json")
 	records[key] = [player.zone, player.pos.x, player.pos.y, player.hp, player.scrap]
+	if player.zone==0:
+		records[key].append(preload("res://shared/world.gd").SIZE)
 	var file = FileAccess.open(path+".tmp", FileAccess.WRITE)
 	if not file:
 		return false

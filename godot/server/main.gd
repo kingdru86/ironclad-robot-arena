@@ -47,7 +47,7 @@ func arrival():
 	for other in players.values():
 		if other.zone==0:
 			occupied[other.pos]=true
-	for tile in [World.HOME,Vector2i(8,8),Vector2i(6,6),Vector2i(8,6)]:
+	for tile in [World.HOME,Vector2i(32,32),Vector2i(30,30),Vector2i(32,30)]:
 		if tile not in occupied:
 			return tile
 	# Expand outward for larger parties.
@@ -80,10 +80,10 @@ func login(id, data):
 	var row = db.records.get(key)
 	if row==null:
 		var spawn=arrival()
-		row=[0,spawn.x,spawn.y,10,0]
+		row=[0,spawn.x,spawn.y,10,0,World.SIZE]
 	var pos = Vector2i(int(row[1]),int(row[2]))
 	if int(row[0])==0:
-		pos=World.approach(pos)
+		pos=World.restore_city(pos,row.size()==5)
 	var p = {key=key, zone=int(row[0]), pos=pos, target=pos, hp=int(row[3]),
 		scrap=int(row[4]), wake=tick+15, action=""}
 	players[id] = p

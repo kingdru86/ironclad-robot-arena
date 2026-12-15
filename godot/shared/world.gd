@@ -1,20 +1,21 @@
 extends RefCounted
 
-const SIZE = 16
+const SIZE = 64
+const CORE = Rect2i(24,24,16,16)
 const OUTSIDE_SIZE = 512
-const HOME = Vector2i(6, 8)
-const REPAIR = Vector2i(6, 11)
-const GATE = Vector2i(12, 8)
+const HOME = CORE.position + Vector2i(6, 8)
+const REPAIR = CORE.position + Vector2i(6, 11)
+const GATE = CORE.position + Vector2i(12, 8)
 const ENTRY = Vector2i(2, 8)
 const GARDENS = 2
 const WHARF = 3
 const MAPS = ["Foundry City", "Wastelands", "Blossom Gardens", "Lantern Wharf"]
 # Each span starts on the map boundary and runs four cells out over water.
 const BRIDGES = [
-	{zone=0, start=Vector2i(0,8), dir=Vector2i.LEFT, to=GARDENS, landing=Vector2i(12,8)},
-	{zone=0, start=Vector2i(8,0), dir=Vector2i.UP, to=WHARF, landing=Vector2i(8,12)},
-	{zone=GARDENS, start=Vector2i(15,8), dir=Vector2i.RIGHT, to=0, landing=Vector2i(1,8)},
-	{zone=WHARF, start=Vector2i(8,15), dir=Vector2i.DOWN, to=0, landing=Vector2i(8,1)}
+	{zone=0, start=Vector2i(0,32), dir=Vector2i.LEFT, to=GARDENS, landing=Vector2i(12,8)},
+	{zone=0, start=Vector2i(32,0), dir=Vector2i.UP, to=WHARF, landing=Vector2i(8,12)},
+	{zone=GARDENS, start=Vector2i(15,8), dir=Vector2i.RIGHT, to=0, landing=Vector2i(1,32)},
+	{zone=WHARF, start=Vector2i(8,15), dir=Vector2i.DOWN, to=0, landing=Vector2i(32,1)}
 ]
 const SPAN = 4
 const GROVES = [Vector2i(3,3),Vector2i(3,11),Vector2i(10,3),Vector2i(12,12)]
@@ -35,16 +36,16 @@ static func far_end(span):
 # Stable plot IDs are independent of display names and future services.
 # All plots occupy 2x2 cells starting at origin.
 const BUILDINGS = {
-	"Smelter": {origin=Vector2i(1,6), height=2.28, entrance=Vector2i(3,7)},
-	"Forge": {origin=Vector2i(4,4), height=2.55, entrance=Vector2i(5,6)},
-	"Assembly": {origin=Vector2i(5,1), height=2.02, entrance=Vector2i(6,3)},
-	"relay": {origin=Vector2i(9,4), height=2.55, entrance=Vector2i(9,6)},
-	"repair": {origin=Vector2i(4,11), height=1.8, entrance=REPAIR},
-	"depot": {origin=Vector2i(9,11), height=1.8, entrance=Vector2i(10,10)},
-	"west_01": {origin=Vector2i(1,11), height=2.5, entrance=Vector2i(3,11)},
-	"east_01": {origin=Vector2i(11,1), height=2.1, entrance=Vector2i(11,3)},
-	"south_01": {origin=Vector2i(7,13), height=1.5, entrance=Vector2i(7,12)},
-	"east_02": {origin=Vector2i(13,6), height=1.8, entrance=Vector2i(12,6)}
+	"Smelter": {origin=CORE.position+Vector2i(1,6), height=2.28, entrance=CORE.position+Vector2i(3,7)},
+	"Forge": {origin=CORE.position+Vector2i(4,4), height=2.55, entrance=CORE.position+Vector2i(5,6)},
+	"Assembly": {origin=CORE.position+Vector2i(5,1), height=2.02, entrance=CORE.position+Vector2i(6,3)},
+	"relay": {origin=CORE.position+Vector2i(9,4), height=2.55, entrance=CORE.position+Vector2i(9,6)},
+	"repair": {origin=CORE.position+Vector2i(4,11), height=1.8, entrance=REPAIR},
+	"depot": {origin=CORE.position+Vector2i(9,11), height=1.8, entrance=CORE.position+Vector2i(10,10)},
+	"west_01": {origin=CORE.position+Vector2i(1,11), height=2.5, entrance=CORE.position+Vector2i(3,11)},
+	"east_01": {origin=CORE.position+Vector2i(11,1), height=2.1, entrance=CORE.position+Vector2i(11,3)},
+	"south_01": {origin=CORE.position+Vector2i(7,13), height=1.5, entrance=CORE.position+Vector2i(7,12)},
+	"east_02": {origin=CORE.position+Vector2i(13,6), height=1.8, entrance=CORE.position+Vector2i(12,6)}
 }
 
 static func building_at(tile: Vector2i) -> String:
@@ -80,12 +81,37 @@ static func patch(zone, origin):
 	var size=Vector2i(2+seed_value%3,2+(seed_value>>4)%3)
 	return Rect2i(origin+Vector2i(1+(seed_value>>8)%3,1+(seed_value>>12)%3),size)
 
+# Continuous paved avenues at the edges of each eight-tile city block.
+static func city_feature(p: Vector2i) -> String:
+	if CORE.has_point(p):
+		var local=p-CORE.position
+		if local.x in [0,15] or local.y in [0,15]:
+			return "" if local.x==(6 if local.y==15 else 8) or local.y==8 else "wall"
+		return "" if building_at(p).is_empty() else "shop"
+	var cell=Vector2i(p.x%8,p.y%8)
+	if cell.x in [2,3] and cell.y in [2,3]:
+		return "house" if (p.x/8+p.y/8)%3!=0 else "pool"
+	if cell in [Vector2i(5,2),Vector2i(3,5)]:
+		return "tree"
+	return ""
+
+static func restore_city(tile: Vector2i, legacy: bool) -> Vector2i:
+	if legacy:
+		# The two bridges moved to the outer wall with the expansion.
+		if tile.x<=0 and tile.y==8:
+			return Vector2i(tile.x,32)
+		if tile.y<=0 and tile.x==8:
+			return Vector2i(32,tile.y)
+		tile+=CORE.position
+	tile=approach(tile)
+	return HOME if blocked(0,tile) else tile
+
 static func blocked(zone, p):
 	var size=extent(zone)
 	if zone==0:
 		if p.x<=0 or p.y<=0 or p.x>=size-1 or p.y>=size-1:
 			return bridge_at(zone,p).is_empty()
-		return not building_at(p).is_empty()
+		return not city_feature(p).is_empty()
 	if p.x<0 or p.y<0 or p.x>=size or p.y>=size:
 		return true
 	if channel(zone,p):

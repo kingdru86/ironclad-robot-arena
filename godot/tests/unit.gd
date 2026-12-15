@@ -44,7 +44,7 @@ func _initialize():
 	arena.act(p)
 	assert(p.hp==10 and p.zone==0 and p.scrap==2)
 	p.hp=3
-	p.pos=Vector2i(6,10)
+	p.pos=world.REPAIR+Vector2i.UP
 	p.target=arena.World.REPAIR
 	arena.act(p)
 	assert(p.pos==arena.World.REPAIR and p.hp==10)

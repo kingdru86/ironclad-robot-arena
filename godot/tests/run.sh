@@ -49,4 +49,4 @@ party Nova
 wait "$atlas"
 wait "$jade"
 timeout 20 godot --headless --path build/client --script "$PWD/tests/touch.gd" -- --touch
-timeout 35 godot --headless --path build/client --script "$PWD/tests/bridges.gd" -- --touch
+timeout 70 godot --headless --path build/client --script "$PWD/tests/bridges.gd" -- --touch
