@@ -54,3 +54,7 @@ See [module authoring](MODULES.md) and [wire protocol](PROTOCOL.md).
 ## Foundry City clock
 
 One in-game day lasts 24 real minutes. The server derives the 24-hour HUD clock from Unix time, so reconnects and restarts keep the same cycle. Sunrise is at 06:00 and sunset at 18:00. The lighting is cosmetic and confined to the city.
+
+## Foundry workshops
+
+Click the Smelter, Forge or Assembly building to walk to its gold-bordered entrance and read about its role. These workshops are landmarks. They do not consume scrap or produce items. Characters saved inside new footprints resume at the corresponding entrance. Update clients and server together so their city maps agree.

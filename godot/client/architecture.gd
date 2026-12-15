@@ -106,7 +106,8 @@ func hall(center,title,tiers,color,accent):
 			lantern(p+side*(w+0.15)+across*(w-0.04))
 		box(p+Vector3.UP*0.36,Vector3(w*2+0.28,0.09,w*2+0.28),BRASS)
 		roof(p+Vector3.UP*0.46,w+0.28,color)
-	sign_at(center+Vector3(0.88,0.49,0.88),title,accent)
+	if not title.is_empty():
+		sign_at(center+Vector3(0.88,0.49,0.88),title,accent)
 
 func gate(tile,title):
 	var center=Vector3(tile.x,0,tile.y)
@@ -119,8 +120,70 @@ func gate(tile,title):
 		box(center+Vector3.UP*y,Vector3(2.1,0.1,0.17),TEAL if y>1.3 else BRASS).rotation.y=PI/4
 	sign_at(center+Vector3.UP*1.7,title,Color("#7dfaff"))
 
+func smelter(center):
+	var stone=Color("#544244")
+	box(center+Vector3.UP*0.1,Vector3(2,0.2,2),Color("#9c775c"))
+	box(center+Vector3.UP*0.59,Vector3(1.65,0.86,1.65),stone)
+	for h in [0.26,0.89,1.04]:
+		box(center+Vector3.UP*h,Vector3(1.78,0.07,1.78),BRASS)
+	for side in [Vector3.RIGHT,Vector3.BACK]:
+		var face=center+side*0.84+Vector3.UP*0.56
+		var across=side.cross(Vector3.UP)
+		box(face,Vector3(0.04,0.45,0.04)+across.abs()*0.82,Color("#ff5925"),true)
+		for i in range(-2,3):
+			box(face+side*0.04+across*i*0.16,Vector3(0.05,0.5,0.05),stone)
+		lantern(face+side*0.16-across.abs()*0.68)
+	for i in [-1,0,1]:
+		var offset=center+Vector3(i*0.44,1.06,-i*0.44)
+		var height=1.22 if i==0 else 0.77
+		var shaft=CylinderMesh.new()
+		shaft.height=height
+		shaft.bottom_radius=0.27
+		shaft.top_radius=0.19
+		shaft.radial_segments=10
+		mesh(shaft,offset+Vector3.UP*height/2,stone)
+		for h in [0.12,height-0.1,height]:
+			var rim=CylinderMesh.new()
+			rim.height=0.06
+			rim.top_radius=0.28
+			rim.bottom_radius=0.28
+			mesh(rim,offset+Vector3.UP*h,BRASS if h!=height else Color("#ff7331"),true)
+
+func assembly(center):
+	var frame=Color("#24635e")
+	box(center+Vector3.UP*0.1,Vector3(2,0.2,2),Color("#72737a"))
+	for x in [-0.77,0.77]:
+		for z in [-0.77,0.77]:
+			var post=center+Vector3(x,0.74,z)
+			box(post,Vector3(0.15,1.08,0.15),WOOD)
+			box(post+Vector3.UP*0.39,Vector3(0.23,0.12,0.23),BRASS)
+	box(center+Vector3.UP*1.24,Vector3(1.95,0.12,1.95),frame)
+	roof(center+Vector3.UP*1.33,1.04,frame)
+	for side in [-1,1]:
+		box(center+Vector3(side*0.26,0.41,0),Vector3(0.26,0.42,0.32),TEAL)
+		box(center+Vector3(side*0.48,0.71,0),Vector3(0.23,0.38,0.38),BRASS)
+	box(center+Vector3.UP*0.74,Vector3(0.69,0.4,0.49),TEAL)
+	box(center+Vector3.UP*1.02,Vector3(0.42,0.25,0.38),BRASS)
+	box(center+Vector3(0,1.04,0.2),Vector3(0.34,0.08,0.04),Color.CYAN,true)
+	lantern(center+Vector3(-0.68,0.98,0.95))
+	lantern(center+Vector3(0.95,0.98,-0.68))
+
+func workshops():
+	for title in World.WORKSHOPS:
+		var shop=World.WORKSHOPS[title]
+		var center=Vector3(shop.origin.x+0.5,0,shop.origin.y+0.5)
+		match title:
+			"Smelter": smelter(center)
+			"Forge": hall(center,"",2,TEAL,BRASS)
+			"Assembly": assembly(center)
+		sign_at(center+Vector3(0.99,0.77,0.99),title.to_upper(),BRASS)
+		var step=Vector3(shop.entrance.x,0.015,shop.entrance.y)
+		for width in [0.56,0.36]:
+			box(step,Vector3(width,0.015,width),BRASS if width>0.5 else WOOD).rotation.y=PI/4
+			step.y+=0.012
+
 func city():
-	hall(Vector3(4.5,0,4.5),"FOUNDRY",3,TEAL,BRASS)
+	workshops()
 	hall(Vector3(9.5,0,4.5),"RELAY",2,Color("#3d5482"),Color.SKY_BLUE)
 	hall(Vector3(4.5,0,11.5),"REPAIR",1,TEAL,Color.AQUAMARINE)
 	hall(Vector3(9.5,0,11.5),"DEPOT",1,Color("#b64421"),BRASS)

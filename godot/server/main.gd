@@ -76,6 +76,8 @@ func login(id, data):
 		var spawn=arrival()
 		row=[0,spawn.x,spawn.y,10,0]
 	var pos = Vector2i(int(row[1]),int(row[2]))
+	if int(row[0])==0:
+		pos=World.approach(pos)
 	var p = {key=key, zone=int(row[0]), pos=pos, target=pos, hp=int(row[3]),
 		scrap=int(row[4]), wake=tick+15, action=""}
 	players[id] = p

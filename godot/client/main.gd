@@ -1,5 +1,11 @@
 extends "res://shared/link.gd"
 
+const WORKSHOP_TEXT = {
+	"Smelter":"The furnaces melt salvaged scrap into ingots.",
+	"Forge":"Smiths shape hot ingots into chassis plates.",
+	"Assembly":"Mechanics fit plates and joints to robot frames."
+}
+
 var platform = preload("platform.gd").new()
 var foundry = preload("foundry.gd").new()
 var scene = preload("world_view.gd").new()
@@ -141,6 +147,10 @@ func display(frame):
 	roster.show()
 	update_roster()
 	guide.text="Click or WASD   Move      E   Travel      Green cross   Auto-repair" if state.zone==0 else "Click or WASD   Move      Space   Strike      F   Collect      E   Travel"
+	if state.zone==0:
+		for title in World.WORKSHOPS:
+			if me[0]==World.WORKSHOPS[title].entrance:
+				guide.text=title.to_upper()+"    /    "+WORKSHOP_TEXT[title]
 	if me[1]==0:
 		hud.text+="\nRebooting in Foundry City…"
 
@@ -168,7 +178,7 @@ func _unhandled_input(event):
 	if event is InputEventMouseButton and event.pressed:
 		match event.button_index:
 			MOUSE_BUTTON_LEFT:
-				var cell = scene.pick(event.position)
+				var cell = scene.destination(event.position)
 				send("move","%d,%d" % [cell.x,cell.y])
 			MOUSE_BUTTON_WHEEL_UP:
 				scene.zoom(-1)

@@ -43,6 +43,12 @@ func _initialize():
 	assert(p.pos==arena.World.REPAIR and p.hp==10)
 	for tile in [arena.World.GATE,arena.World.REPAIR]:
 		assert(not arena.grids[0].get_id_path(arena.World.HOME,tile).is_empty())
+	for shop in arena.World.WORKSHOPS.values():
+		for offset in [Vector2i.ZERO,Vector2i.RIGHT,Vector2i.DOWN,Vector2i.ONE]:
+			assert(arena.World.blocked(0,shop.origin+offset))
+			assert(arena.World.approach(shop.origin+offset)==shop.entrance)
+		assert(not arena.World.blocked(0,shop.entrance))
+		assert(not arena.grids[0].get_id_path(arena.World.HOME,shop.entrance).is_empty())
 	arena.players.clear()
 	for id in 32:
 		var tile=arena.arrival()

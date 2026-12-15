@@ -137,7 +137,7 @@ func courtyard():
 	for y in range(1,15):
 		for x in range(1,15):
 			var at=Vector2((x-y)*32,(x+y)*16)
-			var road=x in [6,7,8] or y in [7,8,9]
+			var road=x in [6,7,8] or y in [7,8,9] or (x==3 and y<=7) or (y==3 and x<=7) or (y==6 and x<=6)
 			var base=Color("#baa987") if road else Color("#85917a")
 			for d in [Vector2(-16,0),Vector2(0,-8),Vector2(16,0),Vector2(0,8)]:
 				var c=base.lightened(rng.randf_range(0,0.19))*ambient

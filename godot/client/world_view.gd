@@ -48,6 +48,26 @@ func pick(screen):
 	var hit = Plane(Vector3.UP,0).intersects_ray(camera.project_ray_origin(screen),camera.project_ray_normal(screen))
 	return Vector2i(roundi(hit.x),roundi(hit.z))
 
+func destination(screen):
+	var tile = pick(screen)
+	if zone!=0:
+		return tile
+	for title in World.WORKSHOPS:
+		var shop=World.WORKSHOPS[title]
+		var center=point(shop.origin)+Vector3(0.5,0,0.5)
+		var height=World.WORKSHOPS[title].height
+		# Project the workshop volume so clicks high on a roof reach the
+		# entrance instead of the street behind the roof.
+		var outline=PackedVector2Array()
+		for x in [-1,1]:
+			for z in [-1,1]:
+				for h in [0,height*0.65]:
+					outline.append(camera.unproject_position(center+Vector3(x,h,z)))
+		outline.append(camera.unproject_position(center+Vector3.UP*height))
+		if Geometry2D.is_point_in_polygon(screen,Geometry2D.convex_hull(outline)):
+			return shop.entrance
+	return World.approach(tile)
+
 func build_map():
 	for child in terrain.get_children():
 		terrain.remove_child(child)
