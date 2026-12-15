@@ -14,6 +14,10 @@ var host = LineEdit.new()
 var port_field = LineEdit.new()
 var enter = Button.new()
 var roster = Label.new()
+var touch_mode = OS.has_feature("mobile") or "--touch" in OS.get_cmdline_user_args()
+var controls = HBoxContainer.new()
+var strike: Button
+var show_names = false
 var state = {}
 var cooldown = 0.0
 
@@ -77,12 +81,54 @@ func _ready():
 	roster.add_theme_stylebox_override("normal",hud.get_theme_stylebox("normal"))
 	roster.add_theme_font_size_override("font_size",14)
 	roster.hide()
+	layer.add_child(controls)
+	controls.hide()
+	if touch_mode:
+		hint.text="Join a trusted server on your Wi-Fi network.\nUse the server computer’s LAN address."
+		host.clear()
+		port_field.virtual_keyboard_type=LineEdit.KEYBOARD_TYPE_NUMBER
+		for item in [host,port_field,pilot,slot,enter]:
+			item.custom_minimum_size.y=48
+		form.position.y=78
+		guide.position.y=472
+		controls.position=Vector2(15,520)
+		controls.add_theme_constant_override("separation",8)
+		touch_button("−",func(): scene.zoom(1))
+		touch_button("+",func(): scene.zoom(-1))
+		touch_button("Pilots",toggle_roster)
+		touch_button("Leave",leave)
+		var spacer=Control.new()
+		spacer.custom_minimum_size.x=144
+		controls.add_child(spacer)
+		touch_button("Travel",func(): send("travel"))
+		touch_button("Collect",func(): send("take"))
+		strike=touch_button("Strike",func(): send("attack"))
 	multiplayer.connected_to_server.connect(authenticate)
 	multiplayer.connection_failed.connect(status.bind("Connection failed"))
 	multiplayer.server_disconnected.connect(func():
 		if not form.visible:
 			status("Disconnected"))
 	RenderingServer.set_default_clear_color(Color("#111b29"))
+
+func touch_button(title, callback):
+	var button=Button.new()
+	button.text=title
+	button.custom_minimum_size=Vector2(102,62)
+	button.add_theme_font_size_override("font_size",20)
+	button.action_mode=BaseButton.ACTION_MODE_BUTTON_PRESS
+	button.pressed.connect(callback)
+	controls.add_child(button)
+	return button
+
+func toggle_roster():
+	show_names=not show_names
+	update_roster()
+
+func leave():
+	if peer.get_connection_status()==MultiplayerPeer.CONNECTION_CONNECTED:
+		send("leave")
+		peer.host.flush()
+	status("Left world")
 
 func join():
 	if not form.visible:
@@ -104,6 +150,9 @@ func join():
 		return
 	multiplayer.multiplayer_peer=peer
 	form.hide()
+	if touch_mode:
+		if DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD):
+			DisplayServer.virtual_keyboard_hide()
 	hud.show()
 	hud.text="Connecting…"
 
@@ -119,6 +168,8 @@ func status(message):
 	if not message.begins_with("Welcome "):
 		peer.close.call_deferred()
 		roster.hide()
+		controls.hide()
+		show_names=false
 		state={}
 		scene.hide()
 		guide.hide()
@@ -143,6 +194,9 @@ func display(frame):
 	roster.show()
 	update_roster()
 	guide.text="Click or WASD   Move      E   Travel      Green cross   Auto-repair" if state.zone==0 else "Click or WASD   Move      Space   Strike      F   Collect      E   Travel"
+	if touch_mode:
+		controls.show()
+		guide.text="Tap to move    •    Travel on a gate    •    Green cross repairs" if state.zone==0 else "Tap to move    •    Hold Strike near a Raider    •    Collect nearby scrap"
 	if state.zone==0:
 		var id=World.entrance_at(me[0])
 		if not id.is_empty():
@@ -155,17 +209,16 @@ func update_roster():
 	var names=state.pilots.keys()
 	names.sort()
 	roster.text="%d here   •   Tab  Pilots   •   Esc  Leave" % names.size()
-	if Input.is_key_pressed(KEY_TAB):
+	if touch_mode:
+		roster.text="%d here" % names.size()
+	if show_names or Input.is_key_pressed(KEY_TAB):
 		for i in names.size():
 			roster.text+=("\n" if i%2==0 else "     ")+names[i]+(" (you)" if names[i]==state.me else "")
 
 func _input(event):
 	if event is InputEventKey and not event.echo:
 		if event.keycode==KEY_ESCAPE and event.pressed and not form.visible:
-			if peer.get_connection_status()==MultiplayerPeer.CONNECTION_CONNECTED:
-				send("leave")
-				peer.host.flush()
-			status("Left world")
+			leave()
 		elif event.keycode==KEY_TAB and state:
 			update_roster()
 
@@ -198,5 +251,5 @@ func _process(delta):
 			var p=state.pilots[state.me][0]+keys[key]
 			send("move","%d,%d"%[p.x,p.y])
 			break
-	if Input.is_key_pressed(KEY_SPACE):
+	if Input.is_key_pressed(KEY_SPACE) or (touch_mode and strike.button_pressed):
 		send("attack")

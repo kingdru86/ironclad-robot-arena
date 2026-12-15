@@ -7,3 +7,9 @@
 5. Hold Tab for pilots in your area. Use Esc to return to the join screen. Rejoin with the same device, ID and slot. Keep the user data directory intact. Each device creates its own private key on first use.
 
 This prototype uses unencrypted ENet and a local device credential. Join only a trusted server. Never expose the service to the internet or forward ports. The server supports 32 connections. Hosting in Docker requires setting BIND_IP to the private host address instead of the loopback default.
+
+## Android client
+
+Install the debug APK on an ARM Android phone (Android 7 or later, OpenGL ES 3). Connect to the same private LAN as the host. Enter the computer's LAN IP, UDP port and a fresh pilot ID. A pilot registered on another device cannot be claimed by the phone. Removing the app or clearing its data removes its local device key.
+
+Play in landscape. Tap a tile or building to walk. Tap Travel while standing on the gate, hold Strike near a Raider, then tap Collect. Use + and − to zoom, Pilots to toggle the area roster and Leave to disconnect. This client requires a running server.
