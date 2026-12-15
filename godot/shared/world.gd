@@ -1,6 +1,7 @@
 extends RefCounted
 
 const SIZE = 16
+const OUTSIDE_SIZE = 512
 const HOME = Vector2i(6, 8)
 const REPAIR = Vector2i(6, 11)
 const GATE = Vector2i(12, 8)
@@ -62,29 +63,64 @@ static func approach(tile: Vector2i) -> Vector2i:
 	var id = building_at(tile)
 	return tile if id.is_empty() else BUILDINGS[id].entrance
 
+static func extent(zone):
+	return SIZE if zone==0 else OUTSIDE_SIZE
+
+static func channel(zone, p):
+	if zone==GARDENS:
+		return Rect2i(15,4,7,9).has_point(p)
+	if zone==WHARF:
+		return Rect2i(4,15,9,7).has_point(p)
+	return false
+
+# One deterministic feature per 8x8 block. The margins form continuous lanes
+# between outcrops, garden beds and canals, independent of chunk loading order.
+static func patch(zone, origin):
+	var seed_value=hash(Vector3i(origin.x,zone,origin.y))
+	var size=Vector2i(2+seed_value%3,2+(seed_value>>4)%3)
+	return Rect2i(origin+Vector2i(1+(seed_value>>8)%3,1+(seed_value>>12)%3),size)
+
 static func blocked(zone, p):
-	if p.x <= 0 or p.y <= 0 or p.x >= SIZE-1 or p.y >= SIZE-1:
-		return bridge_at(zone,p).is_empty()
-	if zone in [GARDENS,WHARF]:
-		if p in GROVES:
-			return true
-		for origin in TERRACES:
-			if Rect2i(origin,Vector2i(2,2)).has_point(p):
-				return true
-		return false
-	if zone == 0:
+	var size=extent(zone)
+	if zone==0:
+		if p.x<=0 or p.y<=0 or p.x>=size-1 or p.y>=size-1:
+			return bridge_at(zone,p).is_empty()
 		return not building_at(p).is_empty()
-	return p.x in [5,10] and p.y in [3,4,5,9,10,11]
+	if p.x<0 or p.y<0 or p.x>=size or p.y>=size:
+		return true
+	if channel(zone,p):
+		return bridge_at(zone,p).is_empty()
+	if p.x>=24 or p.y>=24:
+		return patch(zone,p/8*8).has_point(p)
+	if zone==1:
+		return p.x in [5,10] and p.y in [3,4,5,9,10,11]
+	if p in GROVES:
+		return true
+	for origin in TERRACES:
+		if Rect2i(origin,Vector2i(2,2)).has_point(p):
+			return true
+	return false
 
 static func grid(zone):
 	var nav := AStarGrid2D.new()
-	nav.region = Rect2i(0,0,SIZE,SIZE).grow(SPAN-1)
+	var size=extent(zone)
+	nav.region = Rect2i(0,0,size,size)
+	if zone==0:
+		nav.region=nav.region.grow(SPAN-1)
 	nav.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_NEVER
+	nav.default_estimate_heuristic = AStarGrid2D.HEURISTIC_MANHATTAN
 	nav.update()
-	for x in range(nav.region.position.x,nav.region.end.x):
-		for y in range(nav.region.position.y,nav.region.end.y):
+	var start=nav.region.position.x
+	var end=nav.region.end.x if zone==0 else 24
+	for x in range(start,end):
+		for y in range(start,end):
 			var p = Vector2i(x,y)
 			nav.set_point_solid(p, blocked(zone,p))
+	if zone!=0:
+		for x in range(0,size,8):
+			for y in range(0,size,8):
+				if x>=24 or y>=24:
+					nav.fill_solid_region(patch(zone,Vector2i(x,y)),true)
 	return nav
 
 # One real second per game minute. Wall time keeps the cycle across restarts.

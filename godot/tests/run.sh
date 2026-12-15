@@ -14,6 +14,7 @@ trap cleanup EXIT
 ./build.sh client
 cp tests/unit.gd build/server/
 timeout 10 godot --headless --path build/server --script unit.gd
+timeout 30 godot --headless --path build/server --script "$PWD/tests/extent.gd"
 cp tests/probe.gd build/client/
 start() {
     godot --headless --path build/server &

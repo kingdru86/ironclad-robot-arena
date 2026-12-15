@@ -109,7 +109,7 @@ func receive(id, version, command, data):
 		return
 	if command=="move":
 		var xy = data.split(",")
-		if xy.size()==2 and Array(xy).all(func(n): return n.length()<=2 and n.is_valid_int()):
+		if xy.size()==2 and Array(xy).all(func(n): return n.length()<=3 and n.is_valid_int()):
 			var goal = Vector2i(int(xy[0]),int(xy[1]))
 			if not World.blocked(p.zone,goal):
 				p.target = goal
@@ -131,7 +131,18 @@ func act(p):
 		return
 	var old = p.pos
 	if p.pos!=p.target:
-		p.pos=step(p.zone,p.pos,p.target)
+		# A destination may be hundreds of steps away. Solve once per route.
+		if p.get("route_end")!=p.target or p.get("route_from")!=p.pos or p.get("route_zone")!=p.zone:
+			p.route=grids[p.zone].get_id_path(p.pos,p.target)
+			p.route_end=p.target
+			p.route_zone=p.zone
+			p.cursor=1
+		if p.cursor<p.route.size():
+			p.pos=p.route[p.cursor]
+			p.cursor+=1
+			p.route_from=p.pos
+		else:
+			p.target=p.pos
 	if p.zone==0 and p.pos==World.REPAIR and p.hp<10:
 		p.hp=10
 		if old==p.pos:

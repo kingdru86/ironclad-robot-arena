@@ -67,4 +67,12 @@ Install the Godot 4.7.2 standard export templates and configure the Java SDK, An
 
 ## Crossings
 
-From Foundry City, click or tap the upper-left bridge to enter Blossom Gardens or the upper-right bridge to visit Lantern Wharf. The destination label works too. Keyboard users can walk to the last plank. Both districts are peaceful and have a return bridge marked Foundry City. The blue Wastelands gate still uses E or Travel. Update the server and all clients together for protocol v2. Keep the original server data directory or volume.
+From Foundry City, click or tap the upper-left bridge to enter Blossom Gardens or the upper-right bridge to visit Lantern Wharf. The destination label works too. Keyboard users can walk to the last plank. Both districts are peaceful and have a return bridge marked Foundry City. The blue Wastelands gate still uses E or Travel. Update the server and all clients together for protocol v3. Keep the original server data directory or volume.
+
+## Outdoor maps
+
+The Wastelands, Blossom Gardens and Lantern Wharf each cover 512 × 512 tiles (0–511 per axis). Foundry City keeps its 16 × 16 layout. The original gates, district landmarks, enemy spawns and save coordinates remain in place. Beyond the starting areas, deterministic terrain provides rocky outcrops, garden beds and waterways. These are exploration areas with no new quests or enemy camps.
+
+Outside town the HUD shows your coordinates. Use Walk to gate or Walk to bridge to follow a server-calculated path back. A fresh movement command changes your destination. Use Travel on the Wastelands gate. Bridges still transfer automatically.
+
+The client streams at most 25 nearby 12 × 12 terrain chunks, with fixed gateway artwork separate. The server uses a full navigation grid per zone and reuses each route while walking. Run tests/run.sh for collision, boundary, corner reachability and gameplay checks.

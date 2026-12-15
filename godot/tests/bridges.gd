@@ -24,11 +24,16 @@ func run():
 	for i in [0,2,1,3]:
 		var span=client.World.BRIDGES[i]
 		assert(client.state.zone==span.zone)
+		if span.zone!=0:
+			assert(client.return_button.visible and client.exit_cell==client.World.far_end(span))
 		var click=InputEventMouseButton.new()
 		click.button_index=MOUSE_BUTTON_LEFT
 		click.pressed=true
 		click.position=client.scene.camera.unproject_position(client.scene.point(span.start+span.dir))
-		client._unhandled_input(click)
+		if span.zone==client.World.WHARF:
+			client.return_button.pressed.emit()
+		else:
+			client._unhandled_input(click)
 		while client.state.zone==span.zone:
 			await process_frame
 		var s=client.state

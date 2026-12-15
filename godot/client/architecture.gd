@@ -280,20 +280,6 @@ func city():
 	buildings()
 	gate(World.GATE,"WASTELANDS")
 
-func desert():
-	for x in World.SIZE:
-		for z in World.SIZE:
-			var cell=Vector2i(x,z)
-			var height=0.25
-			var color=Color("#b46b48").lightened(0.035*((x+z)%2))
-			if World.blocked(1,cell):
-				height+=0.53+0.07*((x*3+z)%4)
-				color=Color("#804331")
-			if cell==World.ENTRY:
-				color=Color.DEEP_SKY_BLUE
-			box(Vector3(x,height/2-0.25,z),Vector3(0.99,height,0.99),color)
-	gate(World.ENTRY,"FOUNDRY CITY")
-
 func bridge(span):
 	var along=Vector3(span.dir.x,0,span.dir.y)
 	var across=Vector3(-along.z,0,along.x)
@@ -330,29 +316,6 @@ func district(zone):
 	var garden=zone==World.GARDENS
 	var middle=Vector3(7.5,0,7.5)
 	box(middle-Vector3.UP*0.48,Vector3(70,0.2,70),Color("#297982"))
-	box(middle-Vector3.UP*0.24,Vector3(14,0.36,14),Color("#594638"))
-	var rng=RandomNumberGenerator.new()
-	rng.seed=zone
-	for i in 100:
-		var wave=Vector3(rng.randf_range(-7,22),-0.37,rng.randf_range(-7,22))
-		if abs(wave.x-7.5)>7 or abs(wave.z-7.5)>7:
-			box(wave,Vector3(rng.randf_range(0.15,0.98),0.012,0.04),Color("#71bfbc")).rotation.y=PI/4
-	for edge in 4:
-		var outward=Vector3.BACK.rotated(Vector3.UP,edge*PI/2)
-		var lateral=outward.cross(Vector3.UP)
-		for offset in [-5.8,-3.6,-1.4,1.4,3.6,5.8]:
-			var p=middle+outward*6.94+lateral*offset
-			box(p+Vector3.UP*0.26,Vector3(0.18,0.55,0.18),WOOD)
-			box(p+Vector3.UP*0.56,Vector3(0.23,0.08,0.23),BRASS)
-			if abs(offset)>1.5:
-				box(p-lateral*sign(offset)*1.1+Vector3.UP*0.35,lateral.abs()*2.2+Vector3.ONE*0.09,TEAL if garden else WOOD)
-	for x in range(1,15):
-		for z in range(1,15):
-			var path=x in [7,8] or z in [7,8]
-			var color=Color("#7caa64") if garden else Color("#b98054")
-			if path:
-				color=Color("#dfc396") if garden else Color("#e6ad75")
-			box(Vector3(x,-0.035,z),Vector3(0.994,0.07,0.994),color.darkened(0.035*((x+z)%3)))
 	for tile in World.GROVES:
 		var pos=Vector3(tile.x,0,tile.y)
 		if garden:

@@ -5,6 +5,7 @@ const SCALE = 45.254834 # projected tile half-width = 32 at 45 degrees
 const CENTER = Vector3(7.5,0,7.5)
 var camera := Camera3D.new()
 var light := DirectionalLight3D.new()
+var stream := preload("terrain_stream.gd").new()
 var terrain := Node3D.new()
 var backdrop := SubViewport.new()
 var foundry
@@ -20,6 +21,7 @@ static func point(tile):
 
 func setup(city):
 	foundry = city
+	add_child(stream)
 	add_child(terrain)
 	add_child(camera)
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
@@ -100,7 +102,7 @@ func build_map():
 		terrain.add_child(ground)
 		art.city()
 	elif zone==1:
-		art.desert()
+		art.gate(World.ENTRY,"FOUNDRY CITY")
 	else:
 		art.district(zone)
 	for span in World.BRIDGES:
@@ -130,6 +132,7 @@ func update_frame(s):
 		light.rotation_degrees = Vector3(-48,-34,0)
 		light.light_color = Color("#ffdbb4")
 		light.light_energy = 0.32
+	stream.update(zone,s.pilots[s.me][0])
 	var me = point(s.pilots[s.me][0])
 	focus = me
 	if zone==0:
@@ -137,9 +140,7 @@ func update_frame(s):
 		var x = clampf(move_toward(local.x,0.0,1.5),-5,5)
 		var y = clampf(local.y+0.8,-2.4,2.4)
 		focus = CENTER + camera.basis.x*x + camera.basis.y*y
-	elif zone>=World.GARDENS:
-		var local=camera.basis.inverse()*(me-CENTER)
-		focus=CENTER+camera.basis.x*clampf(local.x*0.65,-4,4)+camera.basis.y*clampf(local.y*0.25,-1,1)
+
 	if changed:
 		camera.position = focus + camera.basis.z*32
 	var used = {}

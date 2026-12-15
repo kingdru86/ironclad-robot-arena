@@ -6,6 +6,8 @@ var platform = preload("platform.gd").new()
 var foundry = preload("foundry.gd").new()
 var scene = preload("world_view.gd").new()
 var guide = Label.new()
+var return_button = Button.new()
+var exit_cell = Vector2i.ZERO
 var hud = Label.new()
 var form = VBoxContainer.new()
 var pilot = LineEdit.new()
@@ -31,6 +33,13 @@ func _ready():
 	hud.position=Vector2(14,14)
 	layer.add_child(guide)
 	guide.position=Vector2(14,550)
+	layer.add_child(return_button)
+	return_button.position=Vector2(14,68)
+	return_button.custom_minimum_size=Vector2(184,48)
+	return_button.hide()
+	return_button.pressed.connect(func():
+		if state and state.zone!=0:
+			send("move","%d,%d"%[exit_cell.x,exit_cell.y]))
 	for label in [hud,guide]:
 		var panel=StyleBoxFlat.new()
 		panel.bg_color=Color("#0c1426ed")
@@ -169,6 +178,7 @@ func status(message):
 		peer.close.call_deferred()
 		roster.hide()
 		controls.hide()
+		return_button.hide()
 		show_names=false
 		state={}
 		scene.hide()
@@ -187,6 +197,8 @@ func display(frame):
 	scene.update_frame(frame)
 	hud.text="%s    /    %s     •     HP %d/10     •     Scrap %d" % [
 		World.MAPS[state.zone].to_upper(),state.me,me[1],state.scrap]
+	if state.zone!=0:
+		hud.text+="    •    %d, %d" % [me[0].x,me[0].y]
 	if state.zone!=1:
 		var minute: int = state.get("minute", 720)
 		hud.text += "     •     %02d:%02d" % [minute / 60, minute % 60]
@@ -205,6 +217,13 @@ func display(frame):
 		if not id.is_empty():
 			var entry=Directory.LISTINGS[id]
 			guide.text=entry.title.to_upper()+"    /    "+entry.description
+	return_button.visible=state.zone!=0 and me[1]>0
+	if return_button.visible:
+		exit_cell=World.ENTRY
+		for span in World.BRIDGES:
+			if span.zone==state.zone:
+				exit_cell=World.far_end(span)
+		return_button.text="Walk to %s  •  %d, %d" % ["gate" if state.zone==1 else "bridge",exit_cell.x,exit_cell.y]
 	if me[1]==0:
 		hud.text+="\nRebooting in Foundry City…"
 
