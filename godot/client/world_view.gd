@@ -24,9 +24,6 @@ static func point(tile):
 func setup(city):
 	foundry = city
 	add_child(stream)
-
-func trigger_attack():
-	attack_request=true
 	add_child(terrain)
 	add_child(camera)
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
@@ -46,6 +43,9 @@ func trigger_attack():
 	backdrop.add_child(foundry)
 	foundry.position = Vector2(840,240)
 	add_child(effects)
+
+func trigger_attack():
+	attack_request=true
 
 func zoom(amount):
 	distance = clampf(distance+amount,8.5,14.5)

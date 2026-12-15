@@ -8,6 +8,7 @@ var class_id := "Warrior"
 var level := 1
 var gear := "starter"
 var sprite := Sprite3D.new()
+var shadow := Sprite3D.new()
 var label := Label3D.new()
 var phase := 0.0
 var attack_flash := 0.0
@@ -19,6 +20,7 @@ func setup(tint, tag, archetype="Warrior", rank=1, tier="starter"):
 		remove_child(child)
 		child.free()
 	sprite=Sprite3D.new()
+	shadow=Sprite3D.new()
 	label=Label3D.new()
 	tag_text=tag; class_id=archetype if not archetype.is_empty() else "Warrior"; level=rank; gear=tier
 	var accent=CLASS_COLORS.get(class_id,tint)
@@ -26,11 +28,21 @@ func setup(tint, tag, archetype="Warrior", rank=1, tier="starter"):
 	for frame in 4: paint_frame(atlas,frame,accent)
 	sprite.texture=ImageTexture.create_from_image(atlas)
 	sprite.hframes=4; sprite.frame=0; sprite.texture_filter=BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	sprite.billboard=BaseMaterial3D.BILLBOARD_FIXED_Y; sprite.pixel_size=0.055; sprite.position.y=0.64
+	var shadow_image=Image.create(18,6,false,Image.FORMAT_RGBA8)
+	for y in 6:
+		for x in 18:
+			var edge=abs(x-8.5)/8.5
+			shadow_image.set_pixel(x,y,Color(0.01,0.03,0.07,0.38 if edge<0.85 else 0.16))
+	shadow.texture=ImageTexture.create_from_image(shadow_image)
+	shadow.texture_filter=BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	shadow.billboard=BaseMaterial3D.BILLBOARD_FIXED_Y; shadow.pixel_size=0.095; shadow.position=Vector3(0,0.025,0.02)
+	shadow.alpha_cut=SpriteBase3D.ALPHA_CUT_DISCARD
+	add_child(shadow)
+	sprite.billboard=BaseMaterial3D.BILLBOARD_FIXED_Y; sprite.pixel_size=0.095; sprite.position.y=0.9
 	sprite.alpha_cut=SpriteBase3D.ALPHA_CUT_DISCARD; sprite.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	add_child(sprite)
 	label.billboard=BaseMaterial3D.BILLBOARD_ENABLED; label.no_depth_test=true; label.pixel_size=0.0052
-	label.font_size=38; label.position.y=1.38; label.outline_size=12; add_child(label)
+	label.font_size=38; label.position.y=1.9; label.outline_size=12; add_child(label)
 
 func refresh_profile(tint, tag, archetype, rank, tier):
 	if class_id!=archetype or level!=rank or gear!=tier:
@@ -55,7 +67,8 @@ func paint_frame(image: Image, frame: int, accent: Color):
 	if class_id=="Archer":
 		for x in range(5,17): px.call(x,3,Color("#3a6e53"))
 		px.call(4,4,Color("#3a6e53")); px.call(17,4,Color("#3a6e53"))
-	var left=5 if class_id=="Trojan" else 7; var right=17 if class_id=="Trojan" else 15
+	var left=4 if class_id=="Trojan" else (6 if class_id=="Warrior" else 7)
+	var right=18 if class_id=="Trojan" else (16 if class_id=="Warrior" else 15)
 	for y in range(9,17):
 		for x in range(left,right+1): px.call(x,y,ink if x in [left,right] else (metal if y<13 else cloth))
 	if class_id=="Mage":
@@ -67,6 +80,12 @@ func paint_frame(image: Image, frame: int, accent: Color):
 	if class_id in ["Warrior","Trojan"]:
 		for y in range(9,18): px.call(3,y,metal if gear!="starter" else ink)
 		px.call(2,8,metal); px.call(2,18,metal)
+		if class_id=="Warrior":
+			for y in range(9,18): px.call(18,y,cloth)
+			px.call(17,8,cloth); px.call(19,8,cloth)
+		else:
+			px.call(2,7,metal); px.call(19,7,metal)
+			px.call(2,18,metal); px.call(19,18,metal)
 	elif class_id=="Archer":
 		for y in range(8,20): px.call(18,y,Color("#8a542e"))
 		px.call(17,8,Color("#e8c56e")); px.call(19,8,Color("#e8c56e"))
