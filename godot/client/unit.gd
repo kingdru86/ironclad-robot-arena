@@ -70,13 +70,19 @@ func paint_frame(image: Image, frame: int, accent: Color):
 	var left=4 if class_id=="Trojan" else (6 if class_id=="Warrior" else 7)
 	var right=18 if class_id=="Trojan" else (16 if class_id=="Warrior" else 15)
 	for y in range(9,17):
-		for x in range(left,right+1): px.call(x,y,ink if x in [left,right] else (metal if y<13 else cloth))
+		var inset=0 if y<11 else (1 if y<14 else 2)
+		for x in range(left+inset,right-inset+1):
+			px.call(x,y,ink if x in [left+inset,right-inset] else (metal if y<13 else cloth))
+	# Belt, chest plate and class crest break up the silhouette into readable gear layers.
+	for x in range(left+2,right-1): px.call(x,13,Color("#3a2631")); px.call(x,14,metal)
+	px.call(11,11,Color("#ffe18a")); px.call(11,12,Color("#ffe18a"))
 	if class_id=="Mage":
 		for y in range(12,19):
 			for x in range(4,18):
 				if abs(x-11)<=y-11: px.call(x,y,cloth if x%2 else dark)
 	if class_id=="Archer":
 		for y in range(11,19): px.call(7,y,ink); px.call(15,y,ink)
+		for x in range(8,15): px.call(x,10,Color("#a6e3b1"))
 	if class_id in ["Warrior","Trojan"]:
 		for y in range(9,18): px.call(3,y,metal if gear!="starter" else ink)
 		px.call(2,8,metal); px.call(2,18,metal)
@@ -91,6 +97,7 @@ func paint_frame(image: Image, frame: int, accent: Color):
 		px.call(17,8,Color("#e8c56e")); px.call(19,8,Color("#e8c56e"))
 	else:
 		px.call(18,10,Color("#ffdb62")); px.call(18,11,Color("#ffdb62"))
+		px.call(18,12,Color("#a87cff"))
 	var stride=1 if frame%2==1 else 0
 	for y in range(18,24):
 		px.call(8-stride,y,metal if gear=="endgame" else ink); px.call(13+stride,y,metal if gear=="endgame" else ink)
