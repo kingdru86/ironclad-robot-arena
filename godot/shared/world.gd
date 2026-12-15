@@ -2,6 +2,7 @@ extends RefCounted
 
 const SIZE = 16
 const HOME = Vector2i(6, 8)
+const REPAIR = Vector2i(6, 11)
 const GATE = Vector2i(12, 8)
 const ENTRY = Vector2i(2, 8)
 const MAPS = ["Foundry City", "Wastelands"]

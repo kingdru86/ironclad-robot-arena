@@ -21,7 +21,7 @@ These are runnable source builds. Each command replaces only its own generated p
 ## Two-client walkthrough
 
 1. Start a second client with the same command. Use localhost, different pilot IDs (e.g. Scout and Miner) and Robot 01. First use claims both slots on that device. Check both named robots at the city spawn.
-2. Click a floor tile or use WASD along diamond axes. Verify movement on both screens and try walking through a raised block. Click the blue gate down and right of spawn and press E when standing on it. Repeat with the second client.
+2. Walk onto the green cross beside Repair to restore HP. Follow the cyan arrows to the gate. Click a floor tile or use WASD along diamond axes. Verify movement on both screens and try walking through a raised block. Click the blue gate down and right of spawn and press E when standing on it. Repeat with the second client.
 3. Wait for the red Raider, hold Space when adjacent and tap F by the gold drop. Check that only the collector gains one scrap. Let another Raider drain a pilot's HP and verify the city reboot after three seconds.
 4. Close clients, restart the server with the same storage, then reenter the same pilot and slot. Verify location, health and inventory. Robot 02 has separate progress.
 

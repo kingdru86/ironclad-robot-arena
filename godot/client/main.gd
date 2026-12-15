@@ -1,7 +1,9 @@
 extends "res://shared/link.gd"
 
 var platform = preload("platform.gd").new()
+var foundry = preload("foundry.gd").new()
 var camera = Camera2D.new()
+var guide = Label.new()
 var hud = Label.new()
 var form = VBoxContainer.new()
 var pilot = LineEdit.new()
@@ -12,10 +14,24 @@ var cooldown = 0.0
 
 func _ready():
 	add_child(camera)
+	foundry.visible=false
+	add_child(foundry)
+	foundry.show_behind_parent=true
 	var layer = CanvasLayer.new()
 	add_child(layer)
 	layer.add_child(hud)
-	hud.position=Vector2(20,14)
+	hud.position=Vector2(14,14)
+	layer.add_child(guide)
+	guide.position=Vector2(14,550)
+	for label in [hud,guide]:
+		var panel=StyleBoxFlat.new()
+		panel.bg_color=Color("#0c1426ed")
+		panel.border_color=Color("#70ead6")
+		panel.border_width_left=3
+		panel.set_content_margin_all(9)
+		label.add_theme_stylebox_override("normal",panel)
+		label.add_theme_font_size_override("font_size",14)
+		label.hide()
 	layer.add_child(form)
 	form.position=Vector2(320,180)
 	form.custom_minimum_size.x=320
@@ -44,6 +60,7 @@ func _ready():
 
 func join():
 	if not pilot.text.is_valid_ascii_identifier():
+		hud.show()
 		hud.text="Start with a letter or underscore"
 		return
 	platform.game_selected.emit("ironclad",host.text,port)
@@ -52,6 +69,7 @@ func join():
 		return
 	multiplayer.multiplayer_peer=peer
 	form.hide()
+	hud.show()
 	hud.text="Connecting…"
 
 func authenticate():
@@ -62,6 +80,8 @@ func status(message):
 	if not message.begins_with("Welcome "):
 		peer.close.call_deferred()
 		state={}
+		foundry.hide()
+		guide.hide()
 		form.show()
 		queue_redraw()
 
@@ -74,9 +94,12 @@ func project(p):
 func display(frame):
 	state=frame
 	var me=state.pilots[state.me]
-	camera.position=project(me[0])
-	hud.text="%s    /    %s      HP %d/10      Scrap %d\nClick or WASD move    Space strike    F collect    E use blue gate" % [
-		state.me,World.MAPS[state.zone],me[1],state.scrap]
+	foundry.visible=state.zone==0
+	camera.position=Vector2(0,235) if foundry.visible else project(me[0])
+	hud.text="%s    /    %s     •     HP %d/10     •     Scrap %d" % [
+		World.MAPS[state.zone].to_upper(),state.me,me[1],state.scrap]
+	guide.show()
+	guide.text="Click or WASD   Move      E   Travel      Green cross   Auto-repair" if foundry.visible else "Click or WASD   Move      Space   Strike      F   Collect      E   Travel"
 	if me[1]==0:
 		hud.text+="\nRebooting in Foundry City…"
 	queue_redraw()
@@ -126,7 +149,12 @@ func robot(at,tint,hp,tag):
 func _draw():
 	if not state:
 		return
-	var zone=state.zone
+	if state.zone==1:
+		draw_wastelands()
+	draw_actors()
+
+func draw_wastelands():
+	var zone=1
 	var diamond=PackedVector2Array([Vector2(0,-15),Vector2(31,0),Vector2(0,15),Vector2(-31,0)])
 	for y in World.SIZE:
 		for x in World.SIZE:
@@ -143,6 +171,8 @@ func _draw():
 				draw_colored_polygon(diamond,Color.DEEP_SKY_BLUE)
 				caption(Vector2.ZERO,"E • "+World.MAPS[1-zone])
 	draw_set_transform(Vector2.ZERO)
+
+func draw_actors():
 	for d in state.loot:
 		draw_rect(Rect2(project(d.pos)-Vector2(6,6),Vector2(12,12)),Color.GOLD)
 	for e in state.bots:

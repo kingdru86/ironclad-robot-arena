@@ -97,6 +97,10 @@ func act(p):
 	var old = p.pos
 	if p.pos!=p.target:
 		p.pos=step(p.zone,p.pos,p.target)
+	if p.zone==0 and p.pos==World.REPAIR and p.hp<10:
+		p.hp=10
+		if old==p.pos:
+			persist(p)
 	if p.action=="travel" and p.pos == [World.GATE,World.ENTRY][p.zone]:
 		p.zone=1-p.zone
 		p.pos=[World.GATE,World.ENTRY][p.zone]

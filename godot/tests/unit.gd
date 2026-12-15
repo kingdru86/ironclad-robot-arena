@@ -31,6 +31,13 @@ func _initialize():
 	arena.tick=20
 	arena.act(p)
 	assert(p.hp==10 and p.zone==0 and p.scrap==2)
+	p.hp=3
+	p.pos=Vector2i(6,10)
+	p.target=arena.World.REPAIR
+	arena.act(p)
+	assert(p.pos==arena.World.REPAIR and p.hp==10)
+	for tile in [arena.World.GATE,arena.World.REPAIR]:
+		assert(not arena.grids[0].get_id_path(arena.World.HOME,tile).is_empty())
 	arena.free()
 	print("Module and respawn checks OK")
 	quit()
