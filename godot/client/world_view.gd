@@ -10,7 +10,7 @@ var backdrop := SubViewport.new()
 var foundry
 var actors := {}
 var zone := -1
-var distance := 11.5
+var distance := 12.0
 var art = preload("architecture.gd").new()
 var focus := CENTER
 var effects := preload("foundry_fx.gd").new()
@@ -52,11 +52,15 @@ func destination(screen):
 	var tile = pick(screen)
 	if zone!=0:
 		return tile
-	for title in World.WORKSHOPS:
-		var shop=World.WORKSHOPS[title]
+	if tile==World.GATE or not World.entrance_at(tile).is_empty():
+		var marker=camera.unproject_position(point(tile))
+		if marker.distance_to(screen)<0.22*get_viewport().get_visible_rect().size.y/camera.size:
+			return tile
+	for title in World.BUILDINGS:
+		var shop=World.BUILDINGS[title]
 		var center=point(shop.origin)+Vector3(0.5,0,0.5)
-		var height=World.WORKSHOPS[title].height
-		# Project the workshop volume so clicks high on a roof reach the
+		var height=World.BUILDINGS[title].height
+		# Project the building volume so clicks high on a roof reach the
 		# entrance instead of the street behind the roof.
 		var outline=PackedVector2Array()
 		for x in [-1,1]:
@@ -114,7 +118,7 @@ func update_frame(s):
 	focus = me
 	if zone==0:
 		var local = camera.basis.inverse()*(me-CENTER)
-		var x = clampf(local.x,-5,5)
+		var x = clampf(move_toward(local.x,0.0,1.5),-5,5)
 		var y = clampf(local.y+0.8,-2.4,2.4)
 		focus = CENTER + camera.basis.x*x + camera.basis.y*y
 	if changed:

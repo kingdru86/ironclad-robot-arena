@@ -58,3 +58,5 @@ One in-game day lasts 24 real minutes. The server derives the 24-hour HUD clock 
 ## Foundry workshops
 
 Click the Smelter, Forge or Assembly building to walk to its gold-bordered entrance and read about its role. These workshops are landmarks. They do not consume scrap or produce items. Characters saved inside new footprints resume at the corresponding entrance. Update clients and server together so their city maps agree.
+
+The Guild Hall, Archive, Market and Inn reserve four sites for future activities. Click a building to visit its entrance. These sites currently show local information only. See [module authoring](MODULES.md) for stable plot IDs and server arrival events.

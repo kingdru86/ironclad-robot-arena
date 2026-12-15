@@ -34,7 +34,9 @@ func _process(_delta):
 	for amount in [-10,10,-3]:
 		client.scene.zoom(amount)
 		if s.zone==0:
-			for shop in client.World.WORKSHOPS.values():
+			for shop in client.World.BUILDINGS.values():
+				var marker=client.scene.camera.unproject_position(client.scene.point(shop.entrance))
+				assert(client.scene.destination(marker)==shop.entrance)
 				var roof=client.scene.point(shop.origin)+Vector3(0.5,shop.height*0.85,0.5)
 				assert(client.scene.destination(client.scene.camera.unproject_position(roof))==shop.entrance)
 		for cell in [pos,Vector2i(12,8),Vector2i(6,11),Vector2i(1,1)]:

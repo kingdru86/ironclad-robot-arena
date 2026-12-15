@@ -89,7 +89,7 @@ func roof(pos,width,color):
 	mesh(surface.commit(),pos,Color.WHITE)
 	box(pos+Vector3.UP*width*0.68,Vector3.ONE*0.11,BRASS)
 
-func hall(center,title,tiers,color,accent):
+func hall(center,tiers,color):
 	box(center+Vector3.UP*0.09,Vector3(2,0.18,2),Color("#847560"))
 	box(center+Vector3.UP*0.21,Vector3(1.9,0.08,1.9),Color("#d4bd92"))
 	for tier in tiers:
@@ -106,8 +106,6 @@ func hall(center,title,tiers,color,accent):
 			lantern(p+side*(w+0.15)+across*(w-0.04))
 		box(p+Vector3.UP*0.36,Vector3(w*2+0.28,0.09,w*2+0.28),BRASS)
 		roof(p+Vector3.UP*0.46,w+0.28,color)
-	if not title.is_empty():
-		sign_at(center+Vector3(0.88,0.49,0.88),title,accent)
 
 func gate(tile,title):
 	var center=Vector3(tile.x,0,tile.y)
@@ -168,25 +166,86 @@ func assembly(center):
 	lantern(center+Vector3(-0.68,0.98,0.95))
 	lantern(center+Vector3(0.95,0.98,-0.68))
 
-func workshops():
-	for title in World.WORKSHOPS:
-		var shop=World.WORKSHOPS[title]
-		var center=Vector3(shop.origin.x+0.5,0,shop.origin.y+0.5)
-		match title:
-			"Smelter": smelter(center)
-			"Forge": hall(center,"",2,TEAL,BRASS)
-			"Assembly": assembly(center)
-		sign_at(center+Vector3(0.99,0.77,0.99),title.to_upper(),BRASS)
-		var step=Vector3(shop.entrance.x,0.015,shop.entrance.y)
-		for width in [0.56,0.36]:
-			box(step,Vector3(width,0.015,width),BRASS if width>0.5 else WOOD).rotation.y=PI/4
-			step.y+=0.012
+func guild(center):
+	hall(center,2,Color("#71364f"))
+	for side in [Vector3.RIGHT,Vector3.BACK]:
+		var across=side.cross(Vector3.UP).abs()
+		var p=center+side*0.93+across*0.26+Vector3.UP*0.64
+		box(p,Vector3(0.035,0.74,0.035)+across*0.3,Color("#931633"))
+		box(p+side*0.03,Vector3.ONE*0.16,BRASS).rotation.y=PI/4
+		box(p-Vector3.UP*0.34,Vector3(0.05,0.055,0.05)+across*0.32,BRASS)
+
+func archive(center):
+	var blue=Color("#364a71")
+	for level in 3:
+		var ring=CylinderMesh.new()
+		ring.radial_segments=8
+		ring.top_radius=0.97-0.07*level
+		ring.bottom_radius=ring.top_radius
+		ring.height=0.36
+		mesh(ring,center+Vector3.UP*(0.18+level*0.36),blue if level!=1 else BRASS)
+	var dome=SphereMesh.new()
+	dome.radius=0.86
+	dome.height=1.48
+	dome.radial_segments=16
+	dome.rings=8
+	mesh(dome,center+Vector3.UP,Color("#218997"))
+	for i in 12:
+		var radial=Vector3.BACK.rotated(Vector3.UP,i*TAU/12)
+		box(center+radial*0.86+Vector3.UP*0.56,Vector3(0.11,0.93,0.11),blue)
+	box(center+Vector3.UP*1.85,Vector3(0.08,0.52,0.08),BRASS)
+	lantern(center+Vector3.UP*1.95)
+
+func market(center):
+	box(center+Vector3.UP*0.1,Vector3(1.96,0.2,1.96),WOOD)
+	for x in [-0.78,0.78]:
+		for z in [-0.77,0.77]:
+			box(center+Vector3(x,0.7,z),Vector3(0.09,1.16,0.09),WOOD)
+	for i in range(-4,5):
+		var cloth=Color("#fff0c7") if i%2==0 else Color("#cc4830")
+		for side in [-1,1]:
+			box(center+Vector3(i*0.22,1.28,side*0.46),Vector3(0.22,0.06,1.02),cloth).rotation.x=side*0.38
+		box(center+Vector3(i*0.22,1.01,0.92),Vector3(0.22,0.19,0.06),cloth)
+	for side in [Vector3.RIGHT,Vector3.BACK]:
+		var across=side.cross(Vector3.UP).abs()
+		box(center+side*0.64+Vector3.UP*0.35,Vector3(0.4,0.32,0.4)+across*1.2,BRASS)
+		for i in 5:
+			box(center+side*0.64+across*(i-2)*0.29+Vector3.UP*0.6,Vector3.ONE*0.21,[TEAL,BRASS,WOOD][i%3])
+
+func buildings():
+	var directory=preload("city_directory.gd").LISTINGS
+	for id in World.BUILDINGS:
+		var plot=World.BUILDINGS[id]
+		var entry=directory[id]
+		var center=Vector3(plot.origin.x+0.5,0,plot.origin.y+0.5)
+		var accent=BRASS
+		match entry.style:
+			"smelter": smelter(center)
+			"forge": hall(center,2,TEAL)
+			"assembly": assembly(center)
+			"relay":
+				hall(center,2,Color("#3d5482"))
+				accent=Color.SKY_BLUE
+			"repair":
+				hall(center,1,TEAL)
+				accent=Color.AQUAMARINE
+			"depot": hall(center,1,Color("#b64421"))
+			"banners": guild(center)
+			"dome": archive(center)
+			"stalls": market(center)
+			"inn":
+				hall(center,1,Color("#684179"))
+				for i in range(-1,2):
+					lantern(center+Vector3(0.93,0.76,i*0.36))
+		sign_at(center+Vector3(0.99,0.77,0.99),entry.title.to_upper(),accent)
+		if plot.entrance!=World.REPAIR:
+			var step=Vector3(plot.entrance.x,0.015,plot.entrance.y)
+			for width in [0.56,0.36]:
+				box(step,Vector3(width,0.015,width),BRASS if width>0.5 else WOOD).rotation.y=PI/4
+				step.y+=0.012
 
 func city():
-	workshops()
-	hall(Vector3(9.5,0,4.5),"RELAY",2,Color("#3d5482"),Color.SKY_BLUE)
-	hall(Vector3(4.5,0,11.5),"REPAIR",1,TEAL,Color.AQUAMARINE)
-	hall(Vector3(9.5,0,11.5),"DEPOT",1,Color("#b64421"),BRASS)
+	buildings()
 	gate(World.GATE,"WASTELANDS")
 
 func desert():

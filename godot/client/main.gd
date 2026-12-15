@@ -1,10 +1,6 @@
 extends "res://shared/link.gd"
 
-const WORKSHOP_TEXT = {
-	"Smelter":"The furnaces melt salvaged scrap into ingots.",
-	"Forge":"Smiths shape hot ingots into chassis plates.",
-	"Assembly":"Mechanics fit plates and joints to robot frames."
-}
+const Directory = preload("city_directory.gd")
 
 var platform = preload("platform.gd").new()
 var foundry = preload("foundry.gd").new()
@@ -148,9 +144,10 @@ func display(frame):
 	update_roster()
 	guide.text="Click or WASD   Move      E   Travel      Green cross   Auto-repair" if state.zone==0 else "Click or WASD   Move      Space   Strike      F   Collect      E   Travel"
 	if state.zone==0:
-		for title in World.WORKSHOPS:
-			if me[0]==World.WORKSHOPS[title].entrance:
-				guide.text=title.to_upper()+"    /    "+WORKSHOP_TEXT[title]
+		var id=World.entrance_at(me[0])
+		if not id.is_empty():
+			var entry=Directory.LISTINGS[id]
+			guide.text=entry.title.to_upper()+"    /    "+entry.description
 	if me[1]==0:
 		hud.text+="\nRebooting in Foundry City…"
 

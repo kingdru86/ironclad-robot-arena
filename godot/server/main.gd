@@ -57,6 +57,12 @@ func arrival():
 				var tile=World.HOME+Vector2i(x,y)
 				if tile not in occupied and tile!=World.GATE and not World.blocked(0,tile):
 					return tile
+	# Fill any remaining walkable spaces when the spaced plots are occupied.
+	for x in World.SIZE:
+		for y in World.SIZE:
+			var tile=Vector2i(x,y)
+			if tile not in occupied and tile!=World.GATE and not World.blocked(0,tile):
+				return tile
 	return World.HOME
 
 func login(id, data):
@@ -153,6 +159,10 @@ func act(p):
 	p.action=""
 	if old!=p.pos:
 		persist(p)
+		if p.zone==0 and p.pos==p.target:
+			var id=World.entrance_at(p.pos)
+			if not id.is_empty():
+				bus.event.emit("building_arrival",{plot=id,pilot=p.key})
 
 func hunt(e):
 	if e.hp<=0:

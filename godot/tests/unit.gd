@@ -43,7 +43,22 @@ func _initialize():
 	assert(p.pos==arena.World.REPAIR and p.hp==10)
 	for tile in [arena.World.GATE,arena.World.REPAIR]:
 		assert(not arena.grids[0].get_id_path(arena.World.HOME,tile).is_empty())
-	for shop in arena.World.WORKSHOPS.values():
+	var arrivals=[]
+	arena.bus.event.connect(func(topic,data):
+		if topic=="building_arrival":
+			arrivals.append(data))
+	for key in arena.World.BUILDINGS:
+		var shop=arena.World.BUILDINGS[key]
+		assert(arena.World.entrance_at(shop.entrance)==key)
+		assert(shop.entrance!=arena.World.GATE)
+		var path=arena.grids[0].get_id_path(arena.World.HOME,shop.entrance)
+		assert(path.size()>1)
+		p.pos=path[-2]
+		p.target=shop.entrance
+		arena.act(p)
+		arena.act(p)
+		assert(arrivals.size()==1 and arrivals[0].plot==key and arrivals[0].pilot==p.key)
+		arrivals.clear()
 		for offset in [Vector2i.ZERO,Vector2i.RIGHT,Vector2i.DOWN,Vector2i.ONE]:
 			assert(arena.World.blocked(0,shop.origin+offset))
 			assert(arena.World.approach(shop.origin+offset)==shop.entrance)
