@@ -107,7 +107,13 @@ func receive(id, version, command, data):
 	var p = players[id]
 	if p.hp<=0:
 		return
-	if command=="move":
+	if command=="stall" and p.zone==0:
+		var slot=World.STALLS.find(p.pos)
+		if data=="close":
+			p.erase("stall")
+		elif data=="open" and slot>=0 and p.target==p.pos and not market().has(slot):
+			p.stall=slot
+	elif command=="move":
 		var xy = data.split(",")
 		if xy.size()==2 and Array(xy).all(func(n): return n.length()<=3 and n.is_valid_int()):
 			var goal = Vector2i(int(xy[0]),int(xy[1]))
@@ -115,6 +121,14 @@ func receive(id, version, command, data):
 				p.target = goal
 	elif command in ["attack","take","travel"]:
 		p.action = command
+
+# Ownership lives on the session so leaving also frees the plot.
+func market():
+	var owners={}
+	for pilot in players.values():
+		if pilot.has("stall"):
+			owners[pilot.stall]=pilot.key
+	return owners
 
 func step(zone, pos, target):
 	var path = grids[zone].get_id_path(pos,target)
@@ -174,6 +188,7 @@ func act(p):
 				break
 	p.action=""
 	if old!=p.pos:
+		p.erase("stall")
 		persist(p)
 		if p.zone==0 and p.pos==p.target:
 			var id=World.entrance_at(p.pos)
@@ -216,6 +231,7 @@ func _process(delta):
 	for e in enemies:
 		hunt(e)
 	var minute = World.city_minute(Time.get_unix_time_from_system())
+	var stalls=market()
 	for id in players:
 		var p=players[id]
 		var visible={}
@@ -223,4 +239,4 @@ func _process(delta):
 			if other.zone==p.zone:
 				visible[other.key]=[other.pos,other.hp]
 		snapshot.rpc_id(id,{minute=minute, me=p.key, zone=p.zone, pilots=visible, scrap=p.scrap,
-			bots=enemies if p.zone==1 else [], loot=drops if p.zone==1 else []})
+			stalls=stalls if p.zone==0 else {}, bots=enemies if p.zone==1 else [], loot=drops if p.zone==1 else []})

@@ -6,6 +6,13 @@ const OUTSIDE_SIZE = 512
 const HOME = CORE.position + Vector2i(6, 8)
 const REPAIR = CORE.position + Vector2i(6, 11)
 const GATE = CORE.position + Vector2i(12, 8)
+# Numbered market rugs flank the plaza. Keep the two main avenues clear.
+const STALLS = [
+	Vector2i(27,30), Vector2i(28,30), Vector2i(30,30), Vector2i(34,30), Vector2i(35,30), Vector2i(36,31),
+	Vector2i(28,31), Vector2i(29,31), Vector2i(30,31), Vector2i(33,31), Vector2i(34,31), Vector2i(35,31),
+	Vector2i(28,33), Vector2i(29,33), Vector2i(30,33), Vector2i(33,33), Vector2i(34,33), Vector2i(35,33),
+	Vector2i(27,34), Vector2i(28,34), Vector2i(29,34), Vector2i(33,34), Vector2i(35,34), Vector2i(36,34)
+]
 const ENTRY = Vector2i(2, 8)
 const GARDENS = 2
 const WHARF = 3

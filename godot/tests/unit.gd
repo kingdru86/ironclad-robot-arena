@@ -77,6 +77,36 @@ func _initialize():
 		assert(not arena.World.blocked(0,tile) and tile!=arena.World.GATE)
 		assert(not arena.players.values().any(func(other): return other.pos==tile))
 		arena.players[id]={pos=tile,zone=0}
+	arena.players.clear()
+	arena.limits.clear()
+	assert(world.STALLS.size()==24)
+	for i in world.STALLS.size():
+		var spot=world.STALLS[i]
+		assert(world.entrance_at(spot).is_empty() and spot!=world.GATE)
+		assert(arena.grids[0].get_id_path(world.HOME,spot).size()>1)
+		arena.players[i]={key="Seller"+str(i),pos=spot,target=spot,zone=0,hp=10,action="",scrap=0}
+		arena.receive(i,arena.VERSION,"stall","open")
+	assert(arena.market().size()==24)
+	arena.players[25]=arena.players[0].duplicate()
+	arena.players[25].erase("stall")
+	arena.players[25].key="Buyer"
+	arena.receive(25,arena.VERSION,"stall","open")
+	assert(not arena.players[25].has("stall"))
+	arena.receive(25,arena.VERSION,"stall","close")
+	assert(arena.market()[0]=="Seller0")
+	arena.disconnect_pilot(0)
+	arena.players[25].zone=1
+	arena.receive(25,arena.VERSION,"stall","open")
+	assert(not arena.market().has(0))
+	arena.players[25].zone=0
+	arena.receive(25,arena.VERSION,"stall","open")
+	assert(arena.market()[0]=="Buyer")
+	arena.receive(25,arena.VERSION,"stall","close")
+	assert(not arena.market().has(0))
+	arena.players[1].target=world.HOME
+	arena.act(arena.players[1])
+	assert(not arena.market().has(1))
+	print("24 stalls, contested claim and release OK")
 	arena.free()
 	print("Module and respawn checks OK")
 	quit()

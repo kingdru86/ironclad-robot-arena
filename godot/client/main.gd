@@ -8,6 +8,7 @@ var scene = preload("world_view.gd").new()
 var guide = Label.new()
 var return_button = Button.new()
 var exit_cell = Vector2i.ZERO
+var market_button=Button.new()
 var routes = MenuButton.new()
 var hud = Label.new()
 var form = VBoxContainer.new()
@@ -41,6 +42,11 @@ func _ready():
 	return_button.pressed.connect(func():
 		if state and state.zone!=0:
 			send("move","%d,%d"%[exit_cell.x,exit_cell.y]))
+	layer.add_child(market_button)
+	market_button.position=Vector2(14,120)
+	market_button.custom_minimum_size=Vector2(164,48)
+	market_button.hide()
+	market_button.pressed.connect(use_market)
 	layer.add_child(routes)
 	routes.position=Vector2(14,68)
 	routes.text="City routes  ▾"
@@ -194,6 +200,7 @@ func status(message):
 		controls.hide()
 		return_button.hide()
 		routes.hide()
+		market_button.hide()
 		show_names=false
 		state={}
 		scene.hide()
@@ -202,6 +209,41 @@ func status(message):
 
 func send(command,data=""):
 	request.rpc_id(1,VERSION,command,data)
+
+func use_market():
+	if not state or state.zone!=0:
+		return
+	var slot=World.STALLS.find(state.pilots[state.me][0])
+	if slot>=0 and not state.stalls.has(slot):
+		send("stall","open")
+	elif state.stalls.get(slot)==state.me:
+		send("stall","close")
+	else:
+		for i in World.STALLS.size():
+			if not state.stalls.has(i):
+				var cell=World.STALLS[i]
+				send("move","%d,%d"%[cell.x,cell.y])
+				return
+
+func update_market(tile):
+	market_button.visible=state.zone==0
+	if state.zone!=0:
+		return
+	var slot=World.STALLS.find(tile)
+	var owner=state.stalls.get(slot,"")
+	var free=World.STALLS.size()-state.stalls.size()
+	market_button.disabled=free==0 and owner!=state.me
+	market_button.text="Find stall · %d free"%free
+	if slot<0:
+		return
+	if owner==state.me:
+		market_button.text="Close stall %02d"%(slot+1)
+		guide.text="Stall %02d open    •    Walking away closes your stall."%(slot+1)
+	elif owner.is_empty():
+		market_button.text="Open stall %02d"%(slot+1)
+		guide.text="Market stall %02d    •    Available"%(slot+1)
+	else:
+		guide.text="Market stall %02d    •    Open by %s"%[slot+1,owner]
 
 func display(frame):
 	if form.visible:
@@ -232,6 +274,7 @@ func display(frame):
 		if not id.is_empty():
 			var entry=Directory.LISTINGS[id]
 			guide.text=entry.title.to_upper()+"    /    "+entry.description
+	update_market(me[0])
 	return_button.visible=state.zone!=0 and me[1]>0
 	if return_button.visible:
 		exit_cell=World.ENTRY

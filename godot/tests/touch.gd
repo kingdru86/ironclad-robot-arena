@@ -33,6 +33,16 @@ func play():
 		await process_frame
 	await create_timer(0.3).timeout
 	assert(client.controls.get_global_rect().end.x<=960)
+	await tap(client.market_button.get_global_rect().get_center())
+	while client.state.pilots[client.state.me][0]!=client.World.STALLS[0]:
+		await process_frame
+	await tap(client.market_button.get_global_rect().get_center())
+	while not client.state.stalls.has(0):
+		await process_frame
+	assert(client.state.stalls[0]==client.state.me and client.scene.booths.has(0))
+	await tap(client.market_button.get_global_rect().get_center())
+	while client.state.stalls.has(0):
+		await process_frame
 	await button("Pilots")
 	assert(client.show_names)
 	var size=client.scene.camera.size

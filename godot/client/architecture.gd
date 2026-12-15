@@ -363,3 +363,28 @@ func district(zone):
 			box(boat+Vector3.UP*1.45,Vector3(0.09,2.9,0.09),WOOD)
 			box(boat+Vector3.UP*1.78,Vector3(2.2,1.6,0.06),Color("#ffdb95"))
 			box(boat+Vector3.UP*2.88,Vector3(0.88,0.32,0.07),Color("#c2432d"))
+
+func cloth(i):
+	return [Color("#963b32"),Color("#15605e")][(i/3)%2]
+
+func market_rug(at,i):
+	box(at+Vector3.UP*0.012,Vector3(0.88,0.02,0.88),BRASS)
+	box(at+Vector3.UP*0.026,Vector3(0.79,0.012,0.79),cloth(i))
+	sign_at(at+Vector3.UP*0.06,"%02d"%(i+1),Color("#ffe6aa"))
+
+func stall(at,i):
+	var parent=root
+	root=Node3D.new()
+	parent.add_child(root)
+	root.position=at
+	for side in [-1,1]:
+		box(Vector3(side*0.4,0.61,-side*0.4),Vector3(0.05,1.22,0.05),WOOD)
+	for stripe in range(-2,3):
+		box(Vector3(stripe*0.19,1.23,0),Vector3(0.19,0.09,0.95),cloth(i) if stripe%2==0 else Color("#fff0bf"))
+	var counter=box(Vector3(0.29,0.24,0.29),Vector3(0.83,0.34,0.22),WOOD)
+	counter.rotation.y=PI/4
+	box(counter.position+Vector3.UP*0.19,Vector3(0.88,0.05,0.25),BRASS).rotation.y=PI/4
+	sign_at(Vector3.UP*1.48,"OPEN",Color("#88ffcd"))
+	var booth=root
+	root=parent
+	return booth

@@ -9,6 +9,7 @@ var stream := preload("terrain_stream.gd").new()
 var terrain := Node3D.new()
 var backdrop := SubViewport.new()
 var foundry
+var booths={}
 var actors := {}
 var zone := -1
 var distance := 12.0
@@ -64,7 +65,7 @@ func destination(screen):
 			return end
 	if zone!=0:
 		return tile
-	if tile==World.GATE or not World.entrance_at(tile).is_empty():
+	if tile in World.STALLS or tile==World.GATE or not World.entrance_at(tile).is_empty():
 		var marker=camera.unproject_position(point(tile))
 		if marker.distance_to(screen)<0.22*get_viewport().get_visible_rect().size.y/camera.size:
 			return tile
@@ -88,6 +89,7 @@ func build_map():
 	for child in terrain.get_children():
 		terrain.remove_child(child)
 		child.queue_free()
+	booths.clear()
 	art.root = terrain
 	if zone==0:
 		# Map the painted diamond to the XZ plane, undoing the camera's foreshortening.
@@ -108,6 +110,8 @@ func build_map():
 		ground.position = CENTER
 		terrain.add_child(ground)
 		art.city()
+		for i in World.STALLS.size():
+			art.market_rug(point(World.STALLS[i]),i)
 		art.box(CENTER-Vector3.UP*0.75,Vector3(130,0.4,130),Color("#347d85"))
 	elif zone==1:
 		art.gate(World.ENTRY,"FOUNDRY CITY")
@@ -140,6 +144,14 @@ func update_frame(s):
 		light.rotation_degrees = Vector3(-48,-34,0)
 		light.light_color = Color("#ffdbb4")
 		light.light_energy = 0.32
+	if zone==0:
+		for i in booths.keys():
+			if not s.stalls.has(i):
+				booths[i].queue_free()
+				booths.erase(i)
+		for i in s.stalls:
+			if not booths.has(i):
+				booths[i]=art.stall(point(World.STALLS[i]),i)
 	stream.update(zone,s.pilots[s.me][0])
 	var me = point(s.pilots[s.me][0])
 	focus = me
