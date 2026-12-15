@@ -138,6 +138,56 @@ func lantern(p):
 		rect(p.x-4,p.y+y,8,2,TRIM)
 	glow(p,30+night*16,RED)
 
+func paving(at, tile):
+	# Inset stone channels border the main avenues. Keep their centers clear.
+	for axis in [Vector2i.RIGHT,Vector2i.DOWN]:
+		var start=6 if axis.x else 7
+		var coord=tile.x if axis.x else tile.y
+		if coord!=start and coord!=start+2:
+			continue
+		var normal=Vector2(axis.x-axis.y,0.5)
+		var along=Vector2(-normal.x,0.5)
+		var center=at+normal*(13 if coord>start else -13)
+		line(center-along*16,center+along*16,JADE*ambient,4)
+		line(center-along*16,center+along*16,TRIM*ambient,1)
+		if (tile.x+tile.y)%2==0:
+			slab(center,5,0,TRIM)
+			slab(center,3,0,JADE)
+
+func flower_bed(at):
+	slab(at,23,5,Color("#934b38"))
+	slab(at-Vector2(0,5),21,1,Color("#3e6041"))
+	for i in 32:
+		var x=rng.randf_range(-16,16)
+		var spot=at+Vector2(x,-8+rng.randf_range(-1,1)*(8-abs(x)*0.42))
+		draw_circle(spot,4,Color("#498249")*ambient)
+		if i%2==0:
+			draw_circle(spot-Vector2(0,3),2.7,[Color("#ff9e95"),Color("#ffd263"),Color("#fff0cf")][i%3]*ambient)
+			draw_circle(spot-Vector2(0,3),1,Color("#b35731"))
+
+func riverside():
+	for side in [-1,1]:
+		for section in [1,4,7,10,13]:
+			var post=Vector2(side*section*32,480-section*16)
+			var tip=post-Vector2(0,55)
+			line(post,tip,Color("#542e28")*ambient,4)
+			line(post+Vector2(1,0),tip+Vector2(1,0),TRIM*ambient,1)
+			slab(tip,6,3,TRIM)
+			if section==13:
+				continue
+			var previous=tip
+			for i in range(1,13):
+				var t=i/12.0
+				var p=tip+Vector2(side*96*t,-48*t+13*sin(PI*t))
+				line(previous,p,Color("#673e2c")*ambient,1.5)
+				if i in [3,6,9]:
+					var color=GOLD if i==6 else RED
+					line(p,p+Vector2(0,17),TRIM,1)
+					draw_circle(p+Vector2(0,9),5,color)
+					rect(p.x-1,p.y+6,2,6,Color("#fff4b9"))
+					glow(p+Vector2(0,9),23,color)
+				previous=p
+
 func courtyard():
 	slab(Vector2(0,270),510,30,Color("#676359"))
 	for y in range(1,15):
@@ -159,15 +209,26 @@ func courtyard():
 				for i in 18:
 					var t=Vector2(rng.randf_range(-19,19),rng.randf_range(-6,6))
 					line(at+t,at+t+Vector2(t.x*0.15,-rng.randf_range(2,7)),Color("#627c46")*ambient,2)
+	for x in range(1,15):
+		for y in range(1,15):
+			paving(Vector2((x-y)*32,(x+y)*16),Vector2i(x,y))
 	# Inlaid compass at the crossing.
 	draw_set_transform(Vector2(0,240),0,Vector2(1,0.5))
-	for r in [55,51,34,30]:
+	draw_circle(Vector2.ZERO,58,Color("#896842")*ambient)
+	draw_circle(Vector2.ZERO,55,JADE*ambient)
+	draw_circle(Vector2.ZERO,44,Color("#ceaf74")*ambient)
+	for i in 32:
+		var direction=Vector2.RIGHT.rotated(TAU*i/32)
+		line(direction*46,direction*(55 if i%4==0 else 50),TRIM,2)
+	for r in [55,44,34,30]:
 		draw_arc(Vector2.ZERO,r,0,TAU,48,Color("#735331")*ambient,2)
 	for i in 16:
 		var v=Vector2.RIGHT.rotated(TAU*i/16)
 		var edge=v.orthogonal()*5
 		poly([edge,v*(48 if i%2==0 else 28),-edge],Color("#a46e35")*ambient)
-	draw_circle(Vector2.ZERO,10,TRIM*ambient)
+	draw_circle(Vector2.ZERO,12,JADE*ambient)
+	draw_circle(Vector2.ZERO,7,ICE)
+	glow(Vector2.ZERO,38,ICE)
 	draw_set_transform(Vector2.ZERO)
 
 func wall(front):
@@ -209,6 +270,12 @@ func _draw():
 	pad(World.REPAIR,MINT)
 	pad(World.GATE,ICE)
 	wall(true)
+	for side in [-1,1]:
+		for i in [2,5,9,12]:
+			flower_bed(Vector2(side*i*32,480-i*16-15))
+		for i in [2,5,10]:
+			flower_bed(Vector2(side*i*32,i*16-31))
+	riverside()
 	for side in [-1,1]:
 		for i in [3,7,11,14]:
 			var base=Vector2(side*i*32,540-i*16)

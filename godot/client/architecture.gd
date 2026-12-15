@@ -212,6 +212,37 @@ func market(center):
 		for i in 5:
 			box(center+side*0.64+across*(i-2)*0.29+Vector3.UP*0.6,Vector3.ONE*0.21,[TEAL,BRASS,WOOD][i%3])
 
+func cargo(pos):
+	box(pos+Vector3.UP*0.2,Vector3(0.45,0.4,0.45),Color("#8c5029"))
+	for h in [0.06,0.36]:
+		box(pos+Vector3.UP*h,Vector3(0.48,0.05,0.48),BRASS)
+	box(pos+Vector3.UP*0.21,Vector3(0.075,0.42,0.47),TEAL)
+
+func rooftop(center,style):
+	match style:
+		"relay":
+			var spire=center+Vector3.UP*2.34
+			box(spire+Vector3.UP*0.24,Vector3(0.065,0.58,0.065),BRASS)
+			for i in 3:
+				var w=0.43-i*0.095
+				box(spire+Vector3.UP*(0.13+0.12*i),Vector3(w,0.055,w),Color("#6fddff"),true)
+			box(spire+Vector3.UP*0.51,Vector3.ONE*0.12,Color.WHITE,true)
+		"repair":
+			var badge=center+Vector3.UP*1.99
+			for size in [Vector3(0.51,0.14,0.09),Vector3(0.14,0.51,0.09)]:
+				box(badge,size,Color("#5dffbf"),true).rotation.y=PI/4
+		"depot":
+			for side in [Vector3.RIGHT,Vector3.BACK]:
+				cargo(center+side*0.99+side.cross(Vector3.UP).abs()*0.38)
+		"forge","banners":
+			for side in [Vector3.RIGHT,Vector3.BACK]:
+				var post=center+side*0.96-side.cross(Vector3.UP).abs()*0.95
+				box(post+Vector3.UP*0.91,Vector3(0.055,1.82,0.055),BRASS)
+				var flag=post+Vector3.UP*1.6+side*0.19
+				box(flag,side*0.36+Vector3(0.03,0.38,0.03),Color("#ac2d28"))
+				box(flag+Vector3.UP*0.1,side*0.38+Vector3(0.035,0.05,0.035),BRASS)
+				box(post+Vector3.UP*1.85,Vector3.ONE*0.1,BRASS)
+
 func buildings():
 	var directory=preload("city_directory.gd").LISTINGS
 	for id in World.BUILDINGS:
@@ -237,6 +268,7 @@ func buildings():
 				hall(center,1,Color("#684179"))
 				for i in range(-1,2):
 					lantern(center+Vector3(0.93,0.76,i*0.36))
+		rooftop(center,entry.style)
 		sign_at(center+Vector3(0.99,0.77,0.99),entry.title.to_upper(),accent)
 		if plot.entrance!=World.REPAIR:
 			var step=Vector3(plot.entrance.x,0.015,plot.entrance.y)
