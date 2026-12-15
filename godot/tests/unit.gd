@@ -43,6 +43,12 @@ func _initialize():
 	assert(p.pos==arena.World.REPAIR and p.hp==10)
 	for tile in [arena.World.GATE,arena.World.REPAIR]:
 		assert(not arena.grids[0].get_id_path(arena.World.HOME,tile).is_empty())
+	arena.players.clear()
+	for id in 32:
+		var tile=arena.arrival()
+		assert(not arena.World.blocked(0,tile) and tile!=arena.World.GATE)
+		assert(not arena.players.values().any(func(other): return other.pos==tile))
+		arena.players[id]={pos=tile,zone=0}
 	arena.free()
 	print("Module and respawn checks OK")
 	quit()

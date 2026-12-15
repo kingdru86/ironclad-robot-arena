@@ -33,3 +33,17 @@ wait "$server" || true
 start
 probe reload
 probe denied
+
+export TEST_HOST=${TEST_HOST:-127.0.0.1}
+cp tests/party.gd build/client/
+party() {
+    mkdir -p "$HOME/$1"
+    HOME="$HOME/$1" PILOT="$1" timeout 30 godot --headless --path build/client --script party.gd
+}
+party Atlas &
+atlas=$!
+party Jade &
+jade=$!
+party Nova
+wait "$atlas"
+wait "$jade"

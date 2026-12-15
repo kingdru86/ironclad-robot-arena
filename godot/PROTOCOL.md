@@ -7,6 +7,7 @@ Reliable channel 0 carries request(version int, command String, data String) and
 | Command | Data | Server behavior |
 |---|---|---|
 | login | 64 hex device key, ASCII identifier up to 14 characters, slot 1 or 2, separated by pipes | Verify device hash and exclusive character session |
+| leave | empty | Release the current character before closing the connection |
 | move | x,y decimal tile | Route around blocked cells, one orthogonal step per tick |
 | travel | empty | Switch zones on gate |
 | attack | empty | Hit first adjacent living Raider |

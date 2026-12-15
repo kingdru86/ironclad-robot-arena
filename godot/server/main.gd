@@ -20,11 +20,15 @@ func _ready():
 		push_error("Failed to start arena")
 		get_tree().quit(1)
 		return
+	multiplayer.server_relay = false
 	multiplayer.multiplayer_peer = peer
 	multiplayer.peer_disconnected.connect(disconnect_pilot)
 	for pos in [Vector2i(6,8),Vector2i(12,5),Vector2i(11,13)]:
 		enemies.append({pos=pos, spawn=pos, hp=3, wake=0})
 	print("Arena ready ", port)
+	for address in IP.get_local_addresses():
+		if address.contains(".") and not address.contains(":") and not address.begins_with("127."):
+			print("LAN endpoint candidate ",address,"  UDP ",port)
 
 func _exit_tree():
 	bus.stop()
@@ -38,6 +42,23 @@ func persist(p):
 		push_error("Cannot save character")
 		get_tree().quit(1)
 
+func arrival():
+	var occupied={}
+	for other in players.values():
+		if other.zone==0:
+			occupied[other.pos]=true
+	for tile in [World.HOME,Vector2i(8,8),Vector2i(6,6),Vector2i(8,6)]:
+		if tile not in occupied:
+			return tile
+	# Expand outward for larger parties.
+	for radius in range(0,7,2):
+		for x in range(-radius,radius+1,2):
+			for y in range(-radius,radius+1,2):
+				var tile=World.HOME+Vector2i(x,y)
+				if tile not in occupied and tile!=World.GATE and not World.blocked(0,tile):
+					return tile
+	return World.HOME
+
 func login(id, data):
 	var parts = data.split("|")
 	if parts.size()!=3 or parts[0].length()!=64 or not parts[0].is_valid_hex_number() \
@@ -50,7 +71,10 @@ func login(id, data):
 		notice.rpc_id(id,"Pilot unavailable")
 		return
 	db.records["@"+parts[1]] = proof
-	var row = db.records.get(key,[0,World.HOME.x,World.HOME.y,10,0])
+	var row = db.records.get(key)
+	if row==null:
+		var spawn=arrival()
+		row=[0,spawn.x,spawn.y,10,0]
 	var pos = Vector2i(int(row[1]),int(row[2]))
 	var p = {key=key, zone=int(row[0]), pos=pos, target=pos, hp=int(row[3]),
 		scrap=int(row[4]), wake=tick+15, action=""}
@@ -68,6 +92,9 @@ func receive(id, version, command, data):
 	if not players.has(id):
 		if command=="login":
 			login(id,data)
+		return
+	if command=="leave":
+		disconnect_pilot(id)
 		return
 	var p = players[id]
 	if p.hp<=0:
