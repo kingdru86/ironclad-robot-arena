@@ -72,15 +72,15 @@ func skyline():
 	var top = palette(Color("#713754"),Color("#338bd0"),Color("#060e27"))
 	var horizon = palette(Color("#ffa060"),Color("#d9f6ff"),Color("#293970"))
 	for i in 90:
-		rect(-1200,-72+i*3,2400,3,top.lerp(horizon,i/89.0))
+		rect(-1200,-210+i*4,2400,5,top.lerp(horizon,i/89.0))
 	# Keep sky randomness independent of the seeded city layout.
 	var stars = RandomNumberGenerator.new()
 	stars.seed = 12
 	for i in 175:
-		rect(stars.randi_range(-480,480), stars.randi_range(-64,128), 2,2,Color(0.8,0.9,1,night*stars.randf()))
+		rect(stars.randi_range(-480,480), stars.randi_range(-160,128), 2,2,Color(0.8,0.9,1,night*stars.randf()))
 	for body in [1,-1]:
 		var height = sun * body
-		var pos = Vector2(315 - body*115*sin(TAU*minute/1440.0),112-height*126)
+		var pos = Vector2(245 - body*84*sin(TAU*minute/1440.0),45-height*68)
 		var light = Color("#ffefae") if body==1 else Color("#c8eaff")
 		light.a = smoothstep(-0.28,0.05,height)
 		glow(pos,100,light)
@@ -91,157 +91,158 @@ func skyline():
 	for i in 70:
 		rect(rng.randi_range(-900,900),rng.randi_range(-90,110),rng.randi_range(18,190),3,Color(1,0.94,0.86,0.16-0.14*night))
 	for layer in 3:
-		var shade=[Color("#634261"),Color("#382e4b"),Color("#191e35")][layer]
-		shade = palette(shade,Color("#7faaca").darkened(layer*0.24),Color("#172449").darkened(layer*0.26))
-		for x in range(-1100,1100,42):
-			var y=rng.randi_range(28,180)+layer*85
-			var w=rng.randi_range(40,84)
-			rect(x,y,w,900,shade)
-			rect(x+6,y-12,w-18,14,shade)
-			if rng.randf()<0.55:
-				rect(x+14,y-52,5,44,shade)
-				rect(x+14,y-54,5,3,RED)
-				line(Vector2(x+16,y-38),Vector2(x+38,y),shade)
-			for row in range(y+6,y+350,10):
-				for column in range(x+5,x+w-4,10):
-					if rng.randf()<0.29:
-						rect(column,row,5,3,shade.lerp(GOLD,rng.randf_range(0.1,0.85)*(1.0-day*0.8)))
+		var rock = palette(Color("#995e64"),Color("#628d8d"),Color("#263658")).darkened(layer*0.22)
+		for x in range(-840,880,16):
+			var y = 28+layer*36+sin(x*0.024+layer)*26+rng.randf_range(-12,10)
+			poly([Vector2(x-68,170),Vector2(x-20,y+24),Vector2(x,y),Vector2(x+25,y+16),Vector2(x+58,170)],rock)
+	rect(-840,130,1680,600,Color("#428989")*ambient)
+	for i in 950:
+		rect(rng.randi_range(-800,800),rng.randi_range(132,660),rng.randi_range(4,44),1,Color("#91dbce")*ambient)
 	for side in [-1,1]:
-		for i in 4:
-			var x=side*(325+i*89)
-			var y=496-i*22
-			draw_set_transform(Vector2(x,y))
-			stack(0,0,78+i*8,17)
-			slab(Vector2(0,100),60,100,STEEL.darkened(0.45))
-			for k in 6:
-				rect(-18,k*8+12,36,3,GOLD if k%3==0 else STEEL)
+		for i in 13:
+			slab(Vector2(side*(i*52+24),i*21+24),76,10,Color("#538454"))
+		for i in 13:
+			tree(Vector2(side*(i*52+24),i*21+15),i%4==1,0.9)
+
+const WOOD = Color("#802d21")
+const TRIM = Color("#efbd63")
+const JADE = Color("#326667")
+
+func tree(at,blossom,scale_factor):
+	draw_set_transform(at,0,Vector2.ONE*scale_factor)
+	var bark = Color("#48302d")*ambient
+	line(Vector2.ZERO,Vector2(-5,-40),bark,9)
+	for j in [-1,1]:
+		line(Vector2(-3,-21),Vector2(j*23,-45),bark,5)
+		line(Vector2(-2,-7),Vector2(j*12,0),bark,3)
+	var foliage = Color("#e7859a") if blossom else Color("#47804e")
+	for center in [Vector2(-25,-42),Vector2(22,-48),Vector2(0,-63),Vector2(1,-44)]:
+		for i in 40:
+			var offset=Vector2(rng.randf_range(-19,19),rng.randf_range(-12,12))
+			var shade = foliage.darkened(0.34) if i<18 else foliage.lightened(rng.randf_range(0,0.38))
+			draw_circle(center+offset+Vector2(0,7 if i<18 else -3),rng.randf_range(3,10),shade*ambient)
+		for i in 18:
+			rect(center.x+rng.randf_range(-22,22),center.y+rng.randf_range(-17,3),3,2,foliage.lightened(0.6)*ambient)
 	draw_set_transform(Vector2.ZERO)
 
-func stack(x,y,h,w):
-	rect(x-w,y-h,2*w,h,INK)
-	rect(x-w+3,y-h,w,h,STEEL)
-	rect(x-w+4,y-h,3,h,Color("#89949b"))
-	for dy in [0,10,h-12]:
-		rect(x-w-2,y-h+dy,w*2+4,6,INK)
-		rect(x-w,y-h+dy,w*2,3,RED if dy==0 else STEEL)
-	glow(Vector2(x,y-h),w*2,GOLD)
-	if w<17:
-		return
-	for i in 10:
-		draw_circle(Vector2(x+i*3,y-h-9-i*6),5+i,Color("#97819a35"))
+func lantern(p):
+	line(p+Vector2.UP*13,p+Vector2.DOWN*15,TRIM,1)
+	draw_circle(p,7,Color("#9e2720"))
+	draw_circle(p,5,Color("#ff5c32"))
+	rect(p.x-2,p.y-5,3,10,Color("#ffca69"))
+	for y in [-8,6]:
+		rect(p.x-4,p.y+y,8,2,TRIM)
+	glow(p,30+night*16,RED)
 
-func deck():
-	var lamps = []
-	slab(Vector2(0,300),512,60,INK)
-	for i in 16:
-		for side in [-1,1]:
-			var at=Vector2(side*(i*32+16),488-i*16)
-			slab(at,16,14,STEEL)
-			line(at+Vector2(0,14),at+Vector2(0,45),STEEL,6)
-			line(at+Vector2(0,22),at+Vector2(side*24,10),GOLD,3)
-	for y in World.SIZE:
-		for x in World.SIZE:
-			var p=Vector2i(x,y)
+func courtyard():
+	slab(Vector2(0,270),510,30,Color("#676359"))
+	for y in range(1,15):
+		for x in range(1,15):
 			var at=Vector2((x-y)*32,(x+y)*16)
-			var road=y in [7,8] or x in [6,7]
-			var c=Color("#405066") if road else Color("#6a7987")
-			c=c.lightened(rng.randf_range(0,0.07))
-			slab(at,31,0,c)
-			if x in [0,15] or y in [0,15]:
-				slab(at,32,12,STEEL)
-				slab(at+Vector2.UP*12,25,2,INK)
-				if (x+y)%3==0:
-					slab(at+Vector2.UP*14,10,14,STEEL)
-					slab(at+Vector2.UP*28,9,5,GOLD)
-					lamps.append(at)
-			elif not road:
-				for j in [-1,1]:
-					rect(at.x+j*21,at.y,2,2,INK)
-				if (x+3*y)%7==0:
-					for j in range(-2,3):
-						line(at+Vector2(j*4-6,j*2+3),at+Vector2(j*4+6,j*2-3),INK)
-	for side in [-1,1]:
-		for i in range(-6,7):
-			var center=Vector2(i*32,240+i*16)
-			var a=center+Vector2(side*30,-side*15)
-			line(a-Vector2(13,6.5),a+Vector2(13,6.5),GOLD,3)
-			var b=Vector2(-i*32-32,224+i*16)+Vector2(side*30,side*15)
-			line(b-Vector2(-13,6.5),b+Vector2(-13,6.5),GOLD,3)
-	for i in range(8,12):
-		var at=Vector2((i-8)*32,i*16+128)
-		line(at+Vector2(-8,0),at+Vector2(6,3),ICE,3)
-		line(at+Vector2(6,3),at+Vector2(0,-5),ICE,3)
+			var road=x in [6,7,8] or y in [7,8,9]
+			var base=Color("#baa987") if road else Color("#85917a")
+			for d in [Vector2(-16,0),Vector2(0,-8),Vector2(16,0),Vector2(0,8)]:
+				var c=base.lightened(rng.randf_range(0,0.19))*ambient
+				var a=at+d
+				var l=a-Vector2(16,0)
+				var r=a+Vector2(16,0)
+				var f=a+Vector2(0,8)
+				poly([l,a-Vector2(0,8),r,f],c)
+				draw_polyline(PackedVector2Array([l,f,r]),c.darkened(0.24),1)
+				for n in 3:
+					rect(a.x+rng.randf_range(-7,7),a.y+rng.randf_range(-4,4),2,1,c.darkened(0.12))
+			if not road and (x+y)%3==0:
+				for i in 18:
+					var t=Vector2(rng.randf_range(-19,19),rng.randf_range(-6,6))
+					line(at+t,at+t+Vector2(t.x*0.15,-rng.randf_range(2,7)),Color("#627c46")*ambient,2)
+	# Inlaid compass at the crossing.
+	draw_set_transform(Vector2(0,240),0,Vector2(1,0.5))
+	for r in [55,51,34,30]:
+		draw_arc(Vector2.ZERO,r,0,TAU,48,Color("#735331")*ambient,2)
+	for i in 16:
+		var v=Vector2.RIGHT.rotated(TAU*i/16)
+		var edge=v.orthogonal()*5
+		poly([edge,v*(48 if i%2==0 else 28),-edge],Color("#a46e35")*ambient)
+	draw_circle(Vector2.ZERO,10,TRIM*ambient)
+	draw_set_transform(Vector2.ZERO)
 
-	for at in lamps:
-		glow(at+Vector2.UP*32,25+night*18,GOLD)
-		glow(at.lerp(Vector2(0,240),0.1),51,Color(GOLD,night*0.58))
+func wall(front):
+	for i in (range(15,-1,-1) if front else range(16)):
+		for side in [-1,1]:
+			var at=Vector2(side*i*32,480-i*16 if front else i*16)
+			var h=12 if front else 28
+			slab(at,32,h,Color("#8d8674"))
+			slab(at-Vector2(0,h),33,4,JADE)
+			if i%3==0:
+				slab(at-Vector2(0,h+4),12,10,Color("#c2b49a"))
+				lantern(at-Vector2(0,h+23))
+
+# Sweep up the outer corners and let the ridge bow between tile ribs.
+func eave(p,w,roof_color):
+	var peak=p+Vector2(0,-w*0.67)
+	for side in [-1,1]:
+		var last=p+Vector2(0,w*0.23)
+		for i in range(1,21):
+			var t=i/20.0
+			var edge=p+Vector2(side*w*t,w*(0.23-0.26*t-0.18*pow(t,6)))
+			var shade=roof_color.darkened(0.26 if side==1 else 0.0)*ambient
+			poly([peak,last,edge],shade)
+			line(peak,edge,shade.lightened(0.13),1)
+			line(last,edge,INK,5)
+			line(last-Vector2(0,2),edge-Vector2(0,2),TRIM*ambient,1.6)
+			last=edge
+		line(last,last+Vector2(side*4,-6),TRIM*ambient,3)
+		draw_circle(last+Vector2(side*4,-6),2,TRIM)
+	line(peak,p+Vector2(0,w*0.22),roof_color.lightened(0.3)*ambient,3)
+	draw_circle(peak,3,TRIM)
+
+func hall(at,title,c,tiers,roof_color):
+	var shift=Vector2(-0.72+0.32*sin(TAU*minute/1440.0),0.55)*(26+tiers*13)*(1.5-sun)
+	var corners=PackedVector2Array()
+	for corner in [Vector2(-62,0),Vector2(62,0),Vector2(0,-31),Vector2(0,31)]:
+		corners.append(at+corner)
+		corners.append(at+corner+shift)
+	poly(Geometry2D.convex_hull(corners),Color(0.04,0.06,0.16,0.32*smoothstep(0,0.23,sun)))
+	glow(at,95,Color(c,night*0.6))
+	slab(at,64,7,Color("#978c7b"))
+	slab(at-Vector2(0,7),59,4,Color("#dac6a6"))
+	for tier in tiers:
+		var w=52-tier*12
+		var p=at-Vector2(0,11+tier*34)
+		slab(p,w,39,WOOD)
+		for side in [-1,1]:
+			for i in range(3,w-3,4):
+				var foot=p+Vector2(side*i,(w-i)*0.5)
+				var timber=i%16==3
+				line(foot-Vector2(0,6),foot-Vector2(0,32),WOOD*ambient if timber else palette(Color("#ffc578"),Color("#d99c5f"),Color("#ffcb75")),3)
+				if timber:
+					line(foot,foot-Vector2(0,36),TRIM*ambient,1)
+				for y in [8,18,27]:
+					var rail=foot-Vector2(0,y)
+					line(rail,rail+Vector2(side*4,-2),WOOD*ambient,2)
+			lantern(p+Vector2(side*(w+3),-16))
+		eave(p-Vector2(0,30),w+17,roof_color)
+	if title=="FOUNDRY":
+		for side in [-1,1]:
+			var pole=at+Vector2(side*59,10)
+			line(pole,pole+Vector2.UP*52,TRIM*ambient,2)
+			var a=pole+Vector2.UP*48
+			var b=a+Vector2(side*15,0)
+			poly([a,b,b+Vector2(0,32),a+Vector2(side*7,26),a+Vector2(0,32)],Color("#bc3426")*ambient)
+			draw_arc(a+Vector2(side*7.5,13),5,0,TAU,4,TRIM,2)
+	if title=="DEPOT":
+		for side in [-1,1]:
+			var box=at+Vector2(side*41,12)
+			slab(box,13,10,Color("#a35b2c"))
+			slab(box+Vector2.UP*10,12,2,TRIM)
+			slab(box+Vector2.UP*12,9,1,WOOD)
+	signboard(at-Vector2(0,8),title,c)
 
 func signboard(p,title,c):
 	var w=title.length()*8+18
 	draw_rect(Rect2(p-Vector2(w/2,10),Vector2(w,20)),INK)
 	draw_line(p+Vector2(-w/2,10),p+Vector2(w/2,10),c,2)
 	draw_string(ThemeDB.fallback_font,p+Vector2(-w/2,5),title,HORIZONTAL_ALIGNMENT_CENTER,w,12,c)
-
-func building(at,title,c,h):
-	# The sun crosses the southern sky, casting longer shadows at low angles.
-	var length = h*(1.5-sun)
-	var shift = Vector2(-0.72 + 0.32*sin(TAU*minute/1440.0),0.55)*length
-	var corners = PackedVector2Array()
-	for corner in [Vector2(-62,0),Vector2(62,0),Vector2(0,-31),Vector2(0,31)]:
-		corners.append(at+corner)
-		corners.append(at+corner+shift)
-	poly(Geometry2D.convex_hull(corners), Color(0.04,0.06,0.16,0.32*smoothstep(0,0.23,sun)))
-	glow(at,100,Color(c,0.75*night))
-	draw_set_transform(at)
-	slab(Vector2.ZERO,64,8,INK)
-	slab(Vector2(0,-8),59,h,STEEL)
-	for side in [-1,1]:
-		for i in range(5,56,10):
-			var base=Vector2(i*side,18-i*0.5)
-			line(base,base+Vector2.UP*(h-4),INK,5)
-			for j in range(10,h-4,12):
-				var a=base+Vector2.UP*j
-				line(a,a+Vector2(6*side,-3),c if rng.randf()>0.27 else STEEL,4)
-		for i in [1,55]:
-			var a=Vector2(i*side,22-i*0.5)
-			line(a,a+Vector2.UP*h,Color("#728799"),4)
-	var roof=Vector2(0,-h-8)
-	slab(roof,63,5,INK)
-	slab(roof+Vector2.UP*5,61,3,c)
-	slab(roof+Vector2.UP*8,62,5,STEEL)
-	slab(roof+Vector2.UP*13,51,1,INK)
-	draw_set_transform(at+roof+Vector2.UP*15)
-	match title:
-		"FOUNDRY":
-			stack(-25,0,58,10)
-			stack(0,-8,78,11)
-			stack(25,0,46,9)
-			slab(Vector2(0,14),23,17,STEEL)
-			for i in 4:
-				rect(-12,3+i*3,24,2,GOLD)
-			glow(Vector2(0,7),38,RED)
-		"REPAIR":
-			slab(Vector2.ZERO,34,18,STEEL)
-			rect(-18,-41,36,36,INK)
-			rect(-13,-28,26,9,c)
-			rect(-4,-37,9,27,c)
-			glow(Vector2(0,-24),33,c)
-		"RELAY":
-			slab(Vector2.ZERO,24,16,STEEL)
-			for j in [-1,1]:
-				line(Vector2(j*15,0),Vector2(0,-77),STEEL,5)
-			for j in range(3):
-				slab(Vector2(0,-16-j*16),16-j*3,5,c)
-			rect(-2,-82,4,12,c)
-			glow(Vector2(0,-79),25,c)
-		"DEPOT":
-			for j in [-1,1]:
-				slab(Vector2(j*21,0),20,16,GOLD)
-				slab(Vector2(j*21,-16),16,2,STEEL)
-			slab(Vector2(0,-14),18,17,Color("#b35638"))
-	draw_set_transform(at)
-	signboard(Vector2(0,-h+7),title,c)
-	draw_set_transform(Vector2.ZERO)
 
 func pad(tile,c):
 	var at=Vector2((tile.x-tile.y)*32,(tile.x+tile.y)*16)
@@ -259,15 +260,33 @@ func pad(tile,c):
 			slab(p+Vector2.UP*42,8,7,c)
 			line(p,p+Vector2.UP*36,c,3)
 			glow(p+Vector2.UP*44,22,c)
+		line(at+Vector2(-46,-49),at+Vector2(46,-49),WOOD,7)
+		line(at+Vector2(-48,-53),at+Vector2(48,-53),TRIM,2)
+		for side in [-1,1]:
+			lantern(at+Vector2(side*43,-36))
 		signboard(at+Vector2.UP*64,"WASTELANDS",c)
 
 func _draw():
 	rng.seed=79
 	skyline()
-	deck()
-	building(Vector2(0,144),"FOUNDRY",GOLD,52)
-	building(Vector2(-224,256),"REPAIR",MINT,36)
-	building(Vector2(160,224),"RELAY",ICE,40)
-	building(Vector2(-64,336),"DEPOT",GOLD,21)
+	courtyard()
+	wall(false)
+	for side in [-1,1]:
+		for i in [3,8,12]:
+			tree(Vector2(side*i*32,i*16),i!=3,0.87)
+	for i in range(1,4):
+		var a=Vector2(i*32,240+i*16)
+		draw_polyline(PackedVector2Array([a+Vector2(-6,1),a+Vector2(6,3),a+Vector2(1,-5)]),Color("#277e82") if day>0.5 else ICE,2)
+	hall(Vector2(0,144),"FOUNDRY",GOLD,3,JADE)
+	hall(Vector2(160,224),"RELAY",ICE,2,Color("#425781"))
+	hall(Vector2(-224,256),"REPAIR",MINT,1,JADE)
+	hall(Vector2(-64,336),"DEPOT",GOLD,1,Color("#a3462e"))
 	pad(World.REPAIR,MINT)
 	pad(World.GATE,ICE)
+	wall(true)
+	for side in [-1,1]:
+		for i in [3,7,11,14]:
+			var base=Vector2(side*i*32,540-i*16)
+			slab(base+Vector2.DOWN*9,44,9,Color("#554f49"))
+			slab(base,39,2,Color("#7a9654"))
+			tree(Vector2(side*i*32,540-i*16),i%3!=2,0.88)

@@ -8,15 +8,11 @@ func _process(delta):
 		queue_redraw()
 
 func _draw():
-	for chimney in [Vector2(-25,11),Vector2(0,-17),Vector2(25,23)]:
-		for i in 9:
-			var age = fmod(time*0.36 + i/9.0 + chimney.x*0.01 + 1,1.0)
-			var drift = Vector2(age*38 + sin(age*9+time)*3,-age*68)
-			draw_circle(chimney+drift,4+age*12,Color(0.8,0.73,0.8,0.19*(1-age)))
-	for i in 16:
-		var phase = fmod(time*0.5+i*0.37,1.0)
-		var spark = Vector2(sin(i*63.1+phase)*16,78-phase*45)
-		draw_rect(Rect2(spark,Vector2(2,2)),Color(1,0.7,0.28,1-phase))
+	for i in 48:
+		var age = fmod(time*0.08+i*0.37,1.0)
+		var x = (i*173)%960-480+age*95+sin(age*13+i)*13
+		var y = (i*79)%350-105+age*215
+		draw_rect(Rect2(x,y,3,2),Color(1,0.74,0.8,sin(age*PI)))
 	for i in 3:
 		var height = fmod(time*18+i*13,39)
 		var p = Vector2(128,315-height)

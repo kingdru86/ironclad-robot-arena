@@ -95,7 +95,11 @@ func display(frame):
 	state=frame
 	var me=state.pilots[state.me]
 	foundry.visible=state.zone==0
-	camera.position=Vector2(0,235) if foundry.visible else project(me[0])
+	camera.zoom=Vector2.ONE*1.15 if foundry.visible else Vector2.ONE
+	camera.position=project(me[0])
+	if foundry.visible:
+		camera.position=(camera.position-Vector2(0,35)).clamp(Vector2(-290,125),Vector2(290,330))
+		camera.position.x=sign(camera.position.x)*max(abs(camera.position.x)-65,0)
 	hud.text="%s    /    %s     •     HP %d/10     •     Scrap %d" % [
 		World.MAPS[state.zone].to_upper(),state.me,me[1],state.scrap]
 	if foundry.visible:
@@ -135,6 +139,7 @@ func _process(delta):
 		send("attack")
 
 func caption(at,word):
+	draw_rect(Rect2(at+Vector2(-word.length()*4-5,-53),Vector2(word.length()*8+10,17)),Color("#101526bc"))
 	draw_string(ThemeDB.fallback_font,at+Vector2(-80,-39),word,HORIZONTAL_ALIGNMENT_CENTER,160,13)
 
 func robot(at,tint,hp,tag):
