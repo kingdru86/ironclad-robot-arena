@@ -85,10 +85,20 @@ func login(id, data):
 	if int(row[0])==0:
 		pos=World.restore_city(pos,row.size()==5)
 	var p = {key=key, zone=int(row[0]), pos=pos, target=pos, hp=int(row[3]),
-		scrap=int(row[4]), wake=tick+15, action=""}
+		scrap=int(row[4]), class_id=class_for(key), wake=tick+15, action=""}
 	players[id] = p
 	persist(p)
 	notice.rpc_id(id,"Welcome "+key)
+
+func class_for(key: String) -> String:
+	var classes=["Warrior","Trojan","Archer","Mage"]
+	return classes[absi(key.hash())%classes.size()]
+
+func level_for(p) -> int:
+	return 1+int(p.scrap/5)
+
+func gear_for(p) -> String:
+	return "endgame" if level_for(p)>=4 else ("reinforced" if level_for(p)>=2 else "starter")
 
 func receive(id, version, command, data):
 	limits[id] = limits.get(id,0)+1
@@ -237,6 +247,6 @@ func _process(delta):
 		var visible={}
 		for other in players.values():
 			if other.zone==p.zone:
-				visible[other.key]=[other.pos,other.hp]
+				visible[other.key]=[other.pos,other.hp,other.get("class_id",class_for(other.key)),level_for(other),gear_for(other)]
 		snapshot.rpc_id(id,{minute=minute, me=p.key, zone=p.zone, pilots=visible, scrap=p.scrap,
 			stalls=stalls if p.zone==0 else {}, bots=enemies if p.zone==1 else [], loot=drops if p.zone==1 else []})

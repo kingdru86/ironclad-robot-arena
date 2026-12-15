@@ -173,11 +173,14 @@ func update_frame(s):
 		var index = seen.get(p[0],0)
 		seen[p[0]]=index+1
 		var offset = camera.basis.x*(index-(counts[p[0]]-1)*0.5)*0.63
-		actor(used,tag,point(p[0])+offset,p[1],Color.AQUAMARINE if tag==s.me else Color.ORANGE,tag)
+		var archetype=p[2] if p.size()>2 else "Warrior"
+		var rank=int(p[3]) if p.size()>3 else 1
+		var tier=p[4] if p.size()>4 else "starter"
+		actor(used,tag,point(p[0])+offset,p[1],Color.AQUAMARINE if tag==s.me else Color.ORANGE,tag,archetype,rank,tier)
 	for i in s.bots.size():
 		var bot = s.bots[i]
 		if bot.hp:
-			actor(used,"#"+str(i),point(bot.pos),bot.hp*10.0/3,Color.TOMATO,"Raider")
+			actor(used,"#"+str(i),point(bot.pos),bot.hp*10.0/3,Color.TOMATO,"Raider","Raider",1,"starter")
 	for i in s.loot.size():
 		actor(used,"$"+str(i),point(s.loot[i].pos),10,Color.GOLD,"")
 	for key in actors.keys():
@@ -185,16 +188,19 @@ func update_frame(s):
 			actors[key].queue_free()
 			actors.erase(key)
 
-func actor(used,key,pos,hp,tint,tag):
+func actor(used,key,pos,hp,tint,tag,archetype="Warrior",rank=1,tier="starter"):
 	used[key]=true
 	if not actors.has(key):
 		var unit = preload("unit.gd").new()
 		add_child(unit)
-		unit.setup(tint,tag)
+		unit.setup(tint,tag,archetype,rank,tier)
 		unit.position=pos
 		actors[key]=unit
 	var unit = actors[key]
+	unit.refresh_profile(tint,tag,archetype,rank,tier)
 	unit.target=pos
+	if tag=="#0" and hp<30:
+		unit.attack()
 	if unit.position.distance_to(pos)>1.6:
 		unit.position=pos
 	unit.health(hp)
