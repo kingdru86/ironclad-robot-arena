@@ -18,6 +18,7 @@ var host = LineEdit.new()
 var port_field = LineEdit.new()
 var enter = Button.new()
 var roster = Label.new()
+var profile = Label.new()
 var touch_mode = OS.has_feature("mobile") or "--touch" in OS.get_cmdline_user_args()
 var controls = HBoxContainer.new()
 var strike: Button
@@ -104,6 +105,10 @@ func _ready():
 	enter.pressed.connect(join)
 	pilot.text_submitted.connect(func(_id): join())
 	layer.add_child(roster)
+	profile.position=Vector2(700,14)
+	profile.custom_minimum_size=Vector2(240,70)
+	profile.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
+	layer.add_child(profile)
 	roster.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	roster.grow_horizontal=Control.GROW_DIRECTION_BEGIN
 	roster.position=Vector2(945,14)
@@ -197,6 +202,7 @@ func status(message):
 	if not message.begins_with("Welcome "):
 		peer.close.call_deferred()
 		roster.hide()
+		profile.hide()
 		controls.hide()
 		return_button.hide()
 		routes.hide()
@@ -261,6 +267,11 @@ func display(frame):
 		hud.text += "     •     %02d:%02d" % [minute / 60, minute % 60]
 	guide.show()
 	roster.show()
+	profile.show()
+	var archetype=me[2] if me.size()>2 else "Warrior"
+	var rank=me[3] if me.size()>3 else 1
+	var tier=me[4] if me.size()>4 else "starter"
+	profile.text="PAPER DOLL\n"+archetype+"  Lv"+str(rank)+"\nGear: "+tier.to_upper()
 	update_roster()
 	guide.text="Click or WASD   Move      E   Travel      Green cross   Auto-repair" if state.zone==0 else "Click or WASD   Move      Space   Strike      F   Collect      E   Travel"
 	if touch_mode:
@@ -293,7 +304,10 @@ func update_roster():
 		roster.text="%d here" % names.size()
 	if show_names or Input.is_key_pressed(KEY_TAB):
 		for i in names.size():
-			roster.text+=("\n" if i%2==0 else "     ")+names[i]+(" (you)" if names[i]==state.me else "")
+			var pilot=state.pilots[names[i]]
+			var archetype=pilot[2] if pilot.size()>2 else "Warrior"
+			var rank=pilot[3] if pilot.size()>3 else 1
+			roster.text+=("\n" if i%2==0 else "     ")+names[i]+"  Lv"+str(rank)+"  "+archetype+(" (you)" if names[i]==state.me else "")
 
 func _input(event):
 	if event is InputEventKey and not event.echo:
@@ -333,3 +347,4 @@ func _process(delta):
 			break
 	if Input.is_key_pressed(KEY_SPACE) or (touch_mode and strike.button_pressed):
 		send("attack")
+		scene.trigger_attack()

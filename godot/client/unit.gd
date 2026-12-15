@@ -1,55 +1,93 @@
 extends Node3D
 
+# Reusable paper-doll actor. New classes, gear tiers and cosmetics can add a
+# palette or a layer without changing world_view.gd or the network protocol.
 var target := Vector3.ZERO
 var tag_text := ""
+var class_id := "Warrior"
+var level := 1
+var gear := "starter"
 var sprite := Sprite3D.new()
 var label := Label3D.new()
+var phase := 0.0
+var attack_flash := 0.0
 
-func setup(tint,tag):
-	var pixels = [
-		"....wwww....",
-		"..wttttttw..",
-		"w.tttttttt.w",
-		"t.dddddddd.t",
-		"t.dwwwwwwd.t",
-		"..stttttts..",
-		".wwssssssww.",
-		"tttttwwttttt",
-		"ssdtwwwwtdss",
-		"ttdttwwttdtt",
-		"ss.sssss..ss",
-		"..ttt..ttt..",
-		".ssss..ssss."
-	]
-	if tag.is_empty():
-		pixels=["..tt..",".twwt.","twwttt","ttttss",".tsss.","..ss.."]
-	var image=Image.create(pixels[0].length(),pixels.size(),false,Image.FORMAT_RGBA8)
-	var colors={"w":Color.WHITE,"t":tint,"d":Color("#101627"),"s":tint.darkened(0.5),".":Color.TRANSPARENT}
-	for y in pixels.size():
-		for x in pixels[y].length():
-			image.set_pixel(x,y,colors[pixels[y][x]])
-	sprite.texture=ImageTexture.create_from_image(image)
-	sprite.texture_filter=BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	sprite.billboard=BaseMaterial3D.BILLBOARD_FIXED_Y
-	sprite.pixel_size=0.06
-	sprite.position.y=image.get_height()*0.03
-	sprite.alpha_cut=SpriteBase3D.ALPHA_CUT_DISCARD
-	sprite.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+const CLASS_COLORS={"Warrior":Color("#d45b4d"),"Trojan":Color("#d79a38"),"Archer":Color("#46a77b"),"Mage":Color("#8064d9"),"Raider":Color("#c74655")}
+
+func setup(tint, tag, archetype="Warrior", rank=1, tier="starter"):
+	for child in get_children():
+		remove_child(child)
+		child.free()
+	sprite=Sprite3D.new()
+	label=Label3D.new()
+	tag_text=tag; class_id=archetype if not archetype.is_empty() else "Warrior"; level=rank; gear=tier
+	var accent=CLASS_COLORS.get(class_id,tint)
+	var atlas=Image.create(22*4,26,false,Image.FORMAT_RGBA8)
+	for frame in 4: paint_frame(atlas,frame,accent)
+	sprite.texture=ImageTexture.create_from_image(atlas)
+	sprite.hframes=4; sprite.frame=0; sprite.texture_filter=BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	sprite.billboard=BaseMaterial3D.BILLBOARD_FIXED_Y; sprite.pixel_size=0.055; sprite.position.y=0.64
+	sprite.alpha_cut=SpriteBase3D.ALPHA_CUT_DISCARD; sprite.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	add_child(sprite)
-	label.billboard=BaseMaterial3D.BILLBOARD_ENABLED
-	label.no_depth_test=true
-	label.pixel_size=0.006
-	label.font_size=42
-	label.position.y=1.12
-	tag_text=tag
-	label.outline_size=11
-	add_child(label)
+	label.billboard=BaseMaterial3D.BILLBOARD_ENABLED; label.no_depth_test=true; label.pixel_size=0.0052
+	label.font_size=38; label.position.y=1.38; label.outline_size=12; add_child(label)
+
+func refresh_profile(tint, tag, archetype, rank, tier):
+	if class_id!=archetype or level!=rank or gear!=tier:
+		setup(tint,tag,archetype,rank,tier)
+
+func paint_frame(image: Image, frame: int, accent: Color):
+	var ox=frame*22; var ink=Color("#111827"); var skin=Color("#f1b18b")
+	var metal=Color("#d7e4eb") if gear=="starter" else (Color("#8bd6d1") if gear=="reinforced" else Color("#f6c95b"))
+	var dark=accent.darkened(0.42); var cloth=accent.lightened(0.16)
+	var px=func(x,y,c): image.set_pixel(ox+x,y,c)
+	for x in range(5,17): px.call(x,3,ink)
+	for x in range(7,15): px.call(x,4,ink); px.call(x,5,skin); px.call(x,6,skin)
+	for x in range(6,16): px.call(x,7,skin); px.call(x,8,ink if x in [6,15] else dark)
+	px.call(9,6,ink); px.call(12,6,ink)
+	if class_id in ["Warrior","Trojan"]:
+		for x in range(5,17): px.call(x,3,metal)
+		px.call(4,4,metal); px.call(17,4,metal)
+	if class_id=="Mage":
+		for x in range(4,18): px.call(x,3,Color("#44327c"))
+		for x in range(6,16): px.call(x,2,Color("#704ed0"))
+		px.call(11,0,Color("#ffd35b")); px.call(11,1,Color("#ffd35b"))
+	if class_id=="Archer":
+		for x in range(5,17): px.call(x,3,Color("#3a6e53"))
+		px.call(4,4,Color("#3a6e53")); px.call(17,4,Color("#3a6e53"))
+	var left=5 if class_id=="Trojan" else 7; var right=17 if class_id=="Trojan" else 15
+	for y in range(9,17):
+		for x in range(left,right+1): px.call(x,y,ink if x in [left,right] else (metal if y<13 else cloth))
+	if class_id=="Mage":
+		for y in range(12,19):
+			for x in range(4,18):
+				if abs(x-11)<=y-11: px.call(x,y,cloth if x%2 else dark)
+	if class_id=="Archer":
+		for y in range(11,19): px.call(7,y,ink); px.call(15,y,ink)
+	if class_id in ["Warrior","Trojan"]:
+		for y in range(9,18): px.call(3,y,metal if gear!="starter" else ink)
+		px.call(2,8,metal); px.call(2,18,metal)
+	elif class_id=="Archer":
+		for y in range(8,20): px.call(18,y,Color("#8a542e"))
+		px.call(17,8,Color("#e8c56e")); px.call(19,8,Color("#e8c56e"))
+	else:
+		px.call(18,10,Color("#ffdb62")); px.call(18,11,Color("#ffdb62"))
+	var stride=1 if frame%2==1 else 0
+	for y in range(18,24):
+		px.call(8-stride,y,metal if gear=="endgame" else ink); px.call(13+stride,y,metal if gear=="endgame" else ink)
+	px.call(4,12,ink); px.call(17,12,ink)
 
 func health(hp):
 	sprite.visible=hp>0
 	if not tag_text.is_empty():
-		label.text=tag_text+"\n"+"━".repeat(clampi(ceili(hp/2.0),0,5))
+		label.text=tag_text+"  Lv"+str(level)+"  "+class_id+"\n"+"━".repeat(clampi(ceili(hp/2.0),0,5))
 		label.modulate=Color.WHITE if hp>3 else Color.SALMON
 
+func attack(): attack_flash=0.28
+
 func _process(delta):
-	position=position.move_toward(target,delta*5.5)
+	var moving=position.distance_to(target)>0.03
+	position=position.move_toward(target,delta*5.5); phase+=delta*(8.0 if moving else 2.0)
+	if attack_flash>0: attack_flash-=delta; sprite.modulate=Color("#fff1bd")
+	else: sprite.modulate=Color.WHITE
+	sprite.frame=2 if attack_flash>0 else (int(phase)%4 if moving else int(phase*0.5)%2)
