@@ -2,7 +2,6 @@ extends Node2D
 
 const World = preload("res://shared/world.gd")
 const INK = Color("#10172a")
-const STEEL = Color("#42546b")
 const GOLD = Color("#ffad51")
 const ICE = Color("#5beaff")
 const MINT = Color("#68ffbe")
@@ -39,7 +38,7 @@ func _ready():
 	halo.gradient = Gradient.new()
 	halo.gradient.offsets = PackedFloat32Array([0,0.3,0.65,1])
 	halo.gradient.colors = PackedColorArray([Color.WHITE,Color(1,1,1,0.62),Color(1,1,1,0.18),Color(1,1,1,0)])
-	add_child(preload("foundry_fx.gd").new())
+
 
 func rect(x,y,w,h,c):
 	draw_rect(Rect2(x,y,w,h),c)
@@ -104,7 +103,6 @@ func skyline():
 		for i in 13:
 			tree(Vector2(side*(i*52+24),i*21+15),i%4==1,0.9)
 
-const WOOD = Color("#802d21")
 const TRIM = Color("#efbd63")
 const JADE = Color("#326667")
 
@@ -177,73 +175,6 @@ func wall(front):
 				slab(at-Vector2(0,h+4),12,10,Color("#c2b49a"))
 				lantern(at-Vector2(0,h+23))
 
-# Sweep up the outer corners and let the ridge bow between tile ribs.
-func eave(p,w,roof_color):
-	var peak=p+Vector2(0,-w*0.67)
-	for side in [-1,1]:
-		var last=p+Vector2(0,w*0.23)
-		for i in range(1,21):
-			var t=i/20.0
-			var edge=p+Vector2(side*w*t,w*(0.23-0.26*t-0.18*pow(t,6)))
-			var shade=roof_color.darkened(0.26 if side==1 else 0.0)*ambient
-			poly([peak,last,edge],shade)
-			line(peak,edge,shade.lightened(0.13),1)
-			line(last,edge,INK,5)
-			line(last-Vector2(0,2),edge-Vector2(0,2),TRIM*ambient,1.6)
-			last=edge
-		line(last,last+Vector2(side*4,-6),TRIM*ambient,3)
-		draw_circle(last+Vector2(side*4,-6),2,TRIM)
-	line(peak,p+Vector2(0,w*0.22),roof_color.lightened(0.3)*ambient,3)
-	draw_circle(peak,3,TRIM)
-
-func hall(at,title,c,tiers,roof_color):
-	var shift=Vector2(-0.72+0.32*sin(TAU*minute/1440.0),0.55)*(26+tiers*13)*(1.5-sun)
-	var corners=PackedVector2Array()
-	for corner in [Vector2(-62,0),Vector2(62,0),Vector2(0,-31),Vector2(0,31)]:
-		corners.append(at+corner)
-		corners.append(at+corner+shift)
-	poly(Geometry2D.convex_hull(corners),Color(0.04,0.06,0.16,0.32*smoothstep(0,0.23,sun)))
-	glow(at,95,Color(c,night*0.6))
-	slab(at,64,7,Color("#978c7b"))
-	slab(at-Vector2(0,7),59,4,Color("#dac6a6"))
-	for tier in tiers:
-		var w=52-tier*12
-		var p=at-Vector2(0,11+tier*34)
-		slab(p,w,39,WOOD)
-		for side in [-1,1]:
-			for i in range(3,w-3,4):
-				var foot=p+Vector2(side*i,(w-i)*0.5)
-				var timber=i%16==3
-				line(foot-Vector2(0,6),foot-Vector2(0,32),WOOD*ambient if timber else palette(Color("#ffc578"),Color("#d99c5f"),Color("#ffcb75")),3)
-				if timber:
-					line(foot,foot-Vector2(0,36),TRIM*ambient,1)
-				for y in [8,18,27]:
-					var rail=foot-Vector2(0,y)
-					line(rail,rail+Vector2(side*4,-2),WOOD*ambient,2)
-			lantern(p+Vector2(side*(w+3),-16))
-		eave(p-Vector2(0,30),w+17,roof_color)
-	if title=="FOUNDRY":
-		for side in [-1,1]:
-			var pole=at+Vector2(side*59,10)
-			line(pole,pole+Vector2.UP*52,TRIM*ambient,2)
-			var a=pole+Vector2.UP*48
-			var b=a+Vector2(side*15,0)
-			poly([a,b,b+Vector2(0,32),a+Vector2(side*7,26),a+Vector2(0,32)],Color("#bc3426")*ambient)
-			draw_arc(a+Vector2(side*7.5,13),5,0,TAU,4,TRIM,2)
-	if title=="DEPOT":
-		for side in [-1,1]:
-			var box=at+Vector2(side*41,12)
-			slab(box,13,10,Color("#a35b2c"))
-			slab(box+Vector2.UP*10,12,2,TRIM)
-			slab(box+Vector2.UP*12,9,1,WOOD)
-	signboard(at-Vector2(0,8),title,c)
-
-func signboard(p,title,c):
-	var w=title.length()*8+18
-	draw_rect(Rect2(p-Vector2(w/2,10),Vector2(w,20)),INK)
-	draw_line(p+Vector2(-w/2,10),p+Vector2(w/2,10),c,2)
-	draw_string(ThemeDB.fallback_font,p+Vector2(-w/2,5),title,HORIZONTAL_ALIGNMENT_CENTER,w,12,c)
-
 func pad(tile,c):
 	var at=Vector2((tile.x-tile.y)*32,(tile.x+tile.y)*16)
 	slab(at,32,2,INK)
@@ -254,17 +185,7 @@ func pad(tile,c):
 		draw_rect(Rect2(at-Vector2(10,7),Vector2(20,4)),c)
 		draw_rect(Rect2(at-Vector2(3,11),Vector2(6,12)),c)
 	else:
-		for side in [-1,1]:
-			var p=at+Vector2(side*29,0)
-			slab(p,9,42,STEEL)
-			slab(p+Vector2.UP*42,8,7,c)
-			line(p,p+Vector2.UP*36,c,3)
-			glow(p+Vector2.UP*44,22,c)
-		line(at+Vector2(-46,-49),at+Vector2(46,-49),WOOD,7)
-		line(at+Vector2(-48,-53),at+Vector2(48,-53),TRIM,2)
-		for side in [-1,1]:
-			lantern(at+Vector2(side*43,-36))
-		signboard(at+Vector2.UP*64,"WASTELANDS",c)
+		glow(at,52,ICE)
 
 func _draw():
 	rng.seed=79
@@ -277,10 +198,6 @@ func _draw():
 	for i in range(1,4):
 		var a=Vector2(i*32,240+i*16)
 		draw_polyline(PackedVector2Array([a+Vector2(-6,1),a+Vector2(6,3),a+Vector2(1,-5)]),Color("#277e82") if day>0.5 else ICE,2)
-	hall(Vector2(0,144),"FOUNDRY",GOLD,3,JADE)
-	hall(Vector2(160,224),"RELAY",ICE,2,Color("#425781"))
-	hall(Vector2(-224,256),"REPAIR",MINT,1,JADE)
-	hall(Vector2(-64,336),"DEPOT",GOLD,1,Color("#a3462e"))
 	pad(World.REPAIR,MINT)
 	pad(World.GATE,ICE)
 	wall(true)

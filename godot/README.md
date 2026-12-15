@@ -2,6 +2,10 @@
 
 Standalone Godot 4 prototype for #79. All art is drawn from original geometric primitives. Nothing reads browser accounts, saves or deployment settings.
 
+## 2.5D view
+
+The native client uses a fixed-angle orthographic camera. Scroll the mouse wheel to zoom. Clicks intersect the ground plane and resolve to server tiles. The city combines painted scenery, 3D halls and animated lighting. The Wastelands use raised terrain. Characters are camera-facing pixel sprites with overhead names visible through obstacles. Movement and combat remain on the original grid.
+
 ## Local play
 
 Use Godot 4.7.2 as `godot` on PATH. From this directory run each application in its own terminal.

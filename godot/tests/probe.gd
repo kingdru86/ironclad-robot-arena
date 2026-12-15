@@ -30,6 +30,11 @@ func _process(_delta):
 	assert(s.minute>=0 and s.minute<1440)
 	assert(s.zone!=0 or client.foundry.minute==s.minute)
 	var pos=s.pilots[s.me][0]
+	for amount in [-10,10,-3]:
+		client.scene.zoom(amount)
+		for cell in [pos,Vector2i(12,8),Vector2i(6,11),Vector2i(1,1)]:
+			var screen=client.scene.camera.unproject_position(client.scene.point(cell))
+			assert(client.scene.pick(screen)==cell)
 	if mode=="reload":
 		if s.scrap==1 and s.zone==1 and pos==Vector2i(2,8):
 			print("Persistence OK")
@@ -46,7 +51,11 @@ func _process(_delta):
 	elif phase==2:
 		if pos!=Vector2i(6,8) or s.zone!=0:
 			quit(1)
-		client.send("move","12,8")
+		var click=InputEventMouseButton.new()
+		click.button_index=MOUSE_BUTTON_LEFT
+		click.pressed=true
+		click.position=client.scene.camera.unproject_position(client.scene.point(Vector2i(12,8)))
+		client._unhandled_input(click)
 		phase=3
 	elif phase==3 and pos==Vector2i(12,8):
 		client.send("travel")

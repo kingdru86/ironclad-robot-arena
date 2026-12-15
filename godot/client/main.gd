@@ -2,7 +2,7 @@ extends "res://shared/link.gd"
 
 var platform = preload("platform.gd").new()
 var foundry = preload("foundry.gd").new()
-var camera = Camera2D.new()
+var scene = preload("world_view.gd").new()
 var guide = Label.new()
 var hud = Label.new()
 var form = VBoxContainer.new()
@@ -13,10 +13,9 @@ var state = {}
 var cooldown = 0.0
 
 func _ready():
-	add_child(camera)
-	foundry.visible=false
-	add_child(foundry)
-	foundry.show_behind_parent=true
+	add_child(scene)
+	scene.setup(foundry)
+	scene.hide()
 	var layer = CanvasLayer.new()
 	add_child(layer)
 	layer.add_child(hud)
@@ -80,44 +79,40 @@ func status(message):
 	if not message.begins_with("Welcome "):
 		peer.close.call_deferred()
 		state={}
-		foundry.hide()
+		scene.hide()
 		guide.hide()
 		form.show()
-		queue_redraw()
 
 func send(command,data=""):
 	request.rpc_id(1,VERSION,command,data)
 
-func project(p):
-	return Vector2((p.x-p.y)*32,(p.x+p.y)*16)
-
 func display(frame):
 	state=frame
 	var me=state.pilots[state.me]
-	foundry.visible=state.zone==0
-	camera.zoom=Vector2.ONE*1.15 if foundry.visible else Vector2.ONE
-	camera.position=project(me[0])
-	if foundry.visible:
-		camera.position=(camera.position-Vector2(0,35)).clamp(Vector2(-290,125),Vector2(290,330))
-		camera.position.x=sign(camera.position.x)*max(abs(camera.position.x)-65,0)
+	scene.show()
+	scene.update_frame(frame)
 	hud.text="%s    /    %s     •     HP %d/10     •     Scrap %d" % [
 		World.MAPS[state.zone].to_upper(),state.me,me[1],state.scrap]
-	if foundry.visible:
+	if state.zone==0:
 		var minute: int = state.get("minute", 720)
-		foundry.set_time(minute)
 		hud.text += "     •     %02d:%02d" % [minute / 60, minute % 60]
 	guide.show()
-	guide.text="Click or WASD   Move      E   Travel      Green cross   Auto-repair" if foundry.visible else "Click or WASD   Move      Space   Strike      F   Collect      E   Travel"
+	guide.text="Click or WASD   Move      E   Travel      Green cross   Auto-repair" if state.zone==0 else "Click or WASD   Move      Space   Strike      F   Collect      E   Travel"
 	if me[1]==0:
 		hud.text+="\nRebooting in Foundry City…"
-	queue_redraw()
 
 func _unhandled_input(event):
 	if not state:
 		return
-	if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
-		var m=get_global_mouse_position()
-		send("move","%d,%d"%[round(m.y/32+m.x/64),round(m.y/32-m.x/64)])
+	if event is InputEventMouseButton and event.pressed:
+		match event.button_index:
+			MOUSE_BUTTON_LEFT:
+				var cell = scene.pick(event.position)
+				send("move","%d,%d" % [cell.x,cell.y])
+			MOUSE_BUTTON_WHEEL_UP:
+				scene.zoom(-1)
+			MOUSE_BUTTON_WHEEL_DOWN:
+				scene.zoom(1)
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode==KEY_E:
 			send("travel")
@@ -137,63 +132,3 @@ func _process(delta):
 			break
 	if Input.is_key_pressed(KEY_SPACE):
 		send("attack")
-
-func caption(at,word):
-	draw_rect(Rect2(at+Vector2(-word.length()*4-5,-53),Vector2(word.length()*8+10,17)),Color("#101526bc"))
-	draw_string(ThemeDB.fallback_font,at+Vector2(-80,-39),word,HORIZONTAL_ALIGNMENT_CENTER,160,13)
-
-func robot(at,tint,hp,tag):
-	draw_rect(Rect2(at+Vector2(-13,-4),Vector2(26,8)),Color("#101726"))
-	if hp<=0:
-		return
-	for x in [-9,3]:
-		draw_rect(Rect2(at+Vector2(x,-12),Vector2(6,12)),tint.darkened(0.3))
-	draw_rect(Rect2(at+Vector2(-14,-21),Vector2(28,12)),tint.darkened(0.2))
-	draw_rect(Rect2(at+Vector2(-9,-30),Vector2(18,18)),tint)
-	draw_rect(Rect2(at+Vector2(-6,-26),Vector2(12,5)),Color("#142136"))
-	draw_rect(Rect2(at+Vector2(-4,-25),Vector2(8,2)),Color.WHITE)
-	draw_rect(Rect2(at+Vector2(-12,-35),Vector2(hp*24,3)),tint)
-	caption(at,tag)
-
-func _draw():
-	if not state:
-		return
-	if state.zone==1:
-		draw_wastelands()
-	draw_actors()
-
-func draw_wastelands():
-	var zone=1
-	var diamond=PackedVector2Array([Vector2(0,-15),Vector2(31,0),Vector2(0,15),Vector2(-31,0)])
-	for y in World.SIZE:
-		for x in World.SIZE:
-			var p=Vector2i(x,y)
-			var at=project(p)
-			var color=Color("#88523e") if zone else Color("#36546a")
-			draw_set_transform(at)
-			draw_colored_polygon(diamond,color.lightened(0.04*((x+y)%2)))
-			if World.blocked(zone,p):
-				draw_rect(Rect2(-22,-23,44,23),color.darkened(0.5))
-				draw_set_transform(at-Vector2(0,23))
-				draw_colored_polygon(diamond,color.lightened(0.22))
-			elif p==[World.GATE,World.ENTRY][zone]:
-				draw_colored_polygon(diamond,Color.DEEP_SKY_BLUE)
-				caption(Vector2.ZERO,"E • "+World.MAPS[1-zone])
-	draw_set_transform(Vector2.ZERO)
-
-func draw_actors():
-	for d in state.loot:
-		draw_rect(Rect2(project(d.pos)-Vector2(6,6),Vector2(12,12)),Color.GOLD)
-	for e in state.bots:
-		if e.hp:
-			robot(project(e.pos),Color.TOMATO,e.hp/3.0,"Raider")
-	var occupied={}
-	for p in state.pilots.values():
-		occupied[p[0]]=occupied.get(p[0],0)+1
-	var drawn={}
-	for tag in state.pilots:
-		var p=state.pilots[tag]
-		var index=drawn.get(p[0],0)
-		drawn[p[0]]=index+1
-		var offset=Vector2((index-(occupied[p[0]]-1)*0.5)*36,0)
-		robot(project(p[0])+offset,Color.AQUAMARINE if tag==state.me else Color.ORANGE,p[1]/10.0,tag)
