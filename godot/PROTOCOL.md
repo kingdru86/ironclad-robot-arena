@@ -1,4 +1,4 @@
-# Arena protocol v1
+# Arena protocol v2
 
 Both projects use Godot high-level multiplayer over ENet at /root/Arena. Keep shared/link.gd and the engine version aligned. The server is peer 1. Clients never supply a peer ID. The server keys sessions by RPC sender and removes them on disconnect.
 
@@ -15,6 +15,8 @@ Reliable channel 0 carries request(version int, command String, data String) and
 
 The last action per tick wins. Dead characters cannot act. Distance for melee and pickup is at most 1.5 tiles.
 
-Server snapshot(frame Dictionary) uses unreliable ordered channel 1 every tick. Full frames include me (tag), zone (0 city or 1 outdoors), pilots (zone tags mapped to [Vector2i position, HP]), scrap (private count), bots (pos, spawn, hp, wake tick) and loot (pos, expires tick). Clients replace the entire view on receipt. Never include login proofs in frames.
+Server snapshot(frame Dictionary) uses unreliable ordered channel 1 every tick. Full frames include me (tag), zone (0 city, 1 Wastelands, 2 gardens, 3 wharf), pilots (zone tags mapped to [Vector2i position, HP]), scrap (private count), bots (pos, spawn, hp, wake tick) and loot (pos, expires tick). Clients replace the entire view on receipt. Never include login proofs in frames.
 
 Snapshots also include minute (integer 0–1439), the shared city clock sampled once per tick. Clients without this field display noon for compatibility.
+
+Version 2 requires matching clients and server. The original zone IDs and character records remain valid. Signed tile coordinates extend to -3 and 18 only along designated bridges. The server moves the player to the linked map on reaching the final plank. Clients cannot supply a destination zone. Travel remains exclusive to the city and Wastelands gate.

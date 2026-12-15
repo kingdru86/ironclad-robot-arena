@@ -30,6 +30,13 @@ func _initialize():
 	arena.db.directory="user://unit"
 	assert(arena.db.open())
 	arena.players[2]=p
+	for span in world.BRIDGES:
+		var end=world.far_end(span)
+		assert(not world.blocked(span.to,span.landing))
+		assert(world.blocked(span.zone,end+span.dir))
+		assert(world.blocked(span.zone,end+Vector2i(span.dir.y,span.dir.x)))
+		assert(arena.grids[span.zone].get_id_path(span.start,end).size()==world.SPAN)
+		assert(not arena.grids[span.zone].get_id_path(world.HOME,end).is_empty())
 	arena.tick=5
 	arena.hunt({pos=Vector2i(4,8),hp=1})
 	assert(p.hp==0)

@@ -187,7 +187,7 @@ func display(frame):
 	scene.update_frame(frame)
 	hud.text="%s    /    %s     •     HP %d/10     •     Scrap %d" % [
 		World.MAPS[state.zone].to_upper(),state.me,me[1],state.scrap]
-	if state.zone==0:
+	if state.zone!=1:
 		var minute: int = state.get("minute", 720)
 		hud.text += "     •     %02d:%02d" % [minute / 60, minute % 60]
 	guide.show()
@@ -197,7 +197,10 @@ func display(frame):
 	if touch_mode:
 		controls.show()
 		guide.text="Tap to move    •    Travel on a gate    •    Green cross repairs" if state.zone==0 else "Tap to move    •    Hold Strike near a Raider    •    Collect nearby scrap"
-	if state.zone==0:
+	if state.zone>=World.GARDENS:
+		guide.text="Follow the bridge back to Foundry City."
+	elif state.zone==0:
+		guide.text="Tap a bridge to cross    •    Travel on the blue gate" if touch_mode else "Click a bridge to cross    •    WASD   Move      E   Gate"
 		var id=World.entrance_at(me[0])
 		if not id.is_empty():
 			var entry=Directory.LISTINGS[id]

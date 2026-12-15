@@ -53,7 +53,7 @@ See [module authoring](MODULES.md) and [wire protocol](PROTOCOL.md).
 
 ## Foundry City clock
 
-One in-game day lasts 24 real minutes. The server derives the 24-hour HUD clock from Unix time, so reconnects and restarts keep the same cycle. Sunrise is at 06:00 and sunset at 18:00. The lighting is cosmetic and confined to the city.
+One in-game day lasts 24 real minutes. The server derives the 24-hour HUD clock from Unix time, so reconnects and restarts keep the same cycle. Sunrise is at 06:00 and sunset at 18:00. The lighting is cosmetic and confined to the city and both bridge districts.
 
 ## Foundry workshops
 
@@ -64,3 +64,7 @@ The Guild Hall, Archive, Market and Inn reserve four sites for future activities
 ## Android test build
 
 Install the Godot 4.7.2 standard export templates and configure the Java SDK, Android SDK and local debug keystore in Godot editor settings. Run `./android.sh` to produce `build/Ironclad.apk`. Keep the keystore private and reuse it for in-place upgrades. The Android preset targets ARM64 and ARMv7. See [LAN setup](LAN.md) for connection instructions. Preview the controls with `godot --path build/client -- --touch`.
+
+## Crossings
+
+From Foundry City, click or tap the upper-left bridge to enter Blossom Gardens or the upper-right bridge to visit Lantern Wharf. The destination label works too. Keyboard users can walk to the last plank. Both districts are peaceful and have a return bridge marked Foundry City. The blue Wastelands gate still uses E or Travel. Update the server and all clients together for protocol v2. Keep the original server data directory or volume.

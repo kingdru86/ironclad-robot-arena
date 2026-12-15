@@ -95,12 +95,18 @@ func skyline():
 			var y = 28+layer*36+sin(x*0.024+layer)*26+rng.randf_range(-12,10)
 			poly([Vector2(x-68,170),Vector2(x-20,y+24),Vector2(x,y),Vector2(x+25,y+16),Vector2(x+58,170)],rock)
 	rect(-840,130,1680,600,Color("#428989")*ambient)
+	for side in [-1,1]:
+		poly([Vector2(side*222,130),Vector2(side*326,32),Vector2(side*438,65),Vector2(side*404,168)],Color("#428989")*ambient)
 	for i in 950:
 		rect(rng.randi_range(-800,800),rng.randi_range(132,660),rng.randi_range(4,44),1,Color("#91dbce")*ambient)
 	for side in [-1,1]:
 		for i in 13:
+			if i in [5,6,7]:
+				continue
 			slab(Vector2(side*(i*52+24),i*21+24),76,10,Color("#538454"))
 		for i in 13:
+			if i in [5,6,7]:
+				continue
 			tree(Vector2(side*(i*52+24),i*21+15),i%4==1,0.9)
 
 const TRIM = Color("#efbd63")
@@ -167,6 +173,8 @@ func courtyard():
 func wall(front):
 	for i in (range(15,-1,-1) if front else range(16)):
 		for side in [-1,1]:
+			if not front and i==8:
+				continue
 			var at=Vector2(side*i*32,480-i*16 if front else i*16)
 			var h=12 if front else 28
 			slab(at,32,h,Color("#8d8674"))
@@ -193,7 +201,7 @@ func _draw():
 	courtyard()
 	wall(false)
 	for side in [-1,1]:
-		for i in [3,8,12]:
+		for i in [3,12]:
 			tree(Vector2(side*i*32,i*16),i!=3,0.87)
 	for i in range(1,4):
 		var a=Vector2(i*32,240+i*16)

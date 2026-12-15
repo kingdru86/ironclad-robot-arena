@@ -5,7 +5,31 @@ const HOME = Vector2i(6, 8)
 const REPAIR = Vector2i(6, 11)
 const GATE = Vector2i(12, 8)
 const ENTRY = Vector2i(2, 8)
-const MAPS = ["Foundry City", "Wastelands"]
+const GARDENS = 2
+const WHARF = 3
+const MAPS = ["Foundry City", "Wastelands", "Blossom Gardens", "Lantern Wharf"]
+# Each span starts on the map boundary and runs four cells out over water.
+const BRIDGES = [
+	{zone=0, start=Vector2i(0,8), dir=Vector2i.LEFT, to=GARDENS, landing=Vector2i(12,8)},
+	{zone=0, start=Vector2i(8,0), dir=Vector2i.UP, to=WHARF, landing=Vector2i(8,12)},
+	{zone=GARDENS, start=Vector2i(15,8), dir=Vector2i.RIGHT, to=0, landing=Vector2i(1,8)},
+	{zone=WHARF, start=Vector2i(8,15), dir=Vector2i.DOWN, to=0, landing=Vector2i(8,1)}
+]
+const SPAN = 4
+const GROVES = [Vector2i(3,3),Vector2i(3,11),Vector2i(10,3),Vector2i(12,12)]
+const TERRACES = [Vector2i(4,4),Vector2i(4,10),Vector2i(10,4),Vector2i(10,10)]
+
+static func bridge_at(zone, tile):
+	for span in BRIDGES:
+		if span.zone==zone:
+			for i in SPAN:
+				if span.start+span.dir*i==tile:
+					return span
+	return {}
+
+static func far_end(span):
+	return span.start+span.dir*(SPAN-1)
+
 
 # Stable plot IDs are independent of display names and future services.
 # All plots occupy 2x2 cells starting at origin.
@@ -40,18 +64,25 @@ static func approach(tile: Vector2i) -> Vector2i:
 
 static func blocked(zone, p):
 	if p.x <= 0 or p.y <= 0 or p.x >= SIZE-1 or p.y >= SIZE-1:
-		return true
+		return bridge_at(zone,p).is_empty()
+	if zone in [GARDENS,WHARF]:
+		if p in GROVES:
+			return true
+		for origin in TERRACES:
+			if Rect2i(origin,Vector2i(2,2)).has_point(p):
+				return true
+		return false
 	if zone == 0:
 		return not building_at(p).is_empty()
 	return p.x in [5,10] and p.y in [3,4,5,9,10,11]
 
 static func grid(zone):
 	var nav := AStarGrid2D.new()
-	nav.region = Rect2i(0,0,SIZE,SIZE)
+	nav.region = Rect2i(0,0,SIZE,SIZE).grow(SPAN-1)
 	nav.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_NEVER
 	nav.update()
-	for x in SIZE:
-		for y in SIZE:
+	for x in range(nav.region.position.x,nav.region.end.x):
+		for y in range(nav.region.position.y,nav.region.end.y):
 			var p = Vector2i(x,y)
 			nav.set_point_solid(p, blocked(zone,p))
 	return nav

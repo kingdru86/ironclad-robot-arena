@@ -2,7 +2,7 @@ extends "res://shared/link.gd"
 
 var db = preload("store.gd").new()
 var bus = preload("modules.gd").new()
-var grids = [World.grid(0), World.grid(1)]
+var grids = range(World.MAPS.size()).map(World.grid)
 var players = {}
 var limits = {}
 var enemies = []
@@ -136,7 +136,12 @@ func act(p):
 		p.hp=10
 		if old==p.pos:
 			persist(p)
-	if p.action=="travel" and p.pos == [World.GATE,World.ENTRY][p.zone]:
+	var span = World.bridge_at(p.zone,p.pos)
+	if not span.is_empty() and p.pos==World.far_end(span):
+		p.zone=span.to
+		p.pos=span.landing
+		p.target=p.pos
+	elif p.zone in [0,1] and p.action=="travel" and p.pos == [World.GATE,World.ENTRY][p.zone]:
 		p.zone=1-p.zone
 		p.pos=[World.GATE,World.ENTRY][p.zone]
 		p.target=p.pos
@@ -207,4 +212,4 @@ func _process(delta):
 			if other.zone==p.zone:
 				visible[other.key]=[other.pos,other.hp]
 		snapshot.rpc_id(id,{minute=minute, me=p.key, zone=p.zone, pilots=visible, scrap=p.scrap,
-			bots=enemies if p.zone else [], loot=drops if p.zone else []})
+			bots=enemies if p.zone==1 else [], loot=drops if p.zone==1 else []})

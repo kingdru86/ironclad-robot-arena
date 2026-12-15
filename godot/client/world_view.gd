@@ -50,6 +50,13 @@ func pick(screen):
 
 func destination(screen):
 	var tile = pick(screen)
+	for span in World.BRIDGES:
+		if span.zone!=zone:
+			continue
+		var end=World.far_end(span)
+		var label=camera.unproject_position(point(end)+Vector3.UP*1.02)
+		if World.bridge_at(zone,tile)==span or Rect2(label-Vector2(70,14),Vector2(140,28)).has_point(screen):
+			return end
 	if zone!=0:
 		return tile
 	if tile==World.GATE or not World.entrance_at(tile).is_empty():
@@ -92,21 +99,30 @@ func build_map():
 		ground.rotation_degrees.y = 45
 		terrain.add_child(ground)
 		art.city()
-	else:
+	elif zone==1:
 		art.desert()
+	else:
+		art.district(zone)
+	for span in World.BRIDGES:
+		if span.zone==zone:
+			art.bridge(span)
 	effects.visible = zone==0
 
 func update_frame(s):
 	var changed = zone!=s.zone
 	if changed:
+		camera.environment.ambient_light_color=Color.WHITE
 		zone = s.zone
 		build_map()
 		zoom(0)
-	if zone==0:
+	if zone!=1:
 		var minute = s.get("minute",720)
 		if changed or foundry.minute!=minute:
 			foundry.set_time(minute)
-			backdrop.render_target_update_mode = SubViewport.UPDATE_ONCE
+			if zone==0:
+				backdrop.render_target_update_mode = SubViewport.UPDATE_ONCE
+			else:
+				camera.environment.ambient_light_color=foundry.palette(Color("#ffd2b4"),Color.WHITE,Color("#6576b5"))
 			light.rotation_degrees = Vector3(-32-30*maxf(foundry.sun,0),145+55*sin(TAU*minute/1440.0),0)
 			light.light_color = foundry.palette(Color("#ffd8ad"),Color.WHITE,Color("#a4bcff"))
 			light.light_energy = 0.20+0.018*foundry.day
@@ -121,6 +137,9 @@ func update_frame(s):
 		var x = clampf(move_toward(local.x,0.0,1.5),-5,5)
 		var y = clampf(local.y+0.8,-2.4,2.4)
 		focus = CENTER + camera.basis.x*x + camera.basis.y*y
+	elif zone>=World.GARDENS:
+		var local=camera.basis.inverse()*(me-CENTER)
+		focus=CENTER+camera.basis.x*clampf(local.x*0.65,-4,4)+camera.basis.y*clampf(local.y*0.25,-1,1)
 	if changed:
 		camera.position = focus + camera.basis.z*32
 	var used = {}

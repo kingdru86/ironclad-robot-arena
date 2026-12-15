@@ -261,3 +261,110 @@ func desert():
 				color=Color.DEEP_SKY_BLUE
 			box(Vector3(x,height/2-0.25,z),Vector3(0.99,height,0.99),color)
 	gate(World.ENTRY,"FOUNDRY CITY")
+
+func bridge(span):
+	var along=Vector3(span.dir.x,0,span.dir.y)
+	var across=Vector3(-along.z,0,along.x)
+	var start=Vector3(span.start.x,0,span.start.y)
+	var middle=start+along*1.5
+	var red=Color("#b53720")
+	box(middle,along.abs()*4+across.abs()*1.24+Vector3.UP*0.08,WOOD)
+	for i in 20:
+		var p=start+along*(i*0.2-0.4)
+		box(p+Vector3.UP*0.055,along.abs()*0.18+across.abs()*1.18+Vector3.UP*0.04,Color("#d69c60") if i%2 else Color("#b37947"))
+	for side in [-1,1]:
+		var edge=middle+across*0.59*side
+		for h in [0.17,0.36]:
+			box(edge+Vector3.UP*h,along.abs()*4+across.abs()*0.07+Vector3.UP*0.065,red)
+		for i in range(-2,3):
+			var p=edge+along*i*0.96
+			box(p+Vector3.UP*0.24,Vector3(0.11,0.56,0.11),red)
+			box(p+Vector3.UP*0.54,Vector3(0.14,0.08,0.14),BRASS)
+			if abs(i)==2:
+				lantern(p+Vector3.UP*0.76)
+	# A stone threshold marks the automatic transition at the far bank.
+	var bank=start+along*3.92
+	box(bank-Vector3.UP*0.27,along.abs()*1.12+across.abs()*2.45+Vector3.UP*0.52,Color("#66594d"))
+	box(bank,along.abs()*1.12+across.abs()*2.5+Vector3.UP*0.08,Color("#b9aa83"))
+	for side in [-1,1]:
+		var post=bank+across*1.04*side
+		box(post+Vector3.UP*0.38,Vector3(0.23,0.76,0.23),TEAL)
+		box(post+Vector3.UP*0.82,Vector3(0.32,0.12,0.32),BRASS)
+		box(post+Vector3.UP*0.98,Vector3(0.21,0.21,0.21),Color("#ffdf89"),true)
+	var end=World.far_end(span)
+	sign_at(Vector3(end.x,1.02,end.y),World.MAPS[span.to].to_upper(),Color("#fff0ae"))
+
+func district(zone):
+	var garden=zone==World.GARDENS
+	var middle=Vector3(7.5,0,7.5)
+	box(middle-Vector3.UP*0.48,Vector3(70,0.2,70),Color("#297982"))
+	box(middle-Vector3.UP*0.24,Vector3(14,0.36,14),Color("#594638"))
+	var rng=RandomNumberGenerator.new()
+	rng.seed=zone
+	for i in 100:
+		var wave=Vector3(rng.randf_range(-7,22),-0.37,rng.randf_range(-7,22))
+		if abs(wave.x-7.5)>7 or abs(wave.z-7.5)>7:
+			box(wave,Vector3(rng.randf_range(0.15,0.98),0.012,0.04),Color("#71bfbc")).rotation.y=PI/4
+	for edge in 4:
+		var outward=Vector3.BACK.rotated(Vector3.UP,edge*PI/2)
+		var lateral=outward.cross(Vector3.UP)
+		for offset in [-5.8,-3.6,-1.4,1.4,3.6,5.8]:
+			var p=middle+outward*6.94+lateral*offset
+			box(p+Vector3.UP*0.26,Vector3(0.18,0.55,0.18),WOOD)
+			box(p+Vector3.UP*0.56,Vector3(0.23,0.08,0.23),BRASS)
+			if abs(offset)>1.5:
+				box(p-lateral*sign(offset)*1.1+Vector3.UP*0.35,lateral.abs()*2.2+Vector3.ONE*0.09,TEAL if garden else WOOD)
+	for x in range(1,15):
+		for z in range(1,15):
+			var path=x in [7,8] or z in [7,8]
+			var color=Color("#7caa64") if garden else Color("#b98054")
+			if path:
+				color=Color("#dfc396") if garden else Color("#e6ad75")
+			box(Vector3(x,-0.035,z),Vector3(0.994,0.07,0.994),color.darkened(0.035*((x+z)%3)))
+	for tile in World.GROVES:
+		var pos=Vector3(tile.x,0,tile.y)
+		if garden:
+			box(pos+Vector3.UP*0.65,Vector3(0.18,1.3,0.18),WOOD)
+			for i in 6:
+				var crown=SphereMesh.new()
+				crown.radius=0.66
+				crown.height=0.98
+				crown.radial_segments=8
+				crown.rings=5
+				mesh(crown,pos+Vector3(cos(i*1.2)*0.45,1.38+i*0.12,sin(i*1.2)*0.45),Color("#ed82a5").lightened(i*0.075))
+		else:
+			box(pos+Vector3.UP*0.6,Vector3(0.25,1.2,0.25),TEAL)
+			lantern(pos+Vector3.UP*1.35)
+	for i in World.TERRACES.size():
+		var t=World.TERRACES[i]
+		var center=Vector3(t.x+0.5,0,t.y+0.5)
+		if garden:
+			if i==0:
+				hall(center,2,TEAL)
+			else:
+				box(center+Vector3.UP*0.09,Vector3(2,0.18,2),Color("#728181"))
+				box(center+Vector3.UP*0.18,Vector3(1.8,0.03,1.8),Color("#48afbd"))
+				for j in 7:
+					var p=center+Vector3(cos(j*2.4)*0.63,0.21,sin(j*2.4)*0.63)
+					box(p,Vector3(0.33,0.04,0.32),Color("#40865d")).rotation.y=j
+					if j%2==0:
+						box(p+Vector3.UP*0.08,Vector3(0.14,0.14,0.14),Color("#ffacbd"))
+		elif i%2==0:
+			market(center)
+		else:
+			for side in [-1,1]:
+				for row in [-1,1]:
+					var p=center+Vector3(side*0.45,0.36,row*0.45)
+					box(p,Vector3(0.84,0.72,0.84),WOOD)
+					box(p+Vector3.UP*0.36,Vector3(0.88,0.08,0.88),BRASS)
+					box(p,Vector3(0.12,0.84,0.9),TEAL)
+	if not garden:
+		for x in [2,7,12]:
+			for plank in 6:
+				box(Vector3(x,-0.05,0.36-plank*0.22),Vector3(1.3,0.13,0.21),BRASS)
+			var boat=Vector3(x,0,-0.9)
+			box(boat,Vector3(3.6,0.55,1.3),WOOD)
+			box(boat+Vector3.UP*0.3,Vector3(3.2,0.15,1.14),BRASS)
+			box(boat+Vector3.UP*1.45,Vector3(0.09,2.9,0.09),WOOD)
+			box(boat+Vector3.UP*1.78,Vector3(2.2,1.6,0.06),Color("#ffdb95"))
+			box(boat+Vector3.UP*2.88,Vector3(0.88,0.32,0.07),Color("#c2432d"))
