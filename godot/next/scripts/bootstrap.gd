@@ -41,8 +41,8 @@ func panel_style(color: Color, border: Color) -> StyleBoxFlat:
 	var style=StyleBoxFlat.new()
 	style.bg_color=color
 	style.border_color=border
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(10)
+	style.set_border_width_all(3)
+	style.set_corner_radius_all(7)
 	style.shadow_color=Color(0,0,0,0.55)
 	style.shadow_size=10
 	style.set_content_margin_all(22)
@@ -103,6 +103,8 @@ func show_game():
 	var hud=Control.new(); hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); ui.add_child(hud)
 	var plate=PanelContainer.new(); plate.position=Vector2(20,20); plate.custom_minimum_size=Vector2(250,86); plate.add_theme_stylebox_override("panel",panel_style(Color("#0d2437e8"),Color("#d9a957"))); hud.add_child(plate)
 	var label=Label.new(); label.text="Survivor-01\nLEVEL 1  "+selected_class+"\nHP 100 / 100"; label.add_theme_font_size_override("font_size",17); plate.add_child(label)
+	var hp_orb=preload("res://scripts/orb.gd").new(); hp_orb.title="HP"; hp_orb.tint=Color("#d84b55"); hp_orb.position=Vector2(18,365); hud.add_child(hp_orb)
+	var mp_orb=preload("res://scripts/orb.gd").new(); mp_orb.title="MP"; mp_orb.tint=Color("#4a90e2"); mp_orb.position=Vector2(88,365); hud.add_child(mp_orb)
 	var help=Label.new(); help.text="WASD Move   •   Mouse Look   •   E Interact"; help.position=Vector2(20,660); help.add_theme_color_override("font_color",Color("#ffe2a0")); hud.add_child(help)
 	status.text="Foundry City  •  Safe settlement  •  World: Eternal"; status.position=Vector2(20,115); status.add_theme_color_override("font_color",Color("#c6d5dc")); hud.add_child(status)
 	add_hud_panel(hud,Vector2(1010,20),Vector2(250,150),"SHARKTOOTH ISLAND","MINIMAP\nFoundry City\nSafe settlement\nN  •  3,500m world")
