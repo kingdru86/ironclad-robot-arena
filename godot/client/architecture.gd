@@ -219,6 +219,26 @@ func cargo(pos):
 		box(pos+Vector3.UP*h,Vector3(0.48,0.05,0.48),BRASS)
 	box(pos+Vector3.UP*0.21,Vector3(0.075,0.42,0.47),TEAL)
 
+func barrel(pos, tint=Color("#a96432")):
+	var drum=CylinderMesh.new()
+	drum.top_radius=0.2
+	drum.bottom_radius=0.23
+	drum.height=0.42
+	drum.radial_segments=10
+	mesh(drum,pos+Vector3.UP*0.21,tint)
+	for y in [0.08,0.34]:
+		var hoop=CylinderMesh.new()
+		hoop.top_radius=0.235
+		hoop.bottom_radius=0.235
+		hoop.height=0.035
+		hoop.radial_segments=10
+		mesh(hoop,pos+Vector3.UP*y,BRASS)
+
+func signpost(pos, text, tint=Color("#ffe6a4")):
+	box(pos+Vector3.UP*0.58,Vector3(0.1,1.16,0.1),WOOD)
+	box(pos+Vector3.UP*0.92,Vector3(0.78,0.16,0.08),BRASS)
+	sign_at(pos+Vector3(0,1.05,0),text,tint)
+
 func rooftop(center,style):
 	match style:
 		"relay":
@@ -334,6 +354,10 @@ func district_details(zone):
 		# Weathered beacon shrubs break up the wharf's open dock edge.
 		for center in [Vector3(2.0,0,2.0),Vector3(13.0,0,2.0),Vector3(2.0,0,13.0),Vector3(13.0,0,13.0)]:
 			bush(center,Color("#39765a"))
+		for center in [Vector3(5.3,0,3.0),Vector3(9.7,0,3.0),Vector3(5.3,0,12.0),Vector3(9.7,0,12.0)]:
+			barrel(center)
+		for center in [Vector3(1.3,0,7.5),Vector3(13.7,0,7.5)]:
+			signpost(center,"DOCKS")
 
 func city():
 	# Enlarge architecture around the city center so characters read at a
