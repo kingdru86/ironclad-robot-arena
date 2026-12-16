@@ -4,6 +4,7 @@ const PluginRegistryType = preload("res://scripts/plugin_registry.gd")
 const ServerSessionType = preload("res://scripts/server_session.gd")
 const SocialServiceType = preload("res://scripts/social_service.gd")
 const CharacterServiceType = preload("res://scripts/character_service.gd")
+const AuthServiceType = preload("res://scripts/auth_service.gd")
 
 enum Screen { TITLE, LOGIN, HOME, CHARACTER, GAME }
 
@@ -19,6 +20,7 @@ var registry := PluginRegistryType.new()
 var server_session := ServerSessionType.new()
 var social := SocialServiceType.new()
 var characters := CharacterServiceType.new()
+var auth := AuthServiceType.new()
 
 func _ready():
 	register_core_modules()
@@ -36,6 +38,7 @@ func register_core_modules():
 	registry.register_plugin("core-social", "0.1.0", ["social_provider"], self)
 	registry.register_plugin("core-server", "0.1.0", ["server_session"], self)
 	registry.register_plugin("core-characters", "0.1.0", ["character_service"], characters)
+	registry.register_plugin("core-auth", "0.1.0", ["auth_provider", "session"], auth)
 
 func panel_style(color: Color, border: Color) -> StyleBoxFlat:
 	var style=StyleBoxFlat.new()
@@ -83,13 +86,42 @@ func show_login():
 	screen=Screen.LOGIN
 	clear_ui()
 	var root=CenterContainer.new(); root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); ui.add_child(root)
-	var panel=PanelContainer.new(); panel.custom_minimum_size=Vector2(460,300); panel.add_theme_stylebox_override("panel",panel_style(Color("#0d2437ee"),Color("#d9a957"))); root.add_child(panel)
+	var panel=PanelContainer.new(); panel.custom_minimum_size=Vector2(480,390); panel.add_theme_stylebox_override("panel",panel_style(Color("#0d2437ee"),Color("#d9a957"))); root.add_child(panel)
 	content=VBoxContainer.new(); content.add_theme_constant_override("separation",12); panel.add_child(content)
-	add_title("CONNECT TO WORLD",25,Color("#ffe2a0"))
+	add_title("IRONCLAD ACCOUNT",25,Color("#ffe2a0"))
+	add_title("Independent login • session protected",13,Color("#75e5d5"))
 	var user=LineEdit.new(); user.placeholder_text="Username"; user.custom_minimum_size.y=42; content.add_child(user)
 	var passcode=LineEdit.new(); passcode.placeholder_text="Password"; passcode.secret=true; passcode.custom_minimum_size.y=42; content.add_child(passcode)
-	add_button("CONTINUE",show_home)
+	var message=Label.new(); message.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; message.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART; message.add_theme_color_override("font_color",Color("#ffcf88")); content.add_child(message)
+	var sign_in=Button.new(); sign_in.text="SIGN IN"; sign_in.custom_minimum_size.y=44; sign_in.pressed.connect(func(): var result=auth.login(user.text,passcode.text); message.text=result.message; if result.ok: show_home()); content.add_child(sign_in)
+	var links=HBoxContainer.new(); links.alignment=BoxContainer.ALIGNMENT_CENTER; links.add_theme_constant_override("separation",8); content.add_child(links)
+	var register_button=Button.new(); register_button.text="REGISTER"; register_button.pressed.connect(show_register); links.add_child(register_button)
+	var forgot_button=Button.new(); forgot_button.text="FORGOT PASSWORD"; forgot_button.pressed.connect(show_reset_password); links.add_child(forgot_button)
 	add_button("BACK",show_title)
+
+func show_register():
+	clear_ui()
+	var root=CenterContainer.new(); root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); ui.add_child(root)
+	var panel=PanelContainer.new(); panel.custom_minimum_size=Vector2(480,390); panel.add_theme_stylebox_override("panel",panel_style(Color("#0d2437ee"),Color("#d9a957"))); root.add_child(panel)
+	content=VBoxContainer.new(); content.add_theme_constant_override("separation",12); panel.add_child(content)
+	add_title("CREATE IRONCLAD ACCOUNT",23,Color("#ffe2a0"))
+	var user=LineEdit.new(); user.placeholder_text="Username"; user.custom_minimum_size.y=42; content.add_child(user)
+	var passcode=LineEdit.new(); passcode.placeholder_text="Password (6+ characters)"; passcode.secret=true; passcode.custom_minimum_size.y=42; content.add_child(passcode)
+	var message=Label.new(); message.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; message.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART; message.add_theme_color_override("font_color",Color("#ffcf88")); content.add_child(message)
+	var create=Button.new(); create.text="CREATE ACCOUNT"; create.custom_minimum_size.y=44; create.pressed.connect(func(): var result=auth.register(user.text,passcode.text); message.text=result.message; if result.ok: show_home()); content.add_child(create)
+	add_button("BACK TO SIGN IN",show_login)
+
+func show_reset_password():
+	clear_ui()
+	var root=CenterContainer.new(); root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); ui.add_child(root)
+	var panel=PanelContainer.new(); panel.custom_minimum_size=Vector2(480,330); panel.add_theme_stylebox_override("panel",panel_style(Color("#0d2437ee"),Color("#d9a957"))); root.add_child(panel)
+	content=VBoxContainer.new(); content.add_theme_constant_override("separation",12); panel.add_child(content)
+	add_title("RESET PASSWORD",25,Color("#ffe2a0"))
+	add_title("Enter your Ironclad username.",14,Color("#c6d5dc"))
+	var user=LineEdit.new(); user.placeholder_text="Username"; user.custom_minimum_size.y=42; content.add_child(user)
+	var message=Label.new(); message.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; message.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART; message.add_theme_color_override("font_color",Color("#ffcf88")); content.add_child(message)
+	var reset=Button.new(); reset.text="REQUEST RESET LINK"; reset.custom_minimum_size.y=44; reset.pressed.connect(func(): message.text=auth.request_password_reset(user.text).message); content.add_child(reset)
+	add_button("BACK TO SIGN IN",show_login)
 
 func show_home():
 	screen=Screen.HOME
