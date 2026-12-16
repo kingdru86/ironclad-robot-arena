@@ -135,6 +135,10 @@ func sphere(pos:Vector3, radius:float, color:Color):
 func building(pos:Vector3, size:Vector3, wall:Color, roof:Color, windows:=true):
 	cube(pos+Vector3.UP*size.y*0.5,size,wall)
 	cube(pos+Vector3.UP*(size.y+0.12),Vector3(size.x+0.22,0.18,size.z+0.22),roof)
+	# Standard human door: 0.9m wide by 2.1m high. The building shell
+	# remains tall enough for an 8–10ft interior ceiling.
+	cube(pos+Vector3(0,1.05,size.z*0.5+0.02),Vector3(0.9,2.1,0.06),Color("#26343a"))
+	cube(pos+Vector3(0,0.04,size.z*0.5+0.08),Vector3(1.08,0.08,0.22),Color("#b38a52"))
 	if windows:
 		for x in [-0.3,0.3]:
 			cube(pos+Vector3(x*size.x,size.y*0.58,size.z*0.5+0.015),Vector3(0.25,0.3,0.03),Color("#f6c96b"))
@@ -156,10 +160,10 @@ func build_world():
 	for z in range(-14,15,4):
 		cube(Vector3(0,0.02,z),Vector3(32,0.03,0.1),Color("#c9b483"))
 	# Layered architecture gives the new third-person slice a readable town silhouette.
-	building(Vector3(-7,0,-5),Vector3(5,2,5),Color("#506a75"),Color("#263d4a"))
-	building(Vector3(7,0,0),Vector3(5,2,5),Color("#765e50"),Color("#493a36"))
-	building(Vector3(-4,0,8),Vector3(5,2,5),Color("#5d765c"),Color("#334b3d"))
-	building(Vector3(7,0,8),Vector3(4,1.6,4),Color("#777a7c"),Color("#3f5058"))
+	building(Vector3(-7,0,-5),Vector3(5,2.8,5),Color("#506a75"),Color("#263d4a"))
+	building(Vector3(7,0,0),Vector3(5,3.2,5),Color("#765e50"),Color("#493a36"))
+	building(Vector3(-4,0,8),Vector3(5,2.7,5),Color("#5d765c"),Color("#334b3d"))
+	building(Vector3(7,0,8),Vector3(4,2.6,4),Color("#777a7c"),Color("#3f5058"))
 	for pos in [Vector3(-13,0,-12),Vector3(-13,0,11),Vector3(13,0,-11),Vector3(13,0,12),Vector3(-2,0,-12),Vector3(3,0,12)]: tree(pos)
 	for pos in [Vector3(-3,0,-3),Vector3(3,0,-3),Vector3(-3,0,3),Vector3(4,0,5),Vector3(-11,0,0),Vector3(11,0,4)]: street_lamp(pos)
 	# Factory stacks and tanks form the industrial skyline.
@@ -185,10 +189,10 @@ func build_world():
 
 func build_player():
 	# The player stays below the height of the smallest town building.
-	var body=MeshInstance3D.new(); var capsule=CapsuleMesh.new(); capsule.radius=0.2; capsule.height=0.72; capsule.radial_segments=10; body.mesh=capsule; body.position=Vector3(0,0.52,0); body.material_override=mat(Color("#4e79a1")); player.add_child(body)
-	var head=MeshInstance3D.new(); var sphere=SphereMesh.new(); sphere.radius=0.18; sphere.height=0.36; sphere.radial_segments=10; head.mesh=sphere; head.position=Vector3(0,1.0,0); head.material_override=mat(Color("#d59a73")); player.add_child(head)
-	var pack=MeshInstance3D.new(); var pack_mesh=BoxMesh.new(); pack_mesh.size=Vector3(0.3,0.36,0.14); pack.mesh=pack_mesh; pack.position=Vector3(0,0.58,0.15); pack.material_override=mat(Color("#8b633d")); player.add_child(pack)
-	var weapon=MeshInstance3D.new(); var weapon_mesh=BoxMesh.new(); weapon_mesh.size=Vector3(0.06,0.78,0.06); weapon.mesh=weapon_mesh; weapon.position=Vector3(0.28,0.62,0.1); weapon.rotation.z=-0.25; weapon.material_override=mat(Color("#d4dde1"),true); player.add_child(weapon)
+	var body=MeshInstance3D.new(); var capsule=CapsuleMesh.new(); capsule.radius=0.24; capsule.height=1.0; capsule.radial_segments=10; body.mesh=capsule; body.position=Vector3(0,0.62,0); body.material_override=mat(Color("#4e79a1")); player.add_child(body)
+	var head=MeshInstance3D.new(); var sphere=SphereMesh.new(); sphere.radius=0.22; sphere.height=0.44; sphere.radial_segments=10; head.mesh=sphere; head.position=Vector3(0,1.28,0); head.material_override=mat(Color("#d59a73")); player.add_child(head)
+	var pack=MeshInstance3D.new(); var pack_mesh=BoxMesh.new(); pack_mesh.size=Vector3(0.36,0.46,0.16); pack.mesh=pack_mesh; pack.position=Vector3(0,0.78,0.18); pack.material_override=mat(Color("#8b633d")); player.add_child(pack)
+	var weapon=MeshInstance3D.new(); var weapon_mesh=BoxMesh.new(); weapon_mesh.size=Vector3(0.07,0.95,0.07); weapon.mesh=weapon_mesh; weapon.position=Vector3(0.32,0.78,0.1); weapon.rotation.z=-0.25; weapon.material_override=mat(Color("#d4dde1"),true); player.add_child(weapon)
 	add_child(player)
 
 func _physics_process(delta):
