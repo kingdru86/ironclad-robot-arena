@@ -4,7 +4,7 @@ const World = preload("res://shared/world.gd")
 const WOOD = Color("#8e3724")
 const BRASS = Color("#e7ad53")
 const TEAL = Color("#285e60")
-const BUILDING_SCALE=1.14
+const BUILDING_SCALE=1.0
 var root: Node3D
 var materials = {}
 
