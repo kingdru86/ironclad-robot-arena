@@ -105,6 +105,22 @@ func show_game():
 	var label=Label.new(); label.text="Survivor-01\nLEVEL 1  "+selected_class+"\nHP 100 / 100"; label.add_theme_font_size_override("font_size",17); plate.add_child(label)
 	var help=Label.new(); help.text="WASD Move   •   Mouse Look   •   E Interact"; help.position=Vector2(20,660); help.add_theme_color_override("font_color",Color("#ffe2a0")); hud.add_child(help)
 	status.text="Foundry City  •  Safe settlement  •  World: Eternal"; status.position=Vector2(20,115); status.add_theme_color_override("font_color",Color("#c6d5dc")); hud.add_child(status)
+	add_hud_panel(hud,Vector2(1010,20),Vector2(250,150),"SHARKTOOTH ISLAND","MINIMAP\nFoundry City\nSafe settlement\nN  •  3,500m world")
+	add_hud_panel(hud,Vector2(1010,185),Vector2(250,142),"PARTY","Solo expedition\nInvite players from Social\nWorld chat: connected")
+	add_hud_panel(hud,Vector2(20,500),Vector2(290,120),"WORLD CHAT","[World] Welcome to Foundry City\n[System] Wilderness routes are open\n[Tip] Gather resources to craft")
+	var action=PanelContainer.new(); action.position=Vector2(175,620); action.custom_minimum_size=Vector2(930,78); var action_style=panel_style(Color("#0d2437f2"),Color("#d9a957")); action_style.set_content_margin_all(8); action.add_theme_stylebox_override("panel",action_style); hud.add_child(action)
+	var action_row=HBoxContainer.new(); action_row.add_theme_constant_override("separation",6); action.add_child(action_row)
+	for index in range(1,9):
+		var slot=Button.new(); slot.text=str(index); slot.custom_minimum_size=Vector2(42,56); slot.add_theme_font_size_override("font_size",18); slot.add_theme_stylebox_override("normal",panel_style(Color("#17374a"),Color("#c99342"))); action_row.add_child(slot)
+	var skill=Button.new(); skill.text="CLASS\nSKILL"; skill.custom_minimum_size=Vector2(72,56); skill.add_theme_font_size_override("font_size",12); skill.add_theme_stylebox_override("normal",panel_style(Color("#28576b"),Color("#ffe19a"))); action_row.add_child(skill)
+	for title in ["BAG","SKILLS","SOCIAL","SYSTEM"]:
+		var utility=Button.new(); utility.text=title; utility.custom_minimum_size=Vector2(60,56); utility.add_theme_font_size_override("font_size",10); utility.add_theme_stylebox_override("normal",panel_style(Color("#17374a"),Color("#c99342"))); action_row.add_child(utility)
+
+func add_hud_panel(parent:Control, position:Vector2, size:Vector2, title:String, body:String):
+	var panel=PanelContainer.new(); panel.position=position; panel.custom_minimum_size=size; panel.add_theme_stylebox_override("panel",panel_style(Color("#0d2437e8"),Color("#d9a957"))); parent.add_child(panel)
+	var box=VBoxContainer.new(); box.add_theme_constant_override("separation",5); panel.add_child(box)
+	var heading=Label.new(); heading.text=title; heading.add_theme_font_size_override("font_size",15); heading.add_theme_color_override("font_color",Color("#ffe2a0")); box.add_child(heading)
+	var label=Label.new(); label.text=body; label.add_theme_font_size_override("font_size",13); label.add_theme_color_override("font_color",Color("#c6d5dc")); box.add_child(label)
 
 func add_title(text:String, size:int, color:Color):
 	var label=Label.new(); label.text=text; label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; label.add_theme_font_size_override("font_size",size); label.add_theme_color_override("font_color",color); content.add_child(label)
