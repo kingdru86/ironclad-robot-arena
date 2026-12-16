@@ -5,7 +5,7 @@ const ServerSessionType = preload("res://scripts/server_session.gd")
 const SocialServiceType = preload("res://scripts/social_service.gd")
 const CharacterServiceType = preload("res://scripts/character_service.gd")
 
-enum Screen { TITLE, LOGIN, CHARACTER, GAME }
+enum Screen { TITLE, LOGIN, HOME, CHARACTER, GAME }
 
 var screen := Screen.TITLE
 var ui := CanvasLayer.new()
@@ -88,8 +88,43 @@ func show_login():
 	add_title("CONNECT TO WORLD",25,Color("#ffe2a0"))
 	var user=LineEdit.new(); user.placeholder_text="Username"; user.custom_minimum_size.y=42; content.add_child(user)
 	var passcode=LineEdit.new(); passcode.placeholder_text="Password"; passcode.secret=true; passcode.custom_minimum_size.y=42; content.add_child(passcode)
-	add_button("CONTINUE",show_character)
+	add_button("CONTINUE",show_home)
 	add_button("BACK",show_title)
+
+func show_home():
+	screen=Screen.HOME
+	clear_ui()
+	var root=CenterContainer.new(); root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); ui.add_child(root)
+	var shell=PanelContainer.new(); shell.custom_minimum_size=Vector2(760,590); shell.add_theme_stylebox_override("panel",panel_style(Color("#131d27f5"),Color("#d9a957"))); root.add_child(shell)
+	var feed=VBoxContainer.new(); feed.add_theme_constant_override("separation",10); shell.add_child(feed)
+	var header=HBoxContainer.new(); header.add_theme_constant_override("separation",14); feed.add_child(header)
+	var brand=Label.new(); brand.text="IRONCLAD"; brand.add_theme_font_size_override("font_size",27); brand.add_theme_color_override("font_color",Color("#ffe2a0")); header.add_child(brand)
+	var tagline=Label.new(); tagline.text="COMMUNITY HUB"; tagline.add_theme_font_size_override("font_size",13); tagline.add_theme_color_override("font_color",Color("#75e5d5")); header.add_child(tagline)
+	var spacer=Control.new(); spacer.size_flags_horizontal=Control.SIZE_EXPAND_FILL; header.add_child(spacer)
+	var friends=Button.new(); friends.text="FRIENDS"; friends.custom_minimum_size=Vector2(92,34); friends.add_theme_stylebox_override("normal",control_style(Color("#28576b"),Color("#ffe19a"))); friends.pressed.connect(func(): show_home()); header.add_child(friends)
+	var inbox=Button.new(); inbox.text="MESSAGES"; inbox.custom_minimum_size=Vector2(100,34); inbox.add_theme_stylebox_override("normal",control_style(Color("#17374a"),Color("#c99342"))); header.add_child(inbox)
+	var nav=HBoxContainer.new(); nav.add_theme_constant_override("separation",5); feed.add_child(nav)
+	for item in ["HOME","FRIENDS","GROUPS","EVENTS"]:
+		var nav_button=Button.new(); nav_button.text=item; nav_button.custom_minimum_size=Vector2(110,32); nav_button.add_theme_stylebox_override("normal",control_style(Color("#172b3a"),Color("#466b7d"))); nav.add_child(nav_button)
+	var composer=PanelContainer.new(); composer.custom_minimum_size.y=56; composer.add_theme_stylebox_override("panel",control_style(Color("#202b35"),Color("#536b79"),8,1)); feed.add_child(composer)
+	var composer_row=HBoxContainer.new(); composer_row.add_theme_constant_override("separation",10); composer.add_child(composer_row)
+	var avatar=Label.new(); avatar.text="  S  "; avatar.add_theme_font_size_override("font_size",20); avatar.add_theme_color_override("font_color",Color("#ffe2a0")); composer_row.add_child(avatar)
+	var prompt=Label.new(); prompt.text="What is happening in Sharktooth Island?"; prompt.size_flags_horizontal=Control.SIZE_EXPAND_FILL; prompt.vertical_alignment=VERTICAL_ALIGNMENT_CENTER; prompt.add_theme_color_override("font_color",Color("#c6d5dc")); composer_row.add_child(prompt)
+	var post=Button.new(); post.text="POST"; post.custom_minimum_size=Vector2(75,34); post.add_theme_stylebox_override("normal",control_style(Color("#28576b"),Color("#ffe19a"))); composer_row.add_child(post)
+	add_social_card(feed,"SERVER STATUS  •  5m","Eternal world is online. Foundry City remains protected while wilderness routes are open.","SERVER")
+	add_social_card(feed,"MARA  •  18m","Looking for two players for a Millbrook Haven supply run. Add me as a friend to join.","FRIEND REQUEST")
+	add_social_card(feed,"IRONCLAD COMMUNITY  •  1h","New crafting stations and the Sharktooth Island sector map are now available for testing.","COMMUNITY")
+	var actions=HBoxContainer.new(); actions.alignment=BoxContainer.ALIGNMENT_CENTER; actions.add_theme_constant_override("separation",12); feed.add_child(actions)
+	var play=Button.new(); play.text="PLAY IRONCLAD"; play.custom_minimum_size=Vector2(190,46); play.add_theme_stylebox_override("normal",control_style(Color("#28576b"),Color("#ffe19a"),7,2)); play.pressed.connect(show_character); actions.add_child(play)
+	var logout=Button.new(); logout.text="LOG OUT"; logout.custom_minimum_size=Vector2(120,46); logout.pressed.connect(show_title); actions.add_child(logout)
+
+func add_social_card(parent:Control, heading:String, body:String, action_text:String):
+	var card=PanelContainer.new(); card.custom_minimum_size.y=92; card.add_theme_stylebox_override("panel",control_style(Color("#1b2935"),Color("#3f5968"),8,1)); parent.add_child(card)
+	var box=VBoxContainer.new(); box.add_theme_constant_override("separation",4); card.add_child(box)
+	var top=HBoxContainer.new(); box.add_child(top)
+	var title=Label.new(); title.text=heading; title.add_theme_font_size_override("font_size",14); title.add_theme_color_override("font_color",Color("#ffe2a0")); title.size_flags_horizontal=Control.SIZE_EXPAND_FILL; top.add_child(title)
+	var action=Label.new(); action.text=action_text; action.add_theme_font_size_override("font_size",11); action.add_theme_color_override("font_color",Color("#75e5d5")); top.add_child(action)
+	var text=Label.new(); text.text=body; text.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART; text.add_theme_color_override("font_color",Color("#c6d5dc")); box.add_child(text)
 
 func show_character():
 	screen=Screen.CHARACTER
