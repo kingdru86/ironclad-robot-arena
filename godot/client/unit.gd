@@ -35,14 +35,14 @@ func setup(tint, tag, archetype="Warrior", rank=1, tier="starter"):
 			shadow_image.set_pixel(x,y,Color(0.01,0.03,0.07,0.38 if edge<0.85 else 0.16))
 	shadow.texture=ImageTexture.create_from_image(shadow_image)
 	shadow.texture_filter=BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	shadow.billboard=BaseMaterial3D.BILLBOARD_FIXED_Y; shadow.pixel_size=0.095; shadow.position=Vector3(0,0.025,0.02)
+	shadow.billboard=BaseMaterial3D.BILLBOARD_FIXED_Y; shadow.pixel_size=0.065; shadow.position=Vector3(0,0.02,0.02)
 	shadow.alpha_cut=SpriteBase3D.ALPHA_CUT_DISCARD
 	add_child(shadow)
-	sprite.billboard=BaseMaterial3D.BILLBOARD_FIXED_Y; sprite.pixel_size=0.095; sprite.position.y=0.9
+	sprite.billboard=BaseMaterial3D.BILLBOARD_FIXED_Y; sprite.pixel_size=0.065; sprite.position.y=0.68
 	sprite.alpha_cut=SpriteBase3D.ALPHA_CUT_DISCARD; sprite.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	add_child(sprite)
 	label.billboard=BaseMaterial3D.BILLBOARD_ENABLED; label.no_depth_test=true; label.pixel_size=0.0052
-	label.font_size=38; label.position.y=1.9; label.outline_size=12; add_child(label)
+	label.font_size=36; label.position.y=1.48; label.outline_size=11; add_child(label)
 
 func refresh_profile(tint, tag, archetype, rank, tier):
 	if class_id!=archetype or level!=rank or gear!=tier:
