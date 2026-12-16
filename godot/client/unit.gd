@@ -10,6 +10,8 @@ var gear := "starter"
 var sprite := Sprite3D.new()
 var shadow := Sprite3D.new()
 var label := Label3D.new()
+var model_root := Node3D.new()
+var use_model := false
 var phase := 0.0
 var attack_flash := 0.0
 
@@ -44,6 +46,71 @@ func setup(tint, tag, archetype="Warrior", rank=1, tier="starter"):
 	add_child(sprite)
 	label.billboard=BaseMaterial3D.BILLBOARD_ENABLED; label.no_depth_test=true; label.pixel_size=0.006
 	label.font_size=32; label.position.y=1.12; label.outline_size=10; add_child(label)
+	if use_model:
+		build_model(tint)
+
+func set_presentation(third_person: bool, tint=Color.WHITE):
+	use_model=third_person
+	if not is_inside_tree() or sprite.texture==null:
+		return
+	if use_model:
+		sprite.hide()
+		shadow.hide()
+		build_model(tint)
+	else:
+		model_root.hide()
+		sprite.show()
+		shadow.show()
+
+func model_material(color: Color, metallic:=0.0, emission:=false):
+	var mat=StandardMaterial3D.new()
+	mat.albedo_color=color
+	mat.metallic=metallic
+	mat.roughness=0.7
+	if emission:
+		mat.emission_enabled=true
+		mat.emission=color
+		mat.emission_energy_multiplier=0.25
+	return mat
+
+func model_part(mesh: Mesh, pos: Vector3, color: Color, metallic:=0.0):
+	var part=MeshInstance3D.new()
+	part.mesh=mesh
+	part.position=pos
+	part.material_override=model_material(color,metallic)
+	model_root.add_child(part)
+	return part
+
+func build_model(tint):
+	if model_root.is_inside_tree():
+		model_root.queue_free()
+	model_root=Node3D.new()
+	add_child(model_root)
+	var accent=CLASS_COLORS.get(class_id,tint)
+	var gear_color=Color("#f6c95b") if gear=="endgame" else (Color("#7bc9c4") if gear=="reinforced" else Color("#b8c6c9"))
+	var body=CapsuleMesh.new(); body.radius=0.24; body.height=0.7; body.radial_segments=8; body.rings=3
+	model_part(body,Vector3(0,0.62,0),accent)
+	var head=SphereMesh.new(); head.radius=0.2; head.height=0.38; head.radial_segments=8; head.rings=4
+	model_part(head,Vector3(0,1.15,0),Color("#e2a17e"))
+	var chest=BoxMesh.new(); chest.size=Vector3(0.48,0.34,0.3)
+	model_part(chest,Vector3(0,0.72,0),gear_color,0.18)
+	for side in [-1,1]:
+		var leg=BoxMesh.new(); leg.size=Vector3(0.13,0.42,0.15)
+		model_part(leg,Vector3(0.13*side,0.23,0),Color("#29333f"))
+	var helm=BoxMesh.new(); helm.size=Vector3(0.43,0.1,0.38)
+	model_part(helm,Vector3(0,1.32,0),gear_color,0.25)
+	if class_id in ["Warrior","Trojan"]:
+		var blade=BoxMesh.new(); blade.size=Vector3(0.07,0.85,0.12)
+		var weapon=model_part(blade,Vector3(0.4,0.67,0.02),Color("#dbe8ec"),0.5)
+		weapon.rotation.z=-0.28
+	elif class_id=="Archer":
+		var bow=BoxMesh.new(); bow.size=Vector3(0.06,0.78,0.06)
+		var bow_part=model_part(bow,Vector3(0.38,0.7,0.04),Color("#d9a55c"))
+		bow_part.rotation.z=-0.45
+	else:
+		var staff=BoxMesh.new(); staff.size=Vector3(0.06,0.9,0.06)
+		model_part(staff,Vector3(0.38,0.65,0.04),Color("#8f6ad4"))
+	model_root.show()
 
 func refresh_profile(tint, tag, archetype, rank, tier):
 	if class_id!=archetype or level!=rank or gear!=tier:

@@ -17,19 +17,23 @@ var distance := 12.0
 var art = preload("architecture.gd").new()
 var focus := CENTER
 var effects := preload("foundry_fx.gd").new()
+var third_person := false
 
 static func point(tile):
 	return Vector3(tile.x,0,tile.y)
 
 func setup(city):
 	foundry = city
+	third_person = "--third-person" in OS.get_cmdline_user_args()
 	add_child(stream)
 	add_child(terrain)
 	add_child(camera)
-	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.projection = Camera3D.PROJECTION_PERSPECTIVE if third_person else Camera3D.PROJECTION_ORTHOGONAL
 	# A slightly higher orthographic angle exposes more ground depth while
 	# keeping the character anchored naturally against the architecture.
 	camera.rotation_degrees = Vector3(-33,45,0)
+	if third_person:
+		camera.fov=55.0
 	camera.current = true
 	camera.environment = Environment.new()
 	camera.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
@@ -50,8 +54,11 @@ func trigger_attack():
 	attack_request=true
 
 func zoom(amount):
-	distance = clampf(distance+amount,8.5,14.5)
-	camera.size = distance
+	if third_person:
+		camera.fov=clampf(camera.fov+amount*3.0,42.0,68.0)
+	else:
+		distance = clampf(distance+amount,8.5,14.5)
+		camera.size = distance
 
 func pick(screen):
 	# Off-screen tiles can project behind the orthographic near plane.
