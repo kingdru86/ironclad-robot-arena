@@ -48,6 +48,15 @@ func panel_style(color: Color, border: Color) -> StyleBoxFlat:
 	style.set_content_margin_all(22)
 	return style
 
+func control_style(color: Color, border: Color, radius:=6, border_width:=2) -> StyleBoxFlat:
+	var style=StyleBoxFlat.new()
+	style.bg_color=color
+	style.border_color=border
+	style.set_border_width_all(border_width)
+	style.set_corner_radius_all(radius)
+	style.set_content_margin_all(2)
+	return style
+
 func clear_ui():
 	for child in ui.get_children():
 		child.queue_free()
@@ -111,13 +120,13 @@ func show_game():
 	add_hud_panel(hud,Vector2(1010,185),Vector2(250,142),"PARTY","Solo expedition\nInvite players from Social\nWorld chat: connected")
 	add_hud_panel(hud,Vector2(20,500),Vector2(290,100),"WORLD CHAT","[World] Welcome to Foundry City\n[System] Wilderness routes are open\n[Tip] Gather resources to craft")
 	var action=PanelContainer.new(); action.position=Vector2(12,645); action.custom_minimum_size=Vector2(1080,64); var action_style=panel_style(Color("#0d2437f2"),Color("#d9a957")); action_style.set_content_margin_all(5); action.add_theme_stylebox_override("panel",action_style); hud.add_child(action)
-	var action_row=HBoxContainer.new(); action_row.add_theme_constant_override("separation",6); action.add_child(action_row)
+	var action_row=HBoxContainer.new(); action_row.add_theme_constant_override("separation",5); action_row.alignment=BoxContainer.ALIGNMENT_BEGIN; action.add_child(action_row)
 	var orb_space=Control.new(); orb_space.custom_minimum_size.x=142; action_row.add_child(orb_space)
 	for index in range(1,9):
-		var slot=Button.new(); slot.text=str(index); slot.custom_minimum_size=Vector2(34,46); slot.add_theme_font_size_override("font_size",15); slot.add_theme_stylebox_override("normal",panel_style(Color("#17374a"),Color("#c99342"))); action_row.add_child(slot)
-	var skill=Button.new(); skill.text="SKILL"; skill.custom_minimum_size=Vector2(58,46); skill.add_theme_font_size_override("font_size",10); skill.add_theme_stylebox_override("normal",panel_style(Color("#28576b"),Color("#ffe19a"))); action_row.add_child(skill)
+		var slot=Button.new(); slot.text=str(index); slot.custom_minimum_size=Vector2(38,46); slot.alignment=HORIZONTAL_ALIGNMENT_CENTER; slot.add_theme_font_size_override("font_size",14); slot.add_theme_color_override("font_color",Color("#f6e7bf")); slot.add_theme_stylebox_override("normal",control_style(Color("#17374a"),Color("#c99342"),6,2)); slot.add_theme_stylebox_override("hover",control_style(Color("#28576b"),Color("#ffe19a"),6,2)); slot.add_theme_stylebox_override("pressed",control_style(Color("#102b3a"),Color("#ffe19a"),6,2)); action_row.add_child(slot)
+	var skill=Button.new(); skill.text="SKILL"; skill.custom_minimum_size=Vector2(58,46); skill.alignment=HORIZONTAL_ALIGNMENT_CENTER; skill.add_theme_font_size_override("font_size",10); skill.add_theme_stylebox_override("normal",control_style(Color("#28576b"),Color("#ffe19a"),6,2)); action_row.add_child(skill)
 	for title in ["BAG","SKILLS","SOCIAL","SYSTEM"]:
-		var utility=Button.new(); utility.text=title; utility.custom_minimum_size=Vector2(52,46); utility.add_theme_font_size_override("font_size",9); utility.add_theme_stylebox_override("normal",panel_style(Color("#17374a"),Color("#c99342"))); action_row.add_child(utility)
+		var utility=Button.new(); utility.text=title; utility.custom_minimum_size=Vector2(52,46); utility.alignment=HORIZONTAL_ALIGNMENT_CENTER; utility.add_theme_font_size_override("font_size",9); utility.add_theme_stylebox_override("normal",control_style(Color("#17374a"),Color("#c99342"),6,2)); utility.add_theme_stylebox_override("hover",control_style(Color("#28576b"),Color("#ffe19a"),6,2)); action_row.add_child(utility)
 
 func add_hud_panel(parent:Control, position:Vector2, size:Vector2, title:String, body:String):
 	var panel=PanelContainer.new(); panel.position=position; panel.custom_minimum_size=size; panel.add_theme_stylebox_override("panel",panel_style(Color("#0d2437e8"),Color("#d9a957"))); parent.add_child(panel)
