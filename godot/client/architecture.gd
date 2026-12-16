@@ -4,6 +4,7 @@ const World = preload("res://shared/world.gd")
 const WOOD = Color("#8e3724")
 const BRASS = Color("#e7ad53")
 const TEAL = Color("#285e60")
+const BUILDING_SCALE=1.14
 var root: Node3D
 var materials = {}
 
@@ -277,7 +278,16 @@ func buildings():
 				step.y+=0.012
 
 func city():
+	# Enlarge architecture around the city center so characters read at a
+	# believable town scale without inflating the player sprite.
+	var old_root=root
+	var building_group=Node3D.new()
+	root.add_child(building_group)
+	building_group.position=Vector3(31.5,0,31.5)*(1.0-BUILDING_SCALE)
+	building_group.scale=Vector3.ONE*BUILDING_SCALE
+	root=building_group
 	buildings()
+	root=old_root
 	gate(World.GATE,"WASTELANDS")
 
 func bridge(span):
