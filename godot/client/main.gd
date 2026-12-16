@@ -63,20 +63,20 @@ func _ready():
 	action_back.add_theme_stylebox_override("panel",action_style)
 	layer.add_child(action_back)
 	layer.add_child(skillbar)
-	utilitybar.position=Vector2(760,515)
-	utilitybar.custom_minimum_size=Vector2(180,58)
+	utilitybar.position=Vector2(710,515)
+	utilitybar.custom_minimum_size=Vector2(240,58)
 	layer.add_child(utilitybar)
 	hp_orb.position=Vector2(14,500)
 	mp_orb.position=Vector2(82,500)
 	hp_orb.title="HP"; hp_orb.tint=Color("#d84b55")
 	mp_orb.title="MP"; mp_orb.tint=Color("#4a90e2")
 	layer.add_child(hp_orb); layer.add_child(mp_orb)
-	skillbar.position=Vector2(440,515)
+	skillbar.position=Vector2(220,515)
 	skillbar.custom_minimum_size=Vector2(580,62)
 	for title in ["1","2","3","4","5","6","7","8","9","0"]:
 		var skill=Button.new()
 		skill.text=title
-		skill.custom_minimum_size=Vector2(54,58)
+		skill.custom_minimum_size=Vector2(48,58)
 		var slot_style=StyleBoxFlat.new()
 		slot_style.bg_color=Color("#263550")
 		slot_style.border_color=Color("#d5a45d")
@@ -96,7 +96,7 @@ func _ready():
 	for title in ["BAG","SKILL","SOCIAL","SYSTEM"]:
 		var menu=Button.new()
 		menu.text=title
-		menu.custom_minimum_size=Vector2(72,58)
+		menu.custom_minimum_size=Vector2(60,58)
 		menu.add_theme_font_size_override("font_size",11)
 		var menu_style=StyleBoxFlat.new()
 		menu_style.bg_color=Color("#1b2940")
