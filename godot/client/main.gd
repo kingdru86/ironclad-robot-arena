@@ -22,6 +22,7 @@ var profile = Label.new()
 var vitals = Label.new()
 var chat = Label.new()
 var skillbar = HBoxContainer.new()
+var utilitybar = HBoxContainer.new()
 var action_back = Panel.new()
 var hp_orb = preload("orb.gd").new()
 var mp_orb = preload("orb.gd").new()
@@ -62,17 +63,20 @@ func _ready():
 	action_back.add_theme_stylebox_override("panel",action_style)
 	layer.add_child(action_back)
 	layer.add_child(skillbar)
+	utilitybar.position=Vector2(760,515)
+	utilitybar.custom_minimum_size=Vector2(180,58)
+	layer.add_child(utilitybar)
 	hp_orb.position=Vector2(14,500)
 	mp_orb.position=Vector2(82,500)
 	hp_orb.title="HP"; hp_orb.tint=Color("#d84b55")
 	mp_orb.title="MP"; mp_orb.tint=Color("#4a90e2")
 	layer.add_child(hp_orb); layer.add_child(mp_orb)
 	skillbar.position=Vector2(440,515)
-	skillbar.custom_minimum_size=Vector2(295,62)
-	for title in ["1  Strike","2  Collect","3  Travel"]:
+	skillbar.custom_minimum_size=Vector2(580,62)
+	for title in ["1","2","3","4","5","6","7","8","9","0"]:
 		var skill=Button.new()
 		skill.text=title
-		skill.custom_minimum_size=Vector2(94,58)
+		skill.custom_minimum_size=Vector2(54,58)
 		var slot_style=StyleBoxFlat.new()
 		slot_style.bg_color=Color("#263550")
 		slot_style.border_color=Color("#d5a45d")
@@ -81,14 +85,25 @@ func _ready():
 		skill.add_theme_stylebox_override("normal",slot_style)
 		skill.add_theme_color_override("font_color",Color("#fff1c6"))
 		skill.add_theme_color_override("font_hover_color",Color.WHITE)
-		skill.add_theme_font_size_override("font_size",15)
+		skill.add_theme_font_size_override("font_size",20)
 		skillbar.add_child(skill)
-		if title.begins_with("1"):
+		if title=="1":
 			skill.pressed.connect(func(): send("attack"); scene.trigger_attack())
-		elif title.begins_with("2"):
+		elif title=="2":
 			skill.pressed.connect(func(): send("take"))
-		else:
+		elif title=="3":
 			skill.pressed.connect(func(): send("travel"))
+	for title in ["BAG","SKILL","SOCIAL","SYSTEM"]:
+		var menu=Button.new()
+		menu.text=title
+		menu.custom_minimum_size=Vector2(72,58)
+		menu.add_theme_font_size_override("font_size",11)
+		var menu_style=StyleBoxFlat.new()
+		menu_style.bg_color=Color("#1b2940")
+		menu_style.border_color=Color("#d5a45d")
+		menu_style.set_border_width_all(2)
+		menu.add_theme_stylebox_override("normal",menu_style)
+		utilitybar.add_child(menu)
 	layer.add_child(guide)
 	guide.position=Vector2(14,550)
 	layer.add_child(return_button)
@@ -133,6 +148,7 @@ func _ready():
 		panel.hide()
 	hp_orb.hide(); mp_orb.hide()
 	skillbar.hide()
+	utilitybar.hide()
 	var card_style=StyleBoxFlat.new()
 	card_style.bg_color=Color("#0c1426ed")
 	card_style.border_color=Color("#d9ad62")
@@ -251,7 +267,10 @@ func layout_mobile():
 	var height=maxf(view.y,480.0)
 	action_back.position=Vector2(8,height-84)
 	action_back.size=Vector2(width-16,76)
-	skillbar.position=Vector2(clampf((width-295.0)*0.5,112.0,width-303.0),height-76)
+	skillbar.scale=Vector2(0.58,0.58)
+	skillbar.position=Vector2(112,height-70)
+	utilitybar.scale=Vector2(0.72,0.72)
+	utilitybar.position=Vector2(8,height-150)
 	hp_orb.position=Vector2(14,height-80)
 	mp_orb.position=Vector2(82,height-80)
 	chat.position=Vector2(8,height-180)
@@ -311,6 +330,7 @@ func status(message):
 		vitals.hide()
 		chat.hide()
 		skillbar.hide()
+		utilitybar.hide()
 		hp_orb.hide(); mp_orb.hide()
 		controls.hide()
 		return_button.hide()
@@ -381,6 +401,7 @@ func display(frame):
 	vitals.show()
 	chat.show()
 	skillbar.show()
+	utilitybar.show()
 	hp_orb.show(); mp_orb.show()
 	var archetype=me[2] if me.size()>2 else "Warrior"
 	var rank=me[3] if me.size()>3 else 1
