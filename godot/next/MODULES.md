@@ -21,4 +21,14 @@ Each plugin should expose metadata, a version, required core API version, and
 an install-safe registration function. The core must continue to boot when an
 optional plugin is missing.
 
+## Module manager contract
+
+`scripts/module_manager.gd` owns manifest discovery, core API compatibility,
+dependency ordering, enable/disable state, lifecycle callbacks and module
+events. Manifests live under `modules/<module-id>/manifest.json` and declare
+their version, dependencies, capabilities, entrypoints and migration namespace.
+The event bus publishes lifecycle events without modules reaching into another
+module's scene tree. Run `godot --headless --path . --script
+tests/module_manager_test.gd` to exercise the dependency and disable contract.
+
 Keep proprietary assets and premium logic outside the free core repository.

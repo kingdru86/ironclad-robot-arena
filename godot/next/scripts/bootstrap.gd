@@ -5,6 +5,8 @@ const ServerSessionType = preload("res://scripts/server_session.gd")
 const SocialServiceType = preload("res://scripts/social_service.gd")
 const CharacterServiceType = preload("res://scripts/character_service.gd")
 const AuthServiceType = preload("res://scripts/auth_service.gd")
+const EventBusType = preload("res://scripts/event_bus.gd")
+const ModuleManagerType = preload("res://scripts/module_manager.gd")
 
 enum Screen { TITLE, LOGIN, HOME, CHARACTER, GAME }
 
@@ -21,9 +23,14 @@ var server_session := ServerSessionType.new()
 var social := SocialServiceType.new()
 var characters := CharacterServiceType.new()
 var auth := AuthServiceType.new()
+var event_bus:IroncladEventBus
+var module_manager:ModuleManager
 
 func _ready():
+	event_bus=EventBusType.new()
+	module_manager=ModuleManagerType.new(event_bus)
 	register_core_modules()
+	register_manifests()
 	add_child(world_root)
 	build_world()
 	add_child(camera)
@@ -39,6 +46,12 @@ func register_core_modules():
 	registry.register_plugin("core-server", "0.1.0", ["server_session"], self)
 	registry.register_plugin("core-characters", "0.1.0", ["character_service"], characters)
 	registry.register_plugin("core-auth", "0.1.0", ["auth_provider", "session"], auth)
+
+func register_manifests():
+	module_manager.discover_manifest("res://modules/core-auth/manifest.json",auth)
+	module_manager.discover_manifest("res://modules/core-social/manifest.json",social)
+	module_manager.discover_manifest("res://modules/core-world/manifest.json",self)
+	module_manager.enable_all()
 
 func panel_style(color: Color, border: Color) -> StyleBoxFlat:
 	var style=StyleBoxFlat.new()
