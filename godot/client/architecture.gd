@@ -271,6 +271,35 @@ func rooftop(center,style):
 				box(flag+Vector3.UP*0.1,side*0.38+Vector3(0.035,0.05,0.035),BRASS)
 				box(post+Vector3.UP*1.85,Vector3.ONE*0.1,BRASS)
 
+func industrial_module(center, label, accent=Color("#4d8f99")):
+	box(center+Vector3.UP*0.1,Vector3(1.7,0.2,1.7),Color("#4a555b"))
+	box(center+Vector3.UP*0.48,Vector3(1.42,0.58,1.42),Color("#68777a"))
+	box(center+Vector3.UP*0.8,Vector3(1.5,0.08,1.5),accent)
+	for side in [Vector3.RIGHT,Vector3.BACK]:
+		box(center+side*0.74+Vector3.UP*0.47,Vector3(0.08,0.58,0.08),BRASS)
+		box(center+side*0.74+Vector3.UP*0.2,Vector3(0.2,0.07,0.2),BRASS)
+	var tank=CylinderMesh.new()
+	tank.height=0.92
+	tank.top_radius=0.25
+	tank.bottom_radius=0.3
+	tank.radial_segments=10
+	mesh(tank,center+Vector3(0.32,1.24,0.15),Color("#7a8888"))
+	box(center+Vector3(0.32,1.72,0.15),Vector3(0.38,0.08,0.38),BRASS)
+	lantern(center+Vector3(-0.56,1.04,0.56))
+	sign_at(center+Vector3(0.8,0.9,0.8),label,Color("#8beaf0"))
+
+func industrial_trim(center, style):
+	var pipe=CylinderMesh.new()
+	pipe.height=1.4
+	pipe.top_radius=0.06
+	pipe.bottom_radius=0.06
+	pipe.radial_segments=8
+	mesh(pipe,center+Vector3(-0.82,1.02,0.7),BRASS)
+	box(center+Vector3(-0.82,1.7,0.7),Vector3(0.22,0.08,0.22),Color("#ff7141"),true)
+	if style in ["smelter","forge","depot"]:
+		for i in 3:
+			box(center+Vector3(-0.58+i*0.28,0.18,-0.92),Vector3(0.18,0.26,0.08),Color("#59676a"))
+
 func buildings():
 	var directory=preload("city_directory.gd").LISTINGS
 	for id in World.BUILDINGS:
@@ -297,6 +326,7 @@ func buildings():
 				for i in range(-1,2):
 					lantern(center+Vector3(0.93,0.76,i*0.36))
 		rooftop(center,entry.style)
+		industrial_trim(center,entry.style)
 		sign_at(center+Vector3(0.99,0.77,0.99),entry.title.to_upper(),accent)
 		if plot.entrance!=World.REPAIR:
 			var step=Vector3(plot.entrance.x,0.015,plot.entrance.y)
@@ -442,6 +472,18 @@ func district_details(zone):
 		for center in [Vector3(4.0,0,5.0),Vector3(11.0,0,5.0),Vector3(4.0,0,10.0),Vector3(11.0,0,10.0)]:
 			grass(center,Color("#5e9560"))
 
+func industrial_annexes():
+	# Compact workshops fill unused perimeter plots and roughly double the
+	# visible building count while leaving the central avenues open.
+	var modules=[
+		[Vector3(25.5,0,27.0),"PUMP"],[Vector3(27.0,0,25.5),"RADIO"],
+		[Vector3(35.0,0,27.0),"FILTER"],[Vector3(37.0,0,27.0),"FUEL"],
+		[Vector3(25.5,0,33.0),"STORE"],[Vector3(27.0,0,37.0),"MILL"],
+		[Vector3(35.0,0,37.0),"DEPOT"],[Vector3(37.0,0,33.0),"WATER"],
+		[Vector3(31.5,0,25.5),"CONTROL"],[Vector3(31.5,0,37.5),"GARAGE"]]
+	for data in modules:
+		industrial_module(data[0],data[1])
+
 func city():
 	# Enlarge architecture around the city center so characters read at a
 	# believable town scale without inflating the player sprite.
@@ -453,6 +495,7 @@ func city():
 	root=building_group
 	buildings()
 	root=old_root
+	industrial_annexes()
 	gate(World.GATE,"WASTELANDS")
 	plaza_details()
 
