@@ -121,6 +121,7 @@ func build_map():
 		art.gate(World.ENTRY,"FOUNDRY CITY")
 	else:
 		art.district(zone)
+		art.district_details(zone)
 	for span in World.BRIDGES:
 		if span.zone==zone:
 			art.bridge(span)

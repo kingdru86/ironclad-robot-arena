@@ -287,15 +287,15 @@ func bush(center, color=Color("#3f8b59")):
 		mesh(leaf,center+offset,color)
 	box(center+Vector3.DOWN*0.02,Vector3(0.46,0.08,0.46),Color("#6c482f"))
 
-func tree(center):
+func tree(center, foliage=Color("#4f9a62")):
 	box(center+Vector3.UP*0.55,Vector3(0.16,1.1,0.16),Color("#70452c"))
 	var crown=SphereMesh.new()
 	crown.radius=0.48
 	crown.height=0.9
 	crown.radial_segments=8
 	crown.rings=5
-	mesh(crown,center+Vector3.UP*1.17,Color("#4f9a62"))
-	mesh(crown,center+Vector3(-0.28,1.05,0.06),Color("#72b66d"))
+	mesh(crown,center+Vector3.UP*1.17,foliage)
+	mesh(crown,center+Vector3(-0.28,1.05,0.06),foliage.lightened(0.2))
 	lantern(center+Vector3(0.28,1.04,0.25))
 
 func fountain(center):
@@ -321,6 +321,19 @@ func plaza_details():
 		tree(center)
 	for center in [Vector3(29.5,0,27.2),Vector3(34.2,0,27.2),Vector3(27.2,0,34.2),Vector3(35.0,0,34.2)]:
 		bush(center)
+
+func district_details(zone):
+	if zone==World.GARDENS:
+		# Give the outdoor destination its own landmark and layered planting.
+		fountain(Vector3(7.5,0,7.5))
+		for center in [Vector3(2.2,0,6.2),Vector3(12.7,0,6.2),Vector3(2.2,0,9.8),Vector3(12.7,0,9.8)]:
+			tree(center,Color("#5cae68"))
+		for center in [Vector3(5.7,0,2.7),Vector3(9.3,0,2.7),Vector3(2.4,0,7.8),Vector3(12.5,0,7.8),Vector3(5.7,0,12.3),Vector3(9.3,0,12.3)]:
+			bush(center,Color("#4f9b63"))
+	else:
+		# Weathered beacon shrubs break up the wharf's open dock edge.
+		for center in [Vector3(2.0,0,2.0),Vector3(13.0,0,2.0),Vector3(2.0,0,13.0),Vector3(13.0,0,13.0)]:
+			bush(center,Color("#39765a"))
 
 func city():
 	# Enlarge architecture around the city center so characters read at a
