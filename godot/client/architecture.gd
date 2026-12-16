@@ -314,6 +314,15 @@ func bush(center, color=Color("#3f8b59")):
 		mesh(leaf,center+offset,color)
 	box(center+Vector3.DOWN*0.02,Vector3(0.46,0.08,0.46),Color("#6c482f"))
 
+func grass(center, color=Color("#6ea85a")):
+	# Three low-poly blades create a readable tuft without a texture atlas.
+	for i in 3:
+		var blade=BoxMesh.new()
+		blade.size=Vector3(0.035,0.22+0.04*i,0.06)
+		var part=mesh(blade,center+Vector3((i-1)*0.07,0.11,0),color)
+		part.rotation_degrees.y=-18+18*i
+		part.rotation_degrees.z=-10+10*i
+
 func tree(center, foliage=Color("#4f9a62")):
 	box(center+Vector3.UP*0.55,Vector3(0.16,1.1,0.16),Color("#70452c"))
 	var crown=SphereMesh.new()
@@ -348,6 +357,8 @@ func plaza_details():
 		tree(center)
 	for center in [Vector3(29.5,0,27.2),Vector3(34.2,0,27.2),Vector3(27.2,0,34.2),Vector3(35.0,0,34.2)]:
 		bush(center)
+	for center in [Vector3(25.6,0,30.0),Vector3(38.1,0,30.0),Vector3(25.6,0,33.0),Vector3(38.1,0,33.0),Vector3(30.2,0,25.4),Vector3(33.0,0,38.0)]:
+		grass(center)
 
 func district_details(zone):
 	if zone==World.GARDENS:
@@ -357,6 +368,8 @@ func district_details(zone):
 			tree(center,Color("#5cae68"))
 		for center in [Vector3(5.7,0,2.7),Vector3(9.3,0,2.7),Vector3(2.4,0,7.8),Vector3(12.5,0,7.8),Vector3(5.7,0,12.3),Vector3(9.3,0,12.3)]:
 			bush(center,Color("#4f9b63"))
+		for center in [Vector3(3.2,0,4.2),Vector3(11.8,0,4.2),Vector3(3.2,0,10.8),Vector3(11.8,0,10.8),Vector3(7.5,0,2.0),Vector3(7.5,0,13.0)]:
+			grass(center,Color("#73b35c"))
 	else:
 		# Weathered beacon shrubs break up the wharf's open dock edge.
 		for center in [Vector3(2.0,0,2.0),Vector3(13.0,0,2.0),Vector3(2.0,0,13.0),Vector3(13.0,0,13.0)]:
@@ -365,6 +378,8 @@ func district_details(zone):
 			barrel(center)
 		for center in [Vector3(1.3,0,7.5),Vector3(13.7,0,7.5)]:
 			signpost(center,"DOCKS")
+		for center in [Vector3(4.0,0,5.0),Vector3(11.0,0,5.0),Vector3(4.0,0,10.0),Vector3(11.0,0,10.0)]:
+			grass(center,Color("#5e9560"))
 
 func city():
 	# Enlarge architecture around the city center so characters read at a
