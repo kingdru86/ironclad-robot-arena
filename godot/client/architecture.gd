@@ -16,11 +16,18 @@ func mesh(shape,pos,color,lit=false):
 	if not materials.has(key):
 		var mat=StandardMaterial3D.new()
 		mat.albedo_color=color
-		mat.metallic_specular=0.12
+		# Keep the stylized palette, but let light describe the planes and edges.
+		# This gives roofs, stone, water and metal a more dimensional response
+		# without introducing external texture assets.
+		mat.roughness=0.72 if not lit else 0.42
+		mat.metallic=0.16 if color.r+color.g+color.b>1.35 else 0.04
+		mat.metallic_specular=0.28
 		mat.vertex_color_use_as_albedo=true
 		mat.cull_mode=BaseMaterial3D.CULL_DISABLED
 		if lit:
-			mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+			mat.emission_enabled=true
+			mat.emission=color
+			mat.emission_energy_multiplier=0.22
 		materials[key]=mat
 	part.material_override=materials[key]
 	root.add_child(part)
