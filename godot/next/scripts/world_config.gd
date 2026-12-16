@@ -44,3 +44,29 @@ const BUILDING_DIMENSIONS := {
 	"church_hall": Vector3(20,14,32),
 	"gatehouse": Vector3(12,9,10)
 }
+
+# Guild names and class membership are content data. Designers can rename a
+# class or move it between halls without changing the world generator.
+const CLASS_GUILDHALLS := [
+	{"id":"martial_barracks","name":"Grand Martial Barracks","classes":["Warrior","Knight","Berserker"],"size":Vector3(24,9,32),"features":["arena","weapon_racks","training_dummies"]},
+	{"id":"ranger_lodge","name":"Ranger and Scout Lodge","classes":["Ranger","Hunter"],"size":Vector3(16,7,22),"features":["archery_range","map_table","kennel"]},
+	{"id":"arcane_spire","name":"Arcane Spire","classes":["Mage","Warlock","Summoner"],"size":Vector3(20,16,20),"features":["summoning_circle","library","enchantment_altar"]},
+	{"id":"sanctuary","name":"Sanctuary of Light","classes":["Cleric","Paladin"],"size":Vector3(22,14,34),"features":["healing_fountain","relic_vault","bell_tower"]},
+	{"id":"shadow_den","name":"Shadow Den","classes":["Rogue","Assassin"],"size":Vector3(14,6,18),"features":["hidden_basement","lockpick_range","poison_lab"]},
+	{"id":"tinkerer_guild","name":"Tinkerer and Alchemist Guild","classes":["Engineer","Alchemist"],"size":Vector3(18,8,24),"features":["gadget_bench","trap_bay","potion_stills"]}
+]
+
+const WILDERNESS_CLASS_OUTPOSTS := [
+	{"class":"Warrior","landmark":"Ruined Colosseum","size":Vector2(25,25),"biome":"raider_frontier"},
+	{"class":"Knight","landmark":"Warlord Camp","size":Vector2(25,25),"biome":"raider_frontier"},
+	{"class":"Berserker","landmark":"Broken Arena","size":Vector2(25,25),"biome":"quarry"},
+	{"class":"Ranger","landmark":"Hunting Treehouse","size":Vector2(10,12),"biome":"dark_forest"},
+	{"class":"Hunter","landmark":"Tracker Blind","size":Vector2(10,12),"biome":"dark_forest"},
+	{"class":"Mage","landmark":"Abandoned Observatory","size":Vector2(14,14),"biome":"zombie_town"},
+	{"class":"Warlock","landmark":"Corrupted Ruin","size":Vector2(14,14),"biome":"zombie_town"},
+	{"class":"Summoner","landmark":"Veiled Conclave","size":Vector2(14,14),"biome":"hardwood_desert"},
+	{"class":"Cleric","landmark":"Roadside Abbey","size":Vector2(12,18),"biome":"crossroads"},
+	{"class":"Paladin","landmark":"Ruined Shrine","size":Vector2(12,18),"biome":"crossroads"},
+	{"class":"Rogue","landmark":"Smuggler Cove","size":Vector2(12,16),"biome":"abandoned_town"},
+	{"class":"Assassin","landmark":"Sewer Hideout","size":Vector2(12,16),"biome":"abandoned_town"}
+]

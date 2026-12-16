@@ -14,6 +14,15 @@ This document is the source of truth for the third-person 3D rebuild.
 - Keep hostile towns and raider strongholds 800–1,000m from the safe city
 - 40–50% of town buildings should be fully enterable
 
+## Class architecture
+
+The safe city reserves six shared guildhalls for the twelve configurable
+classes. Each hall owns trainers, vendors, class quests, and a distinct social
+space. Twelve smaller class outposts are placed in the wilderness for master
+trainers, high-tier progression, and unique blueprints. The memberships and
+names live in `scripts/world_config.gd` so they can change without rewriting
+the generator.
+
 `scripts/world_config.gd` contains the constants and generator-facing data.
 All future terrain, settlement, building, interior, and streaming systems should
 read from that configuration rather than using local measurements.
