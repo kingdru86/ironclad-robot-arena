@@ -22,6 +22,12 @@ var profile = Label.new()
 var vitals = Label.new()
 var chat = Label.new()
 var skillbar = HBoxContainer.new()
+var hp_orb = preload("orb.gd").new()
+var mp_orb = preload("orb.gd").new()
+var character_card = PanelContainer.new()
+var character_name = Label.new()
+var character_stats = Label.new()
+var equipment = Label.new()
 var touch_mode = OS.has_feature("mobile") or "--touch" in OS.get_cmdline_user_args()
 var controls = HBoxContainer.new()
 var strike: Button
@@ -44,7 +50,12 @@ func _ready():
 	chat.position=Vector2(14,468)
 	chat.custom_minimum_size=Vector2(360,74)
 	layer.add_child(skillbar)
-	skillbar.position=Vector2(650,520)
+	hp_orb.position=Vector2(14,500)
+	mp_orb.position=Vector2(82,500)
+	hp_orb.title="HP"; hp_orb.tint=Color("#d84b55")
+	mp_orb.title="MP"; mp_orb.tint=Color("#4a90e2")
+	layer.add_child(hp_orb); layer.add_child(mp_orb)
+	skillbar.position=Vector2(430,520)
 	skillbar.custom_minimum_size=Vector2(295,62)
 	for title in ["1  Strike","2  Collect","3  Travel"]:
 		var skill=Button.new()
@@ -97,7 +108,14 @@ func _ready():
 		panel.add_theme_stylebox_override("normal",hud.get_theme_stylebox("normal"))
 		panel.add_theme_font_size_override("font_size",14)
 		panel.hide()
+	hp_orb.hide(); mp_orb.hide()
 	skillbar.hide()
+	var card_style=StyleBoxFlat.new()
+	card_style.bg_color=Color("#0c1426ed")
+	card_style.border_color=Color("#d9ad62")
+	card_style.set_border_width_all(2)
+	card_style.set_content_margin_all(10)
+	character_card.add_theme_stylebox_override("panel",card_style)
 	layer.add_child(form)
 	form.position=Vector2(280,116)
 	form.custom_minimum_size.x=400
@@ -136,7 +154,24 @@ func _ready():
 	profile.position=Vector2(700,14)
 	profile.custom_minimum_size=Vector2(240,70)
 	profile.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
+	profile.add_theme_stylebox_override("normal",hud.get_theme_stylebox("normal"))
+	profile.add_theme_font_size_override("font_size",15)
 	layer.add_child(profile)
+	character_card.position=Vector2(680,88)
+	character_card.size=Vector2(260,154)
+	character_card.custom_minimum_size=Vector2(260,154)
+	character_card.z_index=10
+	var card_box=VBoxContainer.new()
+	card_box.add_theme_constant_override("separation",3)
+	character_card.add_child(card_box)
+	character_name.add_theme_font_size_override("font_size",18)
+	character_stats.add_theme_font_size_override("font_size",14)
+	equipment.add_theme_font_size_override("font_size",13)
+	card_box.add_child(character_name)
+	card_box.add_child(character_stats)
+	card_box.add_child(equipment)
+	layer.add_child(character_card)
+	character_card.hide()
 	roster.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	roster.grow_horizontal=Control.GROW_DIRECTION_BEGIN
 	roster.position=Vector2(945,14)
@@ -231,9 +266,11 @@ func status(message):
 		peer.close.call_deferred()
 		roster.hide()
 		profile.hide()
+		character_card.hide()
 		vitals.hide()
 		chat.hide()
 		skillbar.hide()
+		hp_orb.hide(); mp_orb.hide()
 		controls.hide()
 		return_button.hide()
 		routes.hide()
@@ -299,14 +336,21 @@ func display(frame):
 	guide.show()
 	roster.show()
 	profile.show()
+	character_card.show()
 	vitals.show()
 	chat.show()
 	skillbar.show()
+	hp_orb.show(); mp_orb.show()
 	var archetype=me[2] if me.size()>2 else "Warrior"
 	var rank=me[3] if me.size()>3 else 1
 	var tier=me[4] if me.size()>4 else "starter"
-	profile.text="PAPER DOLL\n"+archetype+"  Lv"+str(rank)+"\nGear: "+tier.to_upper()
+	profile.text="PAPER DOLL  ·  "+archetype+"\n"+state.me+"  Lv"+str(rank)+"  "+tier.to_upper()+"\n◆ Helm   ◆ Armor   ◆ Weapon"
+	character_name.text="%s  ·  LEVEL %d" % [state.me,rank]
+	character_stats.text="%s\nHP %d/10   Scrap %d" % [archetype,me[1],state.scrap]
+	equipment.text="HELM  ◆   ARMOR  ◆\nWEAPON ◆   COSMETIC  —"
 	vitals.text="HP  %s  %d / 10\nEN  %s  READY" % ["▰".repeat(clampi(me[1],0,10)),me[1],"▰▰▰▰▰"]
+	hp_orb.set_value(me[1]/10.0,"HP")
+	mp_orb.set_value(1.0,"MP")
 	chat.text="WORLD CHAT\n%s entered %s" % [state.me,World.MAPS[state.zone]]
 	update_roster()
 	guide.text="Click or WASD   Move      E   Travel      Green cross   Auto-repair" if state.zone==0 else "Click or WASD   Move      Space   Strike      F   Collect      E   Travel"
