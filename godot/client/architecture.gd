@@ -277,6 +277,51 @@ func buildings():
 				box(step,Vector3(width,0.015,width),BRASS if width>0.5 else WOOD).rotation.y=PI/4
 				step.y+=0.012
 
+func bush(center, color=Color("#3f8b59")):
+	var leaf=SphereMesh.new()
+	leaf.radius=0.28
+	leaf.height=0.5
+	leaf.radial_segments=8
+	leaf.rings=4
+	for offset in [Vector3(-0.22,0.22,0),Vector3(0.2,0.24,0.06),Vector3(0,0.35,-0.18)]:
+		mesh(leaf,center+offset,color)
+	box(center+Vector3.DOWN*0.02,Vector3(0.46,0.08,0.46),Color("#6c482f"))
+
+func tree(center):
+	box(center+Vector3.UP*0.55,Vector3(0.16,1.1,0.16),Color("#70452c"))
+	var crown=SphereMesh.new()
+	crown.radius=0.48
+	crown.height=0.9
+	crown.radial_segments=8
+	crown.rings=5
+	mesh(crown,center+Vector3.UP*1.17,Color("#4f9a62"))
+	mesh(crown,center+Vector3(-0.28,1.05,0.06),Color("#72b66d"))
+	lantern(center+Vector3(0.28,1.04,0.25))
+
+func fountain(center):
+	var basin=CylinderMesh.new()
+	basin.top_radius=1.05; basin.bottom_radius=1.12; basin.height=0.16; basin.radial_segments=16
+	mesh(basin,center+Vector3.UP*0.08,Color("#a88d68"))
+	var water=CylinderMesh.new()
+	water.top_radius=0.88; water.bottom_radius=0.88; water.height=0.035; water.radial_segments=16
+	mesh(water,center+Vector3.UP*0.18,Color("#4dbbc1"),true)
+	box(center+Vector3.UP*0.46,Vector3(0.28,0.56,0.28),Color("#c5aa78"))
+	var bowl=CylinderMesh.new()
+	bowl.top_radius=0.58; bowl.bottom_radius=0.42; bowl.height=0.12; bowl.radial_segments=12
+	mesh(bowl,center+Vector3.UP*0.75,Color("#b99b6d"))
+	var jet=CylinderMesh.new()
+	jet.top_radius=0.045; jet.bottom_radius=0.06; jet.height=0.5; jet.radial_segments=8
+	mesh(jet,center+Vector3.UP*1.02,Color("#8ce8eb"),true)
+	for angle in [0.0,TAU/3.0,TAU*2.0/3.0]:
+		bush(center+Vector3(cos(angle)*1.35,0,sin(angle)*1.35),Color("#4c9460"))
+
+func plaza_details():
+	fountain(Vector3(31.5,0,31.5))
+	for center in [Vector3(26.2,0,26.2),Vector3(37.2,0,26.2),Vector3(26.2,0,37.2),Vector3(37.2,0,37.2)]:
+		tree(center)
+	for center in [Vector3(29.5,0,27.2),Vector3(34.2,0,27.2),Vector3(27.2,0,34.2),Vector3(35.0,0,34.2)]:
+		bush(center)
+
 func city():
 	# Enlarge architecture around the city center so characters read at a
 	# believable town scale without inflating the player sprite.
@@ -289,6 +334,7 @@ func city():
 	buildings()
 	root=old_root
 	gate(World.GATE,"WASTELANDS")
+	plaza_details()
 
 func bridge(span):
 	var along=Vector3(span.dir.x,0,span.dir.y)
