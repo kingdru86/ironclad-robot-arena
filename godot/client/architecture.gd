@@ -323,6 +323,24 @@ func grass(center, color=Color("#6ea85a")):
 		part.rotation_degrees.y=-18+18*i
 		part.rotation_degrees.z=-10+10*i
 
+func flower(center, petal=Color("#e58a9b")):
+	box(center+Vector3.UP*0.08,Vector3(0.035,0.16,0.035),Color("#4b8d4d"))
+	var bloom=SphereMesh.new()
+	bloom.radius=0.09
+	bloom.height=0.16
+	bloom.radial_segments=6
+	bloom.rings=3
+	for offset in [Vector3(-0.07,0.17,0),Vector3(0.07,0.17,0),Vector3(0,0.17,0.07)]:
+		mesh(bloom,center+offset,petal)
+	mesh(bloom,center+Vector3(0,0.19,0),Color("#ffd15c"),true)
+
+func ground_patch(center, tint=Color("#789f59")):
+	for i in 3:
+		var blade=BoxMesh.new()
+		blade.size=Vector3(0.26,0.018,0.06)
+		var part=mesh(blade,center+Vector3((i-1)*0.16,0.012,0),tint)
+		part.rotation_degrees.y=18*i-18
+
 func tree(center, foliage=Color("#4f9a62")):
 	box(center+Vector3.UP*0.55,Vector3(0.16,1.1,0.16),Color("#70452c"))
 	var crown=SphereMesh.new()
@@ -359,6 +377,10 @@ func plaza_details():
 		bush(center)
 	for center in [Vector3(25.6,0,30.0),Vector3(38.1,0,30.0),Vector3(25.6,0,33.0),Vector3(38.1,0,33.0),Vector3(30.2,0,25.4),Vector3(33.0,0,38.0)]:
 		grass(center)
+	for center in [Vector3(27.2,0,29.0),Vector3(35.5,0,29.0),Vector3(27.0,0,36.0),Vector3(35.6,0,36.0),Vector3(30.8,0,26.2),Vector3(32.2,0,37.2)]:
+		ground_patch(center)
+	for center in [Vector3(26.8,0,28.4),Vector3(36.0,0,28.4),Vector3(26.8,0,35.6),Vector3(36.0,0,35.6),Vector3(31.0,0,25.8),Vector3(32.0,0,37.4)]:
+		flower(center)
 
 func district_details(zone):
 	if zone==World.GARDENS:
@@ -370,6 +392,8 @@ func district_details(zone):
 			bush(center,Color("#4f9b63"))
 		for center in [Vector3(3.2,0,4.2),Vector3(11.8,0,4.2),Vector3(3.2,0,10.8),Vector3(11.8,0,10.8),Vector3(7.5,0,2.0),Vector3(7.5,0,13.0)]:
 			grass(center,Color("#73b35c"))
+		for center in [Vector3(4.0,0,3.0),Vector3(11.0,0,3.0),Vector3(4.0,0,12.0),Vector3(11.0,0,12.0),Vector3(7.5,0,4.0),Vector3(7.5,0,11.0)]:
+			flower(center,Color("#f0a4b5"))
 	else:
 		# Weathered beacon shrubs break up the wharf's open dock edge.
 		for center in [Vector3(2.0,0,2.0),Vector3(13.0,0,2.0),Vector3(2.0,0,13.0),Vector3(13.0,0,13.0)]:
