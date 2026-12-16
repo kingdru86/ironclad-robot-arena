@@ -98,8 +98,8 @@ func show_game():
 	screen=Screen.GAME
 	clear_ui()
 	player.position=Vector3(0,0,4)
-	camera.position=player.position+Vector3(0,4.0,8.0)
-	camera.look_at(player.position+Vector3.UP*0.95)
+	camera.position=player.position+Vector3(0,2.8,5.2)
+	camera.look_at(player.position+Vector3.UP*0.78)
 	var hud=Control.new(); hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); ui.add_child(hud)
 	var plate=PanelContainer.new(); plate.position=Vector2(20,20); plate.custom_minimum_size=Vector2(250,86); plate.add_theme_stylebox_override("panel",panel_style(Color("#0d2437e8"),Color("#d9a957"))); hud.add_child(plate)
 	var label=Label.new(); label.text="Survivor-01\nLEVEL 1  "+selected_class+"\nHP 100 / 100"; label.add_theme_font_size_override("font_size",17); plate.add_child(label)
@@ -197,5 +197,5 @@ func _physics_process(delta):
 	var direction=Vector3(input.x,0,input.y)
 	player.velocity=direction*4.0
 	player.move_and_slide()
-	camera.position=camera.position.lerp(player.position+Vector3(0,4.0,8.0),1.0-exp(-8.0*delta))
-	camera.look_at(player.position+Vector3.UP*0.95)
+	camera.position=camera.position.lerp(player.position+Vector3(0,2.8,5.2),1.0-exp(-8.0*delta))
+	camera.look_at(player.position+Vector3.UP*0.78)
