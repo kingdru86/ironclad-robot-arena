@@ -341,6 +341,35 @@ func ground_patch(center, tint=Color("#789f59")):
 		var part=mesh(blade,center+Vector3((i-1)*0.16,0.012,0),tint)
 		part.rotation_degrees.y=18*i-18
 
+func farm_plot(center):
+	box(center+Vector3.DOWN*0.01,Vector3(1.8,0.06,1.18),Color("#775b3c"))
+	for row in [-0.36,0,0.36]:
+		box(center+Vector3(0,0.05,row),Vector3(1.55,0.05,0.12),Color("#4d8c4d"))
+		for x in [-0.58,-0.2,0.2,0.58]:
+			flower(center+Vector3(x,0.08,row),Color("#e7b455"))
+	box(center+Vector3(0,0.09,0.68),Vector3(1.95,0.08,0.08),WOOD)
+
+func barricade(center, width=1.7):
+	for x in [-width*0.5,width*0.5]:
+		box(center+Vector3(x,0.42,0),Vector3(0.12,0.84,0.12),WOOD)
+	for y in [0.22,0.5,0.78]:
+		box(center+Vector3(0,y,0),Vector3(width,0.1,0.12),WOOD)
+	box(center+Vector3(0,0.66,0.08),Vector3(width*0.72,0.07,0.08),BRASS)
+
+func watchtower(center):
+	for offset in [Vector3(-0.45,0,-0.45),Vector3(0.45,0,-0.45),Vector3(-0.45,0,0.45),Vector3(0.45,0,0.45)]:
+		box(center+offset+Vector3.UP*0.72,Vector3(0.12,1.44,0.12),WOOD)
+	box(center+Vector3.UP*1.42,Vector3(1.2,0.12,1.2),BRASS)
+	box(center+Vector3.UP*1.56,Vector3(1.08,0.1,1.08),WOOD)
+	lantern(center+Vector3.UP*1.78)
+
+func generator(center):
+	box(center+Vector3.UP*0.3,Vector3(0.7,0.6,0.7),Color("#4e5963"))
+	box(center+Vector3.UP*0.68,Vector3(0.48,0.12,0.48),BRASS)
+	for side in [Vector3.RIGHT,Vector3.BACK]:
+		box(center+side*0.36+Vector3.UP*0.4,Vector3(0.05,0.28,0.32),Color("#50ddea"),true)
+	lantern(center+Vector3.UP*0.86)
+
 func tree(center, foliage=Color("#4f9a62")):
 	box(center+Vector3.UP*0.55,Vector3(0.16,1.1,0.16),Color("#70452c"))
 	var crown=SphereMesh.new()
@@ -381,6 +410,14 @@ func plaza_details():
 		ground_patch(center)
 	for center in [Vector3(26.8,0,28.4),Vector3(36.0,0,28.4),Vector3(26.8,0,35.6),Vector3(36.0,0,35.6),Vector3(31.0,0,25.8),Vector3(32.0,0,37.4)]:
 		flower(center)
+	# Survivor infrastructure keeps the center readable as the last safe city.
+	farm_plot(Vector3(25.5,0,37.8))
+	farm_plot(Vector3(37.6,0,25.7))
+	watchtower(Vector3(24.3,0,31.5))
+	watchtower(Vector3(38.7,0,31.5))
+	barricade(Vector3(31.5,0,24.0),2.4)
+	barricade(Vector3(31.5,0,39.0),2.4)
+	generator(Vector3(38.0,0,36.8))
 
 func district_details(zone):
 	if zone==World.GARDENS:
