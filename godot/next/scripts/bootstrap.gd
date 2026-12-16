@@ -1,0 +1,300 @@
+extends Node3D
+
+const PluginRegistryType = preload("res://scripts/plugin_registry.gd")
+const ServerSessionType = preload("res://scripts/server_session.gd")
+const SocialServiceType = preload("res://scripts/social_service.gd")
+const CharacterServiceType = preload("res://scripts/character_service.gd")
+const AuthServiceType = preload("res://scripts/auth_service.gd")
+
+enum Screen { TITLE, LOGIN, HOME, CHARACTER, GAME }
+
+var screen := Screen.TITLE
+var ui := CanvasLayer.new()
+var content := VBoxContainer.new()
+var player := CharacterBody3D.new()
+var camera := Camera3D.new()
+var world_root := Node3D.new()
+var status := Label.new()
+var selected_class := "Warrior"
+var registry := PluginRegistryType.new()
+var server_session := ServerSessionType.new()
+var social := SocialServiceType.new()
+var characters := CharacterServiceType.new()
+var auth := AuthServiceType.new()
+
+func _ready():
+	register_core_modules()
+	add_child(world_root)
+	build_world()
+	add_child(camera)
+	camera.current = true
+	camera.fov = 55.0
+	add_child(ui)
+	show_title()
+
+func register_core_modules():
+	registry.register_plugin("core-ui", "0.1.0", ["ui_theme", "screen_flow"], self)
+	registry.register_plugin("core-world", "0.1.0", ["world_generator", "navigation"], self)
+	registry.register_plugin("core-social", "0.1.0", ["social_provider"], self)
+	registry.register_plugin("core-server", "0.1.0", ["server_session"], self)
+	registry.register_plugin("core-characters", "0.1.0", ["character_service"], characters)
+	registry.register_plugin("core-auth", "0.1.0", ["auth_provider", "session"], auth)
+
+func panel_style(color: Color, border: Color) -> StyleBoxFlat:
+	var style=StyleBoxFlat.new()
+	style.bg_color=color
+	style.border_color=border
+	style.set_border_width_all(3)
+	style.set_corner_radius_all(7)
+	style.shadow_color=Color(0,0,0,0.55)
+	style.shadow_size=10
+	style.set_content_margin_all(22)
+	return style
+
+func control_style(color: Color, border: Color, radius:=6, border_width:=2) -> StyleBoxFlat:
+	var style=StyleBoxFlat.new()
+	style.bg_color=color
+	style.border_color=border
+	style.set_border_width_all(border_width)
+	style.set_corner_radius_all(radius)
+	style.set_content_margin_all(2)
+	return style
+
+func clear_ui():
+	for child in ui.get_children():
+		child.queue_free()
+
+func show_title():
+	screen=Screen.TITLE
+	clear_ui()
+	var root=CenterContainer.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ui.add_child(root)
+	var panel=PanelContainer.new()
+	panel.custom_minimum_size=Vector2(520,320)
+	panel.add_theme_stylebox_override("panel",panel_style(Color("#0d2437ee"),Color("#d9a957")))
+	root.add_child(panel)
+	content=VBoxContainer.new(); content.alignment=BoxContainer.ALIGNMENT_CENTER; content.add_theme_constant_override("separation",14); panel.add_child(content)
+	add_title("IRONCLAD",36,Color("#ffe2a0"))
+	add_title("NEW WORLD",20,Color("#75e5d5"))
+	add_title("The last city. The wilderness is waiting.",15,Color("#c6d5dc"))
+	add_spacer(12)
+	add_button("LOGIN",show_login)
+	add_button("QUIT",func(): get_tree().quit())
+
+func show_login():
+	screen=Screen.LOGIN
+	clear_ui()
+	var root=CenterContainer.new(); root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); ui.add_child(root)
+	var panel=PanelContainer.new(); panel.custom_minimum_size=Vector2(480,390); panel.add_theme_stylebox_override("panel",panel_style(Color("#0d2437ee"),Color("#d9a957"))); root.add_child(panel)
+	content=VBoxContainer.new(); content.add_theme_constant_override("separation",12); panel.add_child(content)
+	add_title("IRONCLAD ACCOUNT",25,Color("#ffe2a0"))
+	add_title("Independent login • session protected",13,Color("#75e5d5"))
+	var user=LineEdit.new(); user.placeholder_text="Username"; user.custom_minimum_size.y=42; content.add_child(user)
+	var passcode=LineEdit.new(); passcode.placeholder_text="Password"; passcode.secret=true; passcode.custom_minimum_size.y=42; content.add_child(passcode)
+	var message=Label.new(); message.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; message.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART; message.add_theme_color_override("font_color",Color("#ffcf88")); content.add_child(message)
+	var sign_in=Button.new(); sign_in.text="SIGN IN"; sign_in.custom_minimum_size.y=44; sign_in.pressed.connect(func(): var result=auth.login(user.text,passcode.text); message.text=result.message; if result.ok: show_home()); content.add_child(sign_in)
+	var links=HBoxContainer.new(); links.alignment=BoxContainer.ALIGNMENT_CENTER; links.add_theme_constant_override("separation",8); content.add_child(links)
+	var register_button=Button.new(); register_button.text="REGISTER"; register_button.pressed.connect(show_register); links.add_child(register_button)
+	var forgot_button=Button.new(); forgot_button.text="FORGOT PASSWORD"; forgot_button.pressed.connect(show_reset_password); links.add_child(forgot_button)
+	add_button("BACK",show_title)
+
+func show_register():
+	clear_ui()
+	var root=CenterContainer.new(); root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); ui.add_child(root)
+	var panel=PanelContainer.new(); panel.custom_minimum_size=Vector2(480,390); panel.add_theme_stylebox_override("panel",panel_style(Color("#0d2437ee"),Color("#d9a957"))); root.add_child(panel)
+	content=VBoxContainer.new(); content.add_theme_constant_override("separation",12); panel.add_child(content)
+	add_title("CREATE IRONCLAD ACCOUNT",23,Color("#ffe2a0"))
+	var user=LineEdit.new(); user.placeholder_text="Username"; user.custom_minimum_size.y=42; content.add_child(user)
+	var passcode=LineEdit.new(); passcode.placeholder_text="Password (6+ characters)"; passcode.secret=true; passcode.custom_minimum_size.y=42; content.add_child(passcode)
+	var message=Label.new(); message.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; message.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART; message.add_theme_color_override("font_color",Color("#ffcf88")); content.add_child(message)
+	var create=Button.new(); create.text="CREATE ACCOUNT"; create.custom_minimum_size.y=44; create.pressed.connect(func(): var result=auth.register(user.text,passcode.text); message.text=result.message; if result.ok: show_home()); content.add_child(create)
+	add_button("BACK TO SIGN IN",show_login)
+
+func show_reset_password():
+	clear_ui()
+	var root=CenterContainer.new(); root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); ui.add_child(root)
+	var panel=PanelContainer.new(); panel.custom_minimum_size=Vector2(480,330); panel.add_theme_stylebox_override("panel",panel_style(Color("#0d2437ee"),Color("#d9a957"))); root.add_child(panel)
+	content=VBoxContainer.new(); content.add_theme_constant_override("separation",12); panel.add_child(content)
+	add_title("RESET PASSWORD",25,Color("#ffe2a0"))
+	add_title("Enter your Ironclad username.",14,Color("#c6d5dc"))
+	var user=LineEdit.new(); user.placeholder_text="Username"; user.custom_minimum_size.y=42; content.add_child(user)
+	var message=Label.new(); message.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; message.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART; message.add_theme_color_override("font_color",Color("#ffcf88")); content.add_child(message)
+	var reset=Button.new(); reset.text="REQUEST RESET LINK"; reset.custom_minimum_size.y=44; reset.pressed.connect(func(): message.text=auth.request_password_reset(user.text).message); content.add_child(reset)
+	add_button("BACK TO SIGN IN",show_login)
+
+func show_home():
+	screen=Screen.HOME
+	clear_ui()
+	var root=CenterContainer.new(); root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); ui.add_child(root)
+	var shell=PanelContainer.new(); shell.custom_minimum_size=Vector2(760,590); shell.add_theme_stylebox_override("panel",panel_style(Color("#131d27f5"),Color("#d9a957"))); root.add_child(shell)
+	var feed=VBoxContainer.new(); feed.add_theme_constant_override("separation",10); shell.add_child(feed)
+	var header=HBoxContainer.new(); header.add_theme_constant_override("separation",14); feed.add_child(header)
+	var brand=Label.new(); brand.text="IRONCLAD"; brand.add_theme_font_size_override("font_size",27); brand.add_theme_color_override("font_color",Color("#ffe2a0")); header.add_child(brand)
+	var tagline=Label.new(); tagline.text="COMMUNITY HUB"; tagline.add_theme_font_size_override("font_size",13); tagline.add_theme_color_override("font_color",Color("#75e5d5")); header.add_child(tagline)
+	var spacer=Control.new(); spacer.size_flags_horizontal=Control.SIZE_EXPAND_FILL; header.add_child(spacer)
+	var friends=Button.new(); friends.text="FRIENDS"; friends.custom_minimum_size=Vector2(92,34); friends.add_theme_stylebox_override("normal",control_style(Color("#28576b"),Color("#ffe19a"))); friends.pressed.connect(func(): show_home()); header.add_child(friends)
+	var inbox=Button.new(); inbox.text="MESSAGES"; inbox.custom_minimum_size=Vector2(100,34); inbox.add_theme_stylebox_override("normal",control_style(Color("#17374a"),Color("#c99342"))); header.add_child(inbox)
+	var nav=HBoxContainer.new(); nav.add_theme_constant_override("separation",5); feed.add_child(nav)
+	for item in ["HOME","FRIENDS","GROUPS","EVENTS"]:
+		var nav_button=Button.new(); nav_button.text=item; nav_button.custom_minimum_size=Vector2(110,32); nav_button.add_theme_stylebox_override("normal",control_style(Color("#172b3a"),Color("#466b7d"))); nav.add_child(nav_button)
+	var composer=PanelContainer.new(); composer.custom_minimum_size.y=56; composer.add_theme_stylebox_override("panel",control_style(Color("#202b35"),Color("#536b79"),8,1)); feed.add_child(composer)
+	var composer_row=HBoxContainer.new(); composer_row.add_theme_constant_override("separation",10); composer.add_child(composer_row)
+	var avatar=Label.new(); avatar.text="  S  "; avatar.add_theme_font_size_override("font_size",20); avatar.add_theme_color_override("font_color",Color("#ffe2a0")); composer_row.add_child(avatar)
+	var prompt=Label.new(); prompt.text="What is happening in Sharktooth Island?"; prompt.size_flags_horizontal=Control.SIZE_EXPAND_FILL; prompt.vertical_alignment=VERTICAL_ALIGNMENT_CENTER; prompt.add_theme_color_override("font_color",Color("#c6d5dc")); composer_row.add_child(prompt)
+	var post=Button.new(); post.text="POST"; post.custom_minimum_size=Vector2(75,34); post.add_theme_stylebox_override("normal",control_style(Color("#28576b"),Color("#ffe19a"))); composer_row.add_child(post)
+	add_social_card(feed,"SERVER STATUS  •  5m","Eternal world is online. Foundry City remains protected while wilderness routes are open.","SERVER")
+	add_social_card(feed,"MARA  •  18m","Looking for two players for a Millbrook Haven supply run. Add me as a friend to join.","FRIEND REQUEST")
+	add_social_card(feed,"IRONCLAD COMMUNITY  •  1h","New crafting stations and the Sharktooth Island sector map are now available for testing.","COMMUNITY")
+	var actions=HBoxContainer.new(); actions.alignment=BoxContainer.ALIGNMENT_CENTER; actions.add_theme_constant_override("separation",12); feed.add_child(actions)
+	var play=Button.new(); play.text="PLAY IRONCLAD"; play.custom_minimum_size=Vector2(190,46); play.add_theme_stylebox_override("normal",control_style(Color("#28576b"),Color("#ffe19a"),7,2)); play.pressed.connect(show_character); actions.add_child(play)
+	var logout=Button.new(); logout.text="LOG OUT"; logout.custom_minimum_size=Vector2(120,46); logout.pressed.connect(show_title); actions.add_child(logout)
+
+func add_social_card(parent:Control, heading:String, body:String, action_text:String):
+	var card=PanelContainer.new(); card.custom_minimum_size.y=92; card.add_theme_stylebox_override("panel",control_style(Color("#1b2935"),Color("#3f5968"),8,1)); parent.add_child(card)
+	var box=VBoxContainer.new(); box.add_theme_constant_override("separation",4); card.add_child(box)
+	var top=HBoxContainer.new(); box.add_child(top)
+	var title=Label.new(); title.text=heading; title.add_theme_font_size_override("font_size",14); title.add_theme_color_override("font_color",Color("#ffe2a0")); title.size_flags_horizontal=Control.SIZE_EXPAND_FILL; top.add_child(title)
+	var action=Label.new(); action.text=action_text; action.add_theme_font_size_override("font_size",11); action.add_theme_color_override("font_color",Color("#75e5d5")); top.add_child(action)
+	var text=Label.new(); text.text=body; text.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART; text.add_theme_color_override("font_color",Color("#c6d5dc")); box.add_child(text)
+
+func show_character():
+	screen=Screen.CHARACTER
+	clear_ui()
+	var root=CenterContainer.new(); root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); ui.add_child(root)
+	var panel=PanelContainer.new(); panel.custom_minimum_size=Vector2(520,380); panel.add_theme_stylebox_override("panel",panel_style(Color("#0d2437ee"),Color("#d9a957"))); root.add_child(panel)
+	content=VBoxContainer.new(); content.add_theme_constant_override("separation",12); panel.add_child(content)
+	add_title("CHOOSE YOUR SURVIVOR",25,Color("#ffe2a0"))
+	add_title("Class identity and equipment will be visible in-world.",14,Color("#c6d5dc"))
+	for class_id in ["Warrior","Archer","Mage"]:
+		var button=Button.new(); button.text=class_id; button.custom_minimum_size.y=44; button.pressed.connect(func(): selected_class=class_id; show_game()); content.add_child(button)
+	add_button("BACK",show_login)
+
+func show_game():
+	screen=Screen.GAME
+	clear_ui()
+	player.position=Vector3(0,0,4)
+	camera.position=player.position+Vector3(0,2.8,5.2)
+	camera.look_at(player.position+Vector3.UP*0.78)
+	var hud=Control.new(); hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); ui.add_child(hud)
+	var plate=PanelContainer.new(); plate.position=Vector2(20,20); plate.custom_minimum_size=Vector2(250,86); plate.add_theme_stylebox_override("panel",panel_style(Color("#0d2437e8"),Color("#d9a957"))); hud.add_child(plate)
+	var label=Label.new(); label.text="Survivor-01\nLEVEL 1  "+selected_class+"\nHP 100 / 100"; label.add_theme_font_size_override("font_size",17); plate.add_child(label)
+	var hp_orb=preload("res://scripts/orb.gd").new(); hp_orb.title="HP"; hp_orb.tint=Color("#d84b55"); hp_orb.position=Vector2(112,645); hp_orb.z_index=4; hud.add_child(hp_orb)
+	var mp_orb=preload("res://scripts/orb.gd").new(); mp_orb.title="MP"; mp_orb.tint=Color("#4a90e2"); mp_orb.position=Vector2(180,645); mp_orb.z_index=4; hud.add_child(mp_orb)
+	var help=Label.new(); help.text="WASD Move   •   Mouse Look   •   E Interact"; help.position=Vector2(253,608); help.add_theme_color_override("font_color",Color("#ffe2a0")); hud.add_child(help)
+	status.text="Foundry City  •  Safe settlement  •  World: Eternal"; status.position=Vector2(20,115); status.add_theme_color_override("font_color",Color("#c6d5dc")); hud.add_child(status)
+	add_hud_panel(hud,Vector2(1010,20),Vector2(250,150),"SHARKTOOTH ISLAND","MINIMAP\nFoundry City\nSafe settlement\nN  •  3,500m world")
+	add_hud_panel(hud,Vector2(1010,185),Vector2(250,142),"PARTY","Solo expedition\nInvite players from Social\nWorld chat: connected")
+	add_hud_panel(hud,Vector2(20,500),Vector2(290,100),"WORLD CHAT","[World] Welcome to Foundry City\n[System] Wilderness routes are open\n[Tip] Gather resources to craft")
+	var action=PanelContainer.new(); action.position=Vector2(100,645); action.custom_minimum_size=Vector2(1080,64); var action_style=panel_style(Color("#0d2437f2"),Color("#d9a957")); action_style.set_content_margin_all(5); action.add_theme_stylebox_override("panel",action_style); hud.add_child(action)
+	var action_row=HBoxContainer.new(); action_row.add_theme_constant_override("separation",5); action_row.alignment=BoxContainer.ALIGNMENT_BEGIN; action.add_child(action_row)
+	var orb_space=Control.new(); orb_space.custom_minimum_size.x=142; action_row.add_child(orb_space)
+	for index in range(1,9):
+		var slot=Button.new(); slot.text=str(index); slot.custom_minimum_size=Vector2(38,46); slot.alignment=HORIZONTAL_ALIGNMENT_CENTER; slot.add_theme_font_size_override("font_size",14); slot.add_theme_color_override("font_color",Color("#f6e7bf")); slot.add_theme_stylebox_override("normal",control_style(Color("#17374a"),Color("#c99342"),6,2)); slot.add_theme_stylebox_override("hover",control_style(Color("#28576b"),Color("#ffe19a"),6,2)); slot.add_theme_stylebox_override("pressed",control_style(Color("#102b3a"),Color("#ffe19a"),6,2)); action_row.add_child(slot)
+	var skill=Button.new(); skill.text="SKILL"; skill.custom_minimum_size=Vector2(58,46); skill.alignment=HORIZONTAL_ALIGNMENT_CENTER; skill.add_theme_font_size_override("font_size",10); skill.add_theme_stylebox_override("normal",control_style(Color("#28576b"),Color("#ffe19a"),6,2)); action_row.add_child(skill)
+	for title in ["BAG","SKILLS","SOCIAL","SYSTEM"]:
+		var utility=Button.new(); utility.text=title; utility.custom_minimum_size=Vector2(52,46); utility.alignment=HORIZONTAL_ALIGNMENT_CENTER; utility.add_theme_font_size_override("font_size",9); utility.add_theme_stylebox_override("normal",control_style(Color("#17374a"),Color("#c99342"),6,2)); utility.add_theme_stylebox_override("hover",control_style(Color("#28576b"),Color("#ffe19a"),6,2)); action_row.add_child(utility)
+
+func add_hud_panel(parent:Control, position:Vector2, size:Vector2, title:String, body:String):
+	var panel=PanelContainer.new(); panel.position=position; panel.custom_minimum_size=size; panel.add_theme_stylebox_override("panel",panel_style(Color("#0d2437e8"),Color("#d9a957"))); parent.add_child(panel)
+	var box=VBoxContainer.new(); box.add_theme_constant_override("separation",5); panel.add_child(box)
+	var heading=Label.new(); heading.text=title; heading.add_theme_font_size_override("font_size",15); heading.add_theme_color_override("font_color",Color("#ffe2a0")); box.add_child(heading)
+	var label=Label.new(); label.text=body; label.add_theme_font_size_override("font_size",13); label.add_theme_color_override("font_color",Color("#c6d5dc")); box.add_child(label)
+
+func add_title(text:String, size:int, color:Color):
+	var label=Label.new(); label.text=text; label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; label.add_theme_font_size_override("font_size",size); label.add_theme_color_override("font_color",color); content.add_child(label)
+
+func add_button(text:String, callback:Callable):
+	var button=Button.new(); button.text=text; button.custom_minimum_size.y=46; button.pressed.connect(callback); content.add_child(button)
+
+func add_spacer(amount:int):
+	var spacer=Control.new(); spacer.custom_minimum_size.y=amount; content.add_child(spacer)
+
+func mat(color:Color, emission:=false):
+	var material=StandardMaterial3D.new(); material.albedo_color=color; material.roughness=0.8
+	if emission: material.emission_enabled=true; material.emission=color; material.emission_energy_multiplier=0.4
+	return material
+
+func cube(pos:Vector3, size:Vector3, color:Color):
+	var mesh=BoxMesh.new(); mesh.size=size
+	var instance=MeshInstance3D.new(); instance.mesh=mesh; instance.position=pos; instance.material_override=mat(color); world_root.add_child(instance)
+
+func cylinder(pos:Vector3, height:float, radius:float, color:Color):
+	var mesh=CylinderMesh.new(); mesh.height=height; mesh.top_radius=radius; mesh.bottom_radius=radius; mesh.radial_segments=8
+	var instance=MeshInstance3D.new(); instance.mesh=mesh; instance.position=pos; instance.material_override=mat(color); world_root.add_child(instance)
+
+func sphere(pos:Vector3, radius:float, color:Color):
+	var mesh=SphereMesh.new(); mesh.radius=radius; mesh.height=radius*2.0; mesh.radial_segments=8; mesh.rings=4
+	var instance=MeshInstance3D.new(); instance.mesh=mesh; instance.position=pos; instance.material_override=mat(color); world_root.add_child(instance)
+
+func building(pos:Vector3, size:Vector3, wall:Color, roof:Color, windows:=true):
+	cube(pos+Vector3.UP*size.y*0.5,size,wall)
+	cube(pos+Vector3.UP*(size.y+0.12),Vector3(size.x+0.22,0.18,size.z+0.22),roof)
+	# Standard human door: 0.9m wide by 2.1m high. The building shell
+	# remains tall enough for an 8–10ft interior ceiling.
+	cube(pos+Vector3(0,1.05,size.z*0.5+0.02),Vector3(0.9,2.1,0.06),Color("#26343a"))
+	cube(pos+Vector3(0,0.04,size.z*0.5+0.08),Vector3(1.08,0.08,0.22),Color("#b38a52"))
+	if windows:
+		for x in [-0.3,0.3]:
+			cube(pos+Vector3(x*size.x,size.y*0.58,size.z*0.5+0.015),Vector3(0.25,0.3,0.03),Color("#f6c96b"))
+			cube(pos+Vector3(size.x*0.5+0.015,size.y*0.58,x*size.z),Vector3(0.03,0.3,0.25),Color("#f6c96b"))
+
+func tree(pos:Vector3):
+	cylinder(pos+Vector3.UP*0.7,1.4,0.11,Color("#6b4933"))
+	sphere(pos+Vector3.UP*1.55,0.6,Color("#4f9862"))
+	sphere(pos+Vector3(-0.3,1.45,0.05),0.42,Color("#6caf68"))
+
+func street_lamp(pos:Vector3):
+	cylinder(pos+Vector3.UP*1.0,2.0,0.06,Color("#303b46"))
+	cube(pos+Vector3.UP*2.03,Vector3(0.32,0.08,0.32),Color("#f6c96b"))
+
+func build_world():
+	cube(Vector3(0,-0.2,0),Vector3(34,0.4,34),Color("#59745d"))
+	for x in range(-14,15,4):
+		cube(Vector3(x,0.015,0),Vector3(0.1,0.03,32),Color("#c9b483"))
+	for z in range(-14,15,4):
+		cube(Vector3(0,0.02,z),Vector3(32,0.03,0.1),Color("#c9b483"))
+	# Layered architecture gives the new third-person slice a readable town silhouette.
+	building(Vector3(-7,0,-5),Vector3(5,2.8,5),Color("#506a75"),Color("#263d4a"))
+	building(Vector3(7,0,0),Vector3(5,3.2,5),Color("#765e50"),Color("#493a36"))
+	building(Vector3(-4,0,8),Vector3(5,2.7,5),Color("#5d765c"),Color("#334b3d"))
+	building(Vector3(7,0,8),Vector3(4,2.6,4),Color("#777a7c"),Color("#3f5058"))
+	for pos in [Vector3(-13,0,-12),Vector3(-13,0,11),Vector3(13,0,-11),Vector3(13,0,12),Vector3(-2,0,-12),Vector3(3,0,12)]: tree(pos)
+	for pos in [Vector3(-3,0,-3),Vector3(3,0,-3),Vector3(-3,0,3),Vector3(4,0,5),Vector3(-11,0,0),Vector3(11,0,4)]: street_lamp(pos)
+	# Factory stacks and tanks form the industrial skyline.
+	for x in [-8.0,-6.7,-5.4]: cylinder(Vector3(x,2.9,-5),3.4,0.22,Color("#9c5b46"))
+	for x in [5.2,6.2,7.2]: cylinder(Vector3(x,2.1,3.0),2.0,0.35,Color("#9aa5a5"))
+	for x in [-10,-8,-6]:
+		cube(Vector3(x,0.2,8),Vector3(0.12,0.28,4.2),Color("#68a45d"))
+		sphere(Vector3(x,0.42,8),0.16,Color("#e6ad63"))
+	# Greenhouse frames and glass-like roof strips.
+	for x in [8.0,10.0,12.0]:
+		for z in [7.0,11.0]: cube(Vector3(x,1.1,z),Vector3(0.09,2.2,0.09),Color("#c5d7d1"))
+	for z in [7.0,11.0]: cube(Vector3(10,2.2,z),Vector3(4.2,0.08,0.08),Color("#d8e8df"))
+	for data in [[Vector3(-7,1,-5),Vector3(5,2,5),Color("#4c6670")],[Vector3(7,1,0),Vector3(5,2,5),Color("#6c5648")],[Vector3(-4,1,8),Vector3(5,2,5),Color("#556b54")],[Vector3(7,0.8,8),Vector3(4,1.6,4),Color("#6d6f72")]]:
+		cube(data[0],data[1],data[2])
+	# Greenhouse and farm plots are part of the first playable town slice.
+	cube(Vector3(-8,0.06,8),Vector3(6,0.1,5),Color("#6e513a"))
+	for x in [-10,-8,-6]: cube(Vector3(x,0.14,8),Vector3(0.12,0.12,4.5),Color("#66a45c"))
+	for x in [-10,-8,-6]: cube(Vector3(x,0.18,8),Vector3(0.3,0.08,0.3),Color("#e2a85f"))
+	for z in [-1.5,1.5]: cube(Vector3(10,1.4,z),Vector3(5,2.8,0.1),Color("#77b8bd"))
+	var sun=DirectionalLight3D.new(); sun.rotation_degrees=Vector3(-50,-30,0); sun.light_energy=1.1; sun.shadow_enabled=true; add_child(sun)
+	var environment=WorldEnvironment.new(); environment.environment=Environment.new(); environment.environment.background_mode=Environment.BG_COLOR; environment.environment.background_color=Color("#8db7c7"); environment.environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR; environment.environment.ambient_light_color=Color.WHITE; environment.environment.ambient_light_energy=0.7; add_child(environment)
+	build_player()
+
+func build_player():
+	# The player stays below the height of the smallest town building.
+	var body=MeshInstance3D.new(); var capsule=CapsuleMesh.new(); capsule.radius=0.24; capsule.height=1.0; capsule.radial_segments=10; body.mesh=capsule; body.position=Vector3(0,0.62,0); body.material_override=mat(Color("#4e79a1")); player.add_child(body)
+	var head=MeshInstance3D.new(); var sphere=SphereMesh.new(); sphere.radius=0.22; sphere.height=0.44; sphere.radial_segments=10; head.mesh=sphere; head.position=Vector3(0,1.28,0); head.material_override=mat(Color("#d59a73")); player.add_child(head)
+	var pack=MeshInstance3D.new(); var pack_mesh=BoxMesh.new(); pack_mesh.size=Vector3(0.36,0.46,0.16); pack.mesh=pack_mesh; pack.position=Vector3(0,0.78,0.18); pack.material_override=mat(Color("#8b633d")); player.add_child(pack)
+	var weapon=MeshInstance3D.new(); var weapon_mesh=BoxMesh.new(); weapon_mesh.size=Vector3(0.07,0.95,0.07); weapon.mesh=weapon_mesh; weapon.position=Vector3(0.32,0.78,0.1); weapon.rotation.z=-0.25; weapon.material_override=mat(Color("#d4dde1"),true); player.add_child(weapon)
+	add_child(player)
+
+func _physics_process(delta):
+	if screen!=Screen.GAME: return
+	var input=Input.get_vector("move_left","move_right","move_forward","move_back")
+	var direction=Vector3(input.x,0,input.y)
+	player.velocity=direction*4.0
+	player.move_and_slide()
+	camera.position=camera.position.lerp(player.position+Vector3(0,2.8,5.2),1.0-exp(-8.0*delta))
+	camera.look_at(player.position+Vector3.UP*0.78)
