@@ -97,7 +97,7 @@ func show_character():
 func show_game():
 	screen=Screen.GAME
 	clear_ui()
-	player.position=Vector3(0,0.9,4)
+	player.position=Vector3(0,0,4)
 	camera.position=player.position+Vector3(0,4.0,8.0)
 	camera.look_at(player.position+Vector3.UP*0.95)
 	var hud=Control.new(); hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); ui.add_child(hud)
@@ -184,10 +184,11 @@ func build_world():
 	build_player()
 
 func build_player():
-	var body=MeshInstance3D.new(); var capsule=CapsuleMesh.new(); capsule.radius=0.32; capsule.height=1.2; capsule.radial_segments=10; body.mesh=capsule; body.position=Vector3(0,0.9,4); body.material_override=mat(Color("#4e79a1")); player.add_child(body)
-	var head=MeshInstance3D.new(); var sphere=SphereMesh.new(); sphere.radius=0.27; sphere.height=0.54; sphere.radial_segments=10; head.mesh=sphere; head.position=Vector3(0,1.72,4); head.material_override=mat(Color("#d59a73")); player.add_child(head)
-	var pack=MeshInstance3D.new(); var pack_mesh=BoxMesh.new(); pack_mesh.size=Vector3(0.42,0.5,0.18); pack.mesh=pack_mesh; pack.position=Vector3(0,0.98,4.18); pack.material_override=mat(Color("#8b633d")); player.add_child(pack)
-	var weapon=MeshInstance3D.new(); var weapon_mesh=BoxMesh.new(); weapon_mesh.size=Vector3(0.08,1.1,0.08); weapon.mesh=weapon_mesh; weapon.position=Vector3(0.38,1.0,4.1); weapon.rotation.z=-0.25; weapon.material_override=mat(Color("#d4dde1"),true); player.add_child(weapon)
+	# The player stays below the height of the smallest town building.
+	var body=MeshInstance3D.new(); var capsule=CapsuleMesh.new(); capsule.radius=0.2; capsule.height=0.72; capsule.radial_segments=10; body.mesh=capsule; body.position=Vector3(0,0.52,0); body.material_override=mat(Color("#4e79a1")); player.add_child(body)
+	var head=MeshInstance3D.new(); var sphere=SphereMesh.new(); sphere.radius=0.18; sphere.height=0.36; sphere.radial_segments=10; head.mesh=sphere; head.position=Vector3(0,1.0,0); head.material_override=mat(Color("#d59a73")); player.add_child(head)
+	var pack=MeshInstance3D.new(); var pack_mesh=BoxMesh.new(); pack_mesh.size=Vector3(0.3,0.36,0.14); pack.mesh=pack_mesh; pack.position=Vector3(0,0.58,0.15); pack.material_override=mat(Color("#8b633d")); player.add_child(pack)
+	var weapon=MeshInstance3D.new(); var weapon_mesh=BoxMesh.new(); weapon_mesh.size=Vector3(0.06,0.78,0.06); weapon.mesh=weapon_mesh; weapon.position=Vector3(0.28,0.62,0.1); weapon.rotation.z=-0.25; weapon.material_override=mat(Color("#d4dde1"),true); player.add_child(weapon)
 	add_child(player)
 
 func _physics_process(delta):
