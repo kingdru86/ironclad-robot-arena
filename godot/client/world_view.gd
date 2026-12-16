@@ -27,7 +27,9 @@ func setup(city):
 	add_child(terrain)
 	add_child(camera)
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.rotation_degrees = Vector3(-30,45,0)
+	# A slightly higher orthographic angle exposes more ground depth while
+	# keeping the character anchored naturally against the architecture.
+	camera.rotation_degrees = Vector3(-33,45,0)
 	camera.current = true
 	camera.environment = Environment.new()
 	camera.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
