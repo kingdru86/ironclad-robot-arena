@@ -79,6 +79,8 @@ func _ready():
 		slot_style.set_border_width_all(2)
 		slot_style.set_corner_radius_all(4)
 		skill.add_theme_stylebox_override("normal",slot_style)
+		skill.add_theme_color_override("font_color",Color("#fff1c6"))
+		skill.add_theme_color_override("font_hover_color",Color.WHITE)
 		skill.add_theme_font_size_override("font_size",15)
 		skillbar.add_child(skill)
 		if title.begins_with("1"):
@@ -104,6 +106,8 @@ func _ready():
 	layer.add_child(routes)
 	routes.position=Vector2(14,68)
 	routes.text="City routes  ▾"
+	routes.add_theme_color_override("font_color",Color("#fff1c6"))
+	routes.add_theme_font_size_override("font_size",16)
 	routes.custom_minimum_size=Vector2(164,48)
 	routes.hide()
 	var destinations=[World.HOME,World.GATE,World.far_end(World.BRIDGES[0]),World.far_end(World.BRIDGES[1])]
@@ -200,6 +204,9 @@ func _ready():
 	layer.add_child(controls)
 	controls.hide()
 	if touch_mode:
+		action_back.position=Vector2(300,438)
+		action_back.size=Vector2(650,76)
+		skillbar.position=Vector2(360,446)
 		hint.text="Join a trusted server on your Wi-Fi network.\nUse the server computer’s LAN address."
 		host.clear()
 		port_field.virtual_keyboard_type=LineEdit.KEYBOARD_TYPE_NUMBER
