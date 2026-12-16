@@ -243,6 +243,21 @@ func touch_button(title, callback):
 	controls.add_child(button)
 	return button
 
+func layout_mobile():
+	if not touch_mode:
+		return
+	var view=get_viewport().get_visible_rect().size
+	var width=maxf(view.x,320.0)
+	var height=maxf(view.y,480.0)
+	action_back.position=Vector2(8,height-84)
+	action_back.size=Vector2(width-16,76)
+	skillbar.position=Vector2(clampf((width-295.0)*0.5,112.0,width-303.0),height-76)
+	hp_orb.position=Vector2(14,height-80)
+	mp_orb.position=Vector2(82,height-80)
+	chat.position=Vector2(8,height-180)
+	guide.position=Vector2(8,height-30)
+	character_card.position=Vector2(maxf(8.0,width-268.0),88)
+
 func toggle_roster():
 	show_names=not show_names
 	update_roster()
@@ -441,6 +456,7 @@ func _unhandled_input(event):
 			send("take")
 
 func _process(delta):
+	layout_mobile()
 	cooldown-=delta
 	if not state or cooldown>0:
 		return
