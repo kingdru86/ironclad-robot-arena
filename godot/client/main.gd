@@ -404,15 +404,18 @@ func display(frame):
 		return
 	state=frame
 	var me=state.pilots[state.me]
+	var archetype=me[2] if me.size()>2 else "Warrior"
+	var rank=me[3] if me.size()>3 else 1
+	var tier=me[4] if me.size()>4 else "starter"
 	scene.show()
 	scene.update_frame(frame)
-	hud.text="%s    /    %s     •     HP %d/10     •     Scrap %d" % [
-		World.MAPS[state.zone].to_upper(),state.me,me[1],state.scrap]
+	# Keep identity as a compact two-line player plate in the top-left.
+	hud.text="%s\nLEVEL %d   %s" % [state.me,rank,archetype]
 	routes.visible=state.zone==0
-	hud.text+="    •    %d, %d" % [me[0].x,me[0].y]
+	var location="%s  ·  %d,%d" % [World.MAPS[state.zone].to_upper(),me[0].x,me[0].y]
 	if state.zone!=1:
 		var minute: int = state.get("minute", 720)
-		hud.text += "     •     %02d:%02d" % [minute / 60, minute % 60]
+		location += "  ·  %02d:%02d" % [minute / 60, minute % 60]
 	guide.show()
 	roster.show()
 	profile.show()
@@ -422,14 +425,11 @@ func display(frame):
 	skillbar.show()
 	utilitybar.show()
 	hp_orb.show(); mp_orb.show()
-	var archetype=me[2] if me.size()>2 else "Warrior"
-	var rank=me[3] if me.size()>3 else 1
-	var tier=me[4] if me.size()>4 else "starter"
 	profile.text="PAPER DOLL  ·  "+archetype+"\n"+state.me+"  Lv"+str(rank)+"  "+tier.to_upper()+"\n◆ Helm   ◆ Armor   ◆ Weapon"
 	character_name.text="%s  ·  LEVEL %d" % [state.me,rank]
 	character_stats.text="%s\nHP %d/10   Scrap %d" % [archetype,me[1],state.scrap]
 	equipment.text="HELM  ◆   ARMOR  ◆\nWEAPON ◆   COSMETIC  —"
-	vitals.text="HP  %s  %d / 10\nEN  %s  READY" % ["▰".repeat(clampi(me[1],0,10)),me[1],"▰▰▰▰▰"]
+	vitals.text="%s\nHP  %s  %d / 10   ·   Scrap %d" % [location,"▰".repeat(clampi(me[1],0,10)),me[1],state.scrap]
 	hp_orb.set_value(me[1]/10.0,"HP")
 	mp_orb.set_value(1.0,"MP")
 	chat.text="WORLD CHAT\n%s entered %s" % [state.me,World.MAPS[state.zone]]
