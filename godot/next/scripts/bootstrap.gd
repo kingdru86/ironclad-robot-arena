@@ -8,6 +8,7 @@ const AuthServiceType = preload("res://scripts/auth_service.gd")
 const EventBusType = preload("res://scripts/event_bus.gd")
 const ModuleManagerType = preload("res://scripts/module_manager.gd")
 const UpdateServiceType = preload("res://scripts/update_service.gd")
+const RemoteAuthServiceType = preload("res://scripts/remote_auth_service.gd")
 const CLIENT_VERSION := "0.1.0"
 
 enum Screen { TITLE, LOGIN, HOME, GAME_SELECT, SERVER, CHARACTER, GAME }
@@ -33,12 +34,18 @@ var auth := AuthServiceType.new()
 var event_bus:IroncladEventBus
 var module_manager:ModuleManager
 var update_service
+var remote_auth
+var pending_auth_message:Label
+var pending_auth_mode := ""
+var pending_auth_username := ""
+var pending_auth_password := ""
 
 func _ready():
 	event_bus=EventBusType.new()
 	module_manager=ModuleManagerType.new(event_bus)
 	update_service=UpdateServiceType.new()
 	add_child(update_service)
+	remote_auth=RemoteAuthServiceType.new(); add_child(remote_auth); remote_auth.completed.connect(_remote_auth_completed)
 	update_service.mandatory_update.connect(_show_required_update)
 	register_core_modules()
 	register_manifests()
@@ -56,6 +63,20 @@ func _check_updates_on_start():
 	if DisplayServer.get_name() == "headless":
 		return
 	update_service.check_for_updates()
+
+func _remote_auth_completed(result:Dictionary):
+	if pending_auth_message==null: return
+	pending_auth_message.text=str(result.get("message","Authentication failed."))
+	if not result.get("ok",false): return
+	if pending_auth_mode=="register":
+		pending_auth_mode="login"
+		remote_auth.request_login(pending_auth_username,pending_auth_password)
+		pending_auth_message.text="Account created. Signing in…"
+		return
+	auth.account=remote_auth.account
+	auth.session_token=remote_auth.session_token
+	pending_auth_message=null
+	show_home()
 
 func _show_required_update(version:String, _apk_url:String):
 	clear_ui()
@@ -141,7 +162,7 @@ func show_login():
 	var remember_username=CheckBox.new(); remember_username.text="Remember username"; remember_username.button_pressed=not auth.get_remembered_username().is_empty(); login_options.add_child(remember_username)
 	var remember_device=CheckBox.new(); remember_device.text="Remember this device"; remember_device.button_pressed=auth.can_quick_login(); login_options.add_child(remember_device)
 	var message=Label.new(); message.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; message.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART; message.add_theme_color_override("font_color",appearance.color_for("#ffcf88")); content.add_child(message)
-	var sign_in=Button.new(); sign_in.text="SIGN IN"; sign_in.custom_minimum_size.y=44; sign_in.pressed.connect(func(): var result=auth.login(user.text,passcode.text,remember_username.button_pressed,remember_device.button_pressed); message.text=result.message; if result.ok: show_home()); content.add_child(sign_in)
+	var sign_in=Button.new(); sign_in.text="SIGN IN"; sign_in.custom_minimum_size.y=44; sign_in.pressed.connect(func(): pending_auth_mode="login"; pending_auth_message=message; pending_auth_username=user.text; pending_auth_password=passcode.text; message.text="Connecting to account server…"; remote_auth.request_login(user.text,passcode.text)); content.add_child(sign_in)
 	var quick_unlock=Button.new(); quick_unlock.text="USE BIOMETRIC / DEVICE UNLOCK"; quick_unlock.custom_minimum_size.y=42; quick_unlock.disabled=not auth.can_quick_login() and not auth.biometric_available(); quick_unlock.pressed.connect(func(): var result=auth.biometric_login() if auth.biometric_available() else auth.quick_login(); message.text=result.message; if result.ok: show_home()); content.add_child(quick_unlock)
 	var unlock_hint=Label.new(); unlock_hint.text="Passwords are never stored. Device unlock uses a protected session token."; unlock_hint.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART; unlock_hint.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; unlock_hint.add_theme_font_size_override("font_size",11); unlock_hint.add_theme_color_override("font_color",appearance.color_for("#9eb6c0")); content.add_child(unlock_hint)
 	var links=HBoxContainer.new(); links.alignment=BoxContainer.ALIGNMENT_CENTER; links.add_theme_constant_override("separation",8); content.add_child(links)
@@ -172,10 +193,7 @@ func attempt_register(user:LineEdit, passcode:LineEdit, confirm:LineEdit, messag
 	if passcode.text!=confirm.text:
 		message.text="Passwords do not match."
 		return
-	var result=auth.register(user.text,passcode.text)
-	message.text=result.message
-	if result.ok:
-		show_home()
+	pending_auth_mode="register"; pending_auth_message=message; pending_auth_username=user.text; pending_auth_password=passcode.text; message.text="Creating account on server…"; remote_auth.request_register(user.text,passcode.text)
 
 func show_reset_password():
 	clear_ui()

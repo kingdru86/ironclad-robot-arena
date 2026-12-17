@@ -3,7 +3,7 @@ extends Node
 
 signal completed(result:Dictionary)
 
-const API_URL := "http://127.0.0.1:8080"
+var api_url := str(ProjectSettings.get_setting("ironclad/api_url","http://127.0.0.1:8080"))
 var account:Dictionary={}
 var session_token := ""
 var request:HTTPRequest
@@ -27,7 +27,7 @@ func _request(path:String,body:Dictionary,authorized:=false):
 	request=HTTPRequest.new(); add_child(request); request.request_completed.connect(_response)
 	var headers=PackedStringArray(["Content-Type: application/json"])
 	if authorized: headers.append("Authorization: Bearer "+session_token)
-	var result=request.request(API_URL+path,headers,HTTPClient.METHOD_POST,JSON.stringify(body))
+	var result=request.request(api_url+path,headers,HTTPClient.METHOD_POST,JSON.stringify(body))
 	if result!=OK: completed.emit({"ok":false,"message":"Authentication server is unavailable."})
 
 func _response(result:int,status:int,_headers:PackedStringArray,body:PackedByteArray):
