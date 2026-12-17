@@ -34,7 +34,7 @@ func check_for_updates() -> void:
 	add_child(request)
 	request.request_completed.connect(_manifest_received)
 	status_changed.emit("Checking for client content updates…")
-	var result=request.request(MANIFEST_URL)
+	var result=request.request(MANIFEST_URL+"?cache="+str(Time.get_unix_time_from_system()))
 	if result != OK:
 		_fail("Unable to contact the update service.")
 
