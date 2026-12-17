@@ -12,6 +12,7 @@ signal mandatory_update(version:String, apk_url:String)
 const CURRENT_VERSION := "0.1.0"
 const MANIFEST_URL := "https://github.com/kingdru86/ironclad-robot-arena/releases/download/development-latest/update.json"
 const DOWNLOAD_DIR := "user://updates"
+const VERSION_PREFS := "user://ironclad_updates.cfg"
 
 var request:HTTPRequest
 var manifest:Dictionary = {}
@@ -19,6 +20,12 @@ var downloading := false
 ## Debug/editor builds may consume a package before its digest is published.
 ## Release exports always require the manifest SHA-256.
 var development_mode := OS.is_debug_build()
+var installed_version := CURRENT_VERSION
+
+func _init():
+	var cfg=ConfigFile.new()
+	if cfg.load(VERSION_PREFS) == OK:
+		installed_version=str(cfg.get_value("updates","content_version",CURRENT_VERSION))
 
 func check_for_updates() -> void:
 	if request != null and is_instance_valid(request):
@@ -47,7 +54,7 @@ func _manifest_received(result:int, response_code:int, _headers:PackedStringArra
 		status_changed.emit("Required APK update %s is available." % version)
 		mandatory_update.emit(version,str(manifest.get("apk_url","")))
 		return
-	if version == CURRENT_VERSION or not _is_newer(version,CURRENT_VERSION):
+	if not _is_newer(version,installed_version):
 		status_changed.emit("Client content is up to date.")
 		return
 	update_available.emit(version)
@@ -90,6 +97,7 @@ func _pack_received(result:int, response_code:int, _headers:PackedStringArray, b
 	if not ProjectSettings.load_resource_pack(path,true):
 		_fail("Godot rejected the content package.")
 		return
+	var cfg=ConfigFile.new(); cfg.set_value("updates","content_version",version); cfg.save(VERSION_PREFS); installed_version=version
 	status_changed.emit("Update installed. Restarting client…")
 	update_applied.emit(version)
 	get_tree().reload_current_scene()
