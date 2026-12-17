@@ -38,6 +38,7 @@ func _ready():
 	module_manager=ModuleManagerType.new(event_bus)
 	update_service=UpdateServiceType.new()
 	add_child(update_service)
+	update_service.mandatory_update.connect(_show_required_update)
 	register_core_modules()
 	register_manifests()
 	add_child(world_root)
@@ -54,6 +55,13 @@ func _check_updates_on_start():
 	if DisplayServer.get_name() == "headless":
 		return
 	update_service.check_for_updates()
+
+func _show_required_update(version:String, _apk_url:String):
+	clear_ui()
+	var root=CenterContainer.new(); root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); ui.add_child(root)
+	var panel=PanelContainer.new(); panel.custom_minimum_size=Vector2(520,300); panel.add_theme_stylebox_override("panel",panel_style(appearance.color_for("#0d2437ee"),appearance.color_for("#d9a957"))); root.add_child(panel)
+	content=VBoxContainer.new(); content.alignment=BoxContainer.ALIGNMENT_CENTER; content.add_theme_constant_override("separation",14); panel.add_child(content)
+	add_title("UPDATE REQUIRED",28,appearance.color_for("#ffe2a0")); add_title("Version %s is required to continue playing." % version,15,appearance.color_for("#c6d5dc")); add_title("Approve the Android installer, then reopen Ironclad.",13,appearance.color_for("#75e5d5")); add_button("UPDATE NOW",update_service.open_apk_update); add_button("CHECK AGAIN",update_service.check_for_updates)
 
 func register_core_modules():
 	registry.register_plugin("core-ui", "0.1.0", ["ui_theme", "screen_flow"], self)
@@ -375,6 +383,7 @@ func show_settings():
 	var update_feedback=Label.new(); update_feedback.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART; update_feedback.add_theme_color_override("font_color",appearance.color_for("#c6d5dc")); content.add_child(update_feedback)
 	update_service.status_changed.connect(func(message): update_feedback.text=message)
 	var check_updates=Button.new(); check_updates.text="CHECK FOR CONTENT UPDATES"; check_updates.pressed.connect(update_service.check_for_updates); content.add_child(check_updates)
+	var reload_client=Button.new(); reload_client.text="RELOAD CLIENT"; reload_client.pressed.connect(func(): get_tree().reload_current_scene()); content.add_child(reload_client)
 	add_button("BACK TO COMMUNITY",show_home)
 
 func add_social_card(parent:Control, heading:String, body:String, action_text:String):

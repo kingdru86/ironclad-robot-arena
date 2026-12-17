@@ -20,7 +20,7 @@ jobs:
         run: |
           VERSION="0.1.${GITHUB_RUN_NUMBER}"
           SHA256="$(sha256sum /tmp/content.pck | cut -d' ' -f1)"
-          printf '{"product":"ironclad-new-world","version":"%s","content_url":"https://github.com/kingdru86/ironclad-robot-arena/releases/download/development-latest/content.pck","sha256":"%s"}\n' "$VERSION" "$SHA256" > /tmp/update.json
+          printf '{"product":"ironclad-new-world","version":"%s","minimum_client_version":"0.1.0","apk_url":"https://github.com/kingdru86/ironclad-robot-arena/releases/download/development-latest/Ironclad-auto-push.apk","content_url":"https://github.com/kingdru86/ironclad-robot-arena/releases/download/development-latest/content.pck","sha256":"%s"}\n' "$VERSION" "$SHA256" > /tmp/update.json
       - uses: actions/upload-artifact@v4
         with:
           name: development-content

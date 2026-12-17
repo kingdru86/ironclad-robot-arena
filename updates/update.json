@@ -1,6 +1,8 @@
 {
   "product": "ironclad-new-world",
   "version": "0.1.0",
+  "minimum_client_version": "0.1.0",
+  "apk_url": "https://github.com/kingdru86/ironclad-robot-arena/releases/download/development-latest/Ironclad-auto-push.apk",
   "content_url": "",
   "sha256": ""
 }

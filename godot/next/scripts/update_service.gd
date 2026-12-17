@@ -7,6 +7,7 @@ signal status_changed(message:String)
 signal update_available(version:String)
 signal update_applied(version:String)
 signal update_failed(reason:String)
+signal mandatory_update(version:String, apk_url:String)
 
 const CURRENT_VERSION := "0.1.0"
 const MANIFEST_URL := "https://github.com/kingdru86/ironclad-robot-arena/releases/download/development-latest/update.json"
@@ -41,6 +42,11 @@ func _manifest_received(result:int, response_code:int, _headers:PackedStringArra
 		return
 	manifest=parsed
 	var version=str(manifest.version)
+	var minimum=str(manifest.get("minimum_client_version",CURRENT_VERSION))
+	if _is_newer(minimum,CURRENT_VERSION):
+		status_changed.emit("Required APK update %s is available." % version)
+		mandatory_update.emit(version,str(manifest.get("apk_url","")))
+		return
 	if version == CURRENT_VERSION or not _is_newer(version,CURRENT_VERSION):
 		status_changed.emit("Client content is up to date.")
 		return
@@ -90,6 +96,11 @@ func _pack_received(result:int, response_code:int, _headers:PackedStringArray, b
 
 func _valid_manifest(value:Dictionary) -> bool:
 	return str(value.get("product","")) == "ironclad-new-world" and not str(value.get("version","" )).is_empty() and value.has("content_url") and value.has("sha256")
+
+func open_apk_update() -> void:
+	var url=str(manifest.get("apk_url",""))
+	if not url.is_empty():
+		OS.shell_open(url)
 
 func _is_newer(candidate:String, current:String) -> bool:
 	var a=_version_parts(candidate)
