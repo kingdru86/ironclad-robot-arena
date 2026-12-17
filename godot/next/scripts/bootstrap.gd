@@ -103,6 +103,9 @@ func clear_ui():
 	for child in ui.get_children():
 		child.queue_free()
 
+func add_version_label():
+	var version=Label.new(); version.text="v%s  •  DEVELOPMENT" % CLIENT_VERSION; version.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT; version.add_theme_font_size_override("font_size",12); version.add_theme_color_override("font_color",appearance.color_for("#9eb6c0")); version.anchor_left=1.0; version.anchor_top=1.0; version.anchor_right=1.0; version.anchor_bottom=1.0; version.offset_left=-220; version.offset_top=-34; version.offset_right=-16; version.offset_bottom=-12; ui.add_child(version)
+
 func show_title():
 	screen=Screen.TITLE
 	social.set_presence("offline")
@@ -114,7 +117,7 @@ func show_title():
 	panel.custom_minimum_size=Vector2(520,320)
 	panel.add_theme_stylebox_override("panel",panel_style(appearance.color_for("#0d2437ee"),appearance.color_for("#d9a957")))
 	root.add_child(panel)
-	var version=Label.new(); version.text="v%s  •  DEVELOPMENT" % CLIENT_VERSION; version.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT; version.add_theme_font_size_override("font_size",12); version.add_theme_color_override("font_color",appearance.color_for("#9eb6c0")); version.anchor_left=1.0; version.anchor_top=1.0; version.anchor_right=1.0; version.anchor_bottom=1.0; version.offset_left=-220; version.offset_top=-34; version.offset_right=-16; version.offset_bottom=-12; ui.add_child(version)
+	add_version_label()
 	content=VBoxContainer.new(); content.alignment=BoxContainer.ALIGNMENT_CENTER; content.add_theme_constant_override("separation",14); panel.add_child(content)
 	add_title("IRONCLAD",36,appearance.color_for("#ffe2a0"))
 	add_title("NEW WORLD",20,appearance.color_for("#75e5d5"))
@@ -127,6 +130,7 @@ func show_login():
 	screen=Screen.LOGIN
 	clear_ui()
 	var root=CenterContainer.new(); root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); ui.add_child(root)
+	add_version_label()
 	var panel=PanelContainer.new(); panel.custom_minimum_size=Vector2(480,470); panel.add_theme_stylebox_override("panel",panel_style(appearance.color_for("#0d2437ee"),appearance.color_for("#d9a957"))); root.add_child(panel)
 	content=VBoxContainer.new(); content.add_theme_constant_override("separation",12); panel.add_child(content)
 	add_title("IRONCLAD ACCOUNT",25,appearance.color_for("#ffe2a0"))
