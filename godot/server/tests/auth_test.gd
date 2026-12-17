@@ -1,4 +1,5 @@
 extends SceneTree
+var failures:=0
 
 func _initialize():
 	var service=load("res://auth_http.gd").new()
@@ -7,7 +8,9 @@ func _initialize():
 	check(credentials.verify("password123",vector),"PBKDF2 matches Python hashlib reference")
 	check(not credentials.verify("wrong",vector),"wrong password rejected")
 	service.path=OS.get_environment("AUTH_TEST_DIR")
-	check(not service.path.is_empty(),"test storage supplied")
+	if service.path.is_empty():
+		printerr("AUTH_TEST_DIR is required; refusing to write into the source project")
+		service.free(); quit(1); return
 	DirAccess.make_dir_recursive_absolute(service.path)
 	var response=service._route("POST","/v1/auth/register",PackedStringArray(),{"username":"alice","password":"password123","user_level":40})
 	check(response.code==200,"registration succeeds")
@@ -39,11 +42,10 @@ func _initialize():
 	service.path=service.path.path_join("missing-parent/child")
 	check(service._login("alice").code==503,"session not issued on storage failure")
 	service.free(); restored.free()
-	print("PASS: authentication security regression checks")
-	quit(0)
+	if failures==0: print("PASS: authentication security regression checks")
+	quit(0 if failures==0 else 1)
 
 func check(condition:bool, message:String):
 	if not condition:
+		failures+=1
 		printerr("FAIL: "+message)
-		quit(1)
-		assert(condition,message)

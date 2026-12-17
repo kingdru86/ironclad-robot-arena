@@ -1,6 +1,7 @@
 name: ironclad-godot
 services:
   arena:
+    image: "ironclad-godot-arena:${IRONCLAD_IMAGE_TAG:-latest}"
     build: .
     restart: unless-stopped
     environment:

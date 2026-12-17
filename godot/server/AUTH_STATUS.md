@@ -18,6 +18,15 @@ Implemented security foundation:
 - Client request queue preserves consecutive profile/friends/character requests;
   unauthorized responses clear the local session and expose server errors.
 - Corrupt account files prevent startup instead of silently resetting accounts.
+- MySQL storage adapter with normalized account rows, database uniqueness,
+  transactional snapshot writes and optimistic revision checks. An explicit import
+  preserves the server's legacy JSON file. Database failure rejects API requests
+  instead of creating local accounts or silently selecting another backend.
+
+MySQL integration tests ran against Community Server 8.0.44: transactions, unique
+IDs, stale writers, rollback, restart, dump/restore, import, outage, and actual HTTP
+registration/profile/session/logout across a Godot server restart. See
+`storage/mysql/README.md` for setup and the repeatable test runner.
 
 Executed regression suite:
 
@@ -32,9 +41,10 @@ session denial, repository reloads, duplicate accounts, throttle, and corrupt da
 
 Remaining acceptance gates before Priority 1 is complete:
 
-- MySQL repository, transactional migrations/import preserving existing accounts,
-  uniqueness constraints, backup/restore, database outage handling. Current storage
-  remains a server-owned JSON file.
+- Production database scaling: replace snapshot transactions and blocking CLI
+  execution with incremental asynchronous operations. The optional MySQL Compose
+  configuration is validated but its image build/deployment still needs testing.
+  Storage is MySQL only when explicitly configured; JSON is the development default.
 - TLS transport and certificate verification for actual phone/PC connections.
   Current HTTP must remain on a trusted isolated development network.
 - Move expensive password verification off the game loop and add bounded global,

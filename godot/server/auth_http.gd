@@ -10,6 +10,8 @@ var path := ""
 var port := 8080
 var credentials := preload("auth_crypto.gd").new()
 var login_attempts:Dictionary={}
+var repository
+var storage_failed:=false
 
 func start() -> bool:
 	randomize()
@@ -63,6 +65,19 @@ func _handle(client:Dictionary) -> bool:
 	return _reply(client.socket, int(result.code), result.body)
 
 func _route(method:String, endpoint:String, headers:PackedStringArray, body:Dictionary) -> Dictionary:
+	if repository!=null:
+		var current:Dictionary=repository.load_accounts()
+		if not current.get("ok",false): return {"code":503,"body":{"ok":false,"error":"Account storage unavailable."}}
+		accounts=current.accounts
+	var previous:=accounts.duplicate(true)
+	storage_failed=false
+	var response:=_dispatch(method,endpoint,headers,body)
+	if storage_failed:
+		accounts=previous
+		return {"code":503,"body":{"ok":false,"error":"Account storage unavailable. Try again."}}
+	return response
+
+func _dispatch(method:String, endpoint:String, headers:PackedStringArray, body:Dictionary) -> Dictionary:
 	var query := ""
 	if endpoint.contains("?"):
 		query = endpoint.get_slice("?", 1); endpoint = endpoint.get_slice("?", 0)
@@ -191,9 +206,6 @@ func _verify_password(password:String, encoded:String) -> bool:
 func _resolve_user(value:String) -> String:
 	var needle := value.strip_edges().to_lower()
 	for name in accounts:
-		# Old bearer tokens were generated with a predictable PRNG. Require sign-in.
-		if accounts[name].has("token"):
-			accounts[name].erase("token"); accounts[name].token_expires=0
 		if name == needle or str(accounts[name].get("user_id", "")).to_lower() == needle: return name
 	return ""
 
@@ -227,6 +239,35 @@ func _reply(socket:StreamPeerTCP, code:int, body:Dictionary) -> bool:
 	socket.put_data(response.to_utf8_buffer()); socket.disconnect_from_host(); return true
 
 func _load() -> bool:
+	var backend:=OS.get_environment("AUTH_STORAGE")
+	if backend not in ["","json"]:
+		if not backend.is_valid_ascii_identifier(): return false
+		var manifest_path:="res://storage/"+backend+"/manifest.json"
+		if not FileAccess.file_exists(manifest_path): return false
+		var manifest=JSON.parse_string(FileAccess.get_file_as_string(manifest_path))
+		if not manifest is Dictionary or manifest.get("core_api","")!="1": return false
+		var entrypoint:=str(manifest.get("entrypoint",""))
+		if not entrypoint.is_valid_filename() or not entrypoint.ends_with(".gd"): return false
+		var script_path:=manifest_path.get_base_dir().path_join(entrypoint)
+		if not ResourceLoader.exists(script_path): return false
+		var provider_script=load(script_path)
+		if not provider_script is Script or not provider_script.can_instantiate(): return false
+		repository=provider_script.new()
+		if not repository.has_method("load_accounts") or not repository.has_method("save_accounts"): return false
+		repository.query_directory=path.path_join("auth_queries")
+		var loaded:Dictionary=repository.load_accounts()
+		if not loaded.get("ok",false): return false
+		accounts=loaded.accounts
+		if accounts.is_empty() and repository.revision==0 and FileAccess.file_exists(path.path_join("accounts.json")):
+			if OS.get_environment("AUTH_IMPORT_JSON")!="1":
+				push_error("Legacy accounts exist. Back them up and explicitly enable AUTH_IMPORT_JSON for import.")
+				return false
+			if not _load_legacy(): return false
+			if not repository.save_accounts(accounts): return false
+		return _normalize_accounts()
+	return _load_legacy()
+
+func _load_legacy() -> bool:
 	if not FileAccess.file_exists(path.path_join("accounts.json")): return true
 	var file := FileAccess.open(path.path_join("accounts.json"), FileAccess.READ)
 	if not file: return false
@@ -235,8 +276,13 @@ func _load() -> bool:
 	var parsed=parser.data
 	if not parsed is Dictionary: return false
 	accounts=parsed
+	return _normalize_accounts()
+
+func _normalize_accounts() -> bool:
 	for name in accounts:
 		if not accounts[name] is Dictionary: return false
+		if accounts[name].has("token"):
+			accounts[name].erase("token"); accounts[name].token_expires=0
 		if not accounts[name].has("user_level"): accounts[name].user_level=10
 		if not accounts[name].has("user_id"): accounts[name].user_id=_new_user_id()
 		if not accounts[name].has("friends"): accounts[name].friends=[]
@@ -245,6 +291,12 @@ func _load() -> bool:
 	return true
 
 func _save() -> bool:
+	var success:=_persist()
+	if not success: storage_failed=true
+	return success
+
+func _persist() -> bool:
+	if repository!=null: return repository.save_accounts(accounts)
 	var file:=FileAccess.open(path.path_join("accounts.json.tmp"),FileAccess.WRITE)
 	if not file: return false
 	file.store_string(JSON.stringify(accounts)); file.flush()

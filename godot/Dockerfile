@@ -1,5 +1,5 @@
 FROM debian:bookworm-slim
-RUN apt-get update && apt-get install -y --no-install-recommends libfontconfig1 && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends libfontconfig1 mariadb-client && rm -rf /var/lib/apt/lists/*
 COPY build/godot /usr/local/bin/godot
 RUN \
     echo '8d106cbe6144c2dc7e881d61d2429c1a8a76e6b22ef48bd5e48dcf934953f71e  /usr/local/bin/godot' | sha256sum -c - && \

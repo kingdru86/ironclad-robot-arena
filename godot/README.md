@@ -44,10 +44,19 @@ For an x86-64 Linux VM on Proxmox with Docker Compose, stage the official unpack
 mkdir -p build
 cp "$(command -v godot)" build/godot
 docker compose config -q
-docker compose build arena
+sh build-server.sh
 ```
 
 After deployment approval, `docker compose up -d` starts the independent service. Set BIND_IP to a private host address for LAN access (defaults to loopback) and PORT for both host and container. Restrict UDP by firewall. Keep the pilots volume mounted at /data across upgrades.
+
+`build-server.sh` keeps the current image and one previous successful image tagged
+`ironclad-godot-arena:rollback`; older unused arena images are removed. A failed or
+unchanged build does not replace the rollback. To use the retained previous image,
+set `IRONCLAD_IMAGE_TAG=rollback` with Compose `up --no-build` in an approved deployment.
+No rollback image exists until two successful distinct builds have been retained.
+
+For persistent server account storage, see the [MySQL adapter](server/storage/mysql/README.md)
+and the [authentication acceptance status](server/AUTH_STATUS.md).
 
 See [module authoring](MODULES.md) and [wire protocol](PROTOCOL.md).
 
