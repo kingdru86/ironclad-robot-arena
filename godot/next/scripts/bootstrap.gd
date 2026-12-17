@@ -194,7 +194,7 @@ func add_theme_header(page:VBoxContainer, section:String="", include_artwork:boo
 	if include_artwork:
 		var artwork_path=appearance.header_path()
 		if ResourceLoader.exists(artwork_path):
-			var artwork=TextureRect.new(); artwork.texture=load(artwork_path); artwork.custom_minimum_size.y=180; artwork.size_flags_horizontal=Control.SIZE_EXPAND_FILL; artwork.expand_mode=TextureRect.EXPAND_IGNORE_SIZE; artwork.stretch_mode=TextureRect.STRETCH_SCALE; page.add_child(artwork)
+			var artwork=TextureRect.new(); artwork.texture=load(artwork_path); artwork.custom_minimum_size.y=180; artwork.size_flags_horizontal=Control.SIZE_EXPAND_FILL; artwork.expand_mode=TextureRect.EXPAND_IGNORE_SIZE; artwork.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED; page.add_child(artwork)
 	var header=HBoxContainer.new(); header.custom_minimum_size.y=70 if section.is_empty() else 58; header.add_theme_constant_override("separation",16); page.add_child(header)
 	var brand=Label.new(); brand.text="IRONCLAD"; brand.add_theme_font_size_override("font_size",34 if section.is_empty() else 27); brand.add_theme_color_override("font_color",appearance.color_for("#ffe2a0")); header.add_child(brand)
 	if not section.is_empty():
