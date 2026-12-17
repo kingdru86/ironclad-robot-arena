@@ -8,7 +8,7 @@ const AuthServiceType = preload("res://scripts/auth_service.gd")
 const EventBusType = preload("res://scripts/event_bus.gd")
 const ModuleManagerType = preload("res://scripts/module_manager.gd")
 
-enum Screen { TITLE, LOGIN, HOME, SERVER, CHARACTER, GAME }
+enum Screen { TITLE, LOGIN, HOME, GAME_SELECT, SERVER, CHARACTER, GAME }
 
 var screen := Screen.TITLE
 var ui := CanvasLayer.new()
@@ -162,7 +162,7 @@ func show_home():
 	add_social_card(feed,"MARA  •  18m","Looking for two players for a Millbrook Haven supply run. Add me as a friend to join.","FRIEND REQUEST")
 	add_social_card(feed,"IRONCLAD COMMUNITY  •  1h","New crafting stations and the Sharktooth Island sector map are now available for testing.","COMMUNITY")
 	var actions=HBoxContainer.new(); actions.alignment=BoxContainer.ALIGNMENT_CENTER; actions.add_theme_constant_override("separation",12); feed.add_child(actions)
-	var play=Button.new(); play.text="PLAY IRONCLAD"; play.custom_minimum_size=Vector2(190,46); play.add_theme_stylebox_override("normal",control_style(Color("#28576b"),Color("#ffe19a"),7,2)); play.pressed.connect(show_server); actions.add_child(play)
+	var play=Button.new(); play.text="PLAY IRONCLAD"; play.custom_minimum_size=Vector2(190,46); play.add_theme_stylebox_override("normal",control_style(Color("#28576b"),Color("#ffe19a"),7,2)); play.pressed.connect(show_game_selection); actions.add_child(play)
 	var logout=Button.new(); logout.text="LOG OUT"; logout.custom_minimum_size=Vector2(120,46); logout.pressed.connect(show_title); actions.add_child(logout)
 
 func add_social_card(parent:Control, heading:String, body:String, action_text:String):
@@ -172,6 +172,18 @@ func add_social_card(parent:Control, heading:String, body:String, action_text:St
 	var title=Label.new(); title.text=heading; title.add_theme_font_size_override("font_size",14); title.add_theme_color_override("font_color",Color("#ffe2a0")); title.size_flags_horizontal=Control.SIZE_EXPAND_FILL; top.add_child(title)
 	var action=Label.new(); action.text=action_text; action.add_theme_font_size_override("font_size",11); action.add_theme_color_override("font_color",Color("#75e5d5")); top.add_child(action)
 	var text=Label.new(); text.text=body; text.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART; text.add_theme_color_override("font_color",Color("#c6d5dc")); box.add_child(text)
+
+func show_game_selection():
+	screen=Screen.GAME_SELECT
+	clear_ui()
+	var root=CenterContainer.new(); root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); ui.add_child(root)
+	var panel=PanelContainer.new(); panel.custom_minimum_size=Vector2(650,470); panel.add_theme_stylebox_override("panel",panel_style(Color("#0d2437ee"),Color("#d9a957"))); root.add_child(panel)
+	content=VBoxContainer.new(); content.add_theme_constant_override("separation",10); panel.add_child(content)
+	add_title("SELECT GAME",28,Color("#ffe2a0"))
+	add_title("Choose an Ironclad experience connected to your account.",14,Color("#c6d5dc"))
+	var ironclad=Button.new(); ironclad.text="IRONCLAD NEW WORLD\nPersistent third-person survival MMORPG\nAVAILABLE  •  Select to continue"; ironclad.custom_minimum_size=Vector2(0,100); ironclad.alignment=HORIZONTAL_ALIGNMENT_LEFT; ironclad.add_theme_font_size_override("font_size",16); ironclad.add_theme_stylebox_override("normal",control_style(Color("#28576b"),Color("#ffe19a"),8,2)); ironclad.add_theme_stylebox_override("hover",control_style(Color("#356f82"),Color("#fff1b5"),8,2)); ironclad.pressed.connect(show_server); content.add_child(ironclad)
+	var future=Button.new(); future.text="FUTURE IRONCLAD EXPERIENCES\nAdditional games can register here as independent modules\nCOMING SOON"; future.custom_minimum_size=Vector2(0,90); future.alignment=HORIZONTAL_ALIGNMENT_LEFT; future.disabled=true; future.add_theme_font_size_override("font_size",14); future.add_theme_stylebox_override("normal",control_style(Color("#17232d"),Color("#455763"),8,1)); content.add_child(future)
+	add_button("BACK TO COMMUNITY",show_home)
 
 func show_server():
 	screen=Screen.SERVER
@@ -183,7 +195,7 @@ func show_server():
 	add_title("Choose a ruleset before selecting your survivor.",14,Color("#c6d5dc"))
 	for server in [{"id":"Eternal","desc":"Permanent progression • Foundry City hub","status":"ONLINE  •  12 players"},{"id":"Seasonal","desc":"Fresh seasonal economy and progression","status":"ONLINE  •  4 players"},{"id":"Blitz","desc":"Accelerated PvP ruleset","status":"MAINTENANCE"},{"id":"Hardcore","desc":"One life • Graveyard records","status":"COMING SOON"}]:
 		var row=Button.new(); row.text="%s\n%s\n%s" % [server.id,server.desc,server.status]; row.custom_minimum_size=Vector2(0,70); row.alignment=HORIZONTAL_ALIGNMENT_LEFT; row.add_theme_font_size_override("font_size",14); row.add_theme_stylebox_override("normal",control_style(Color("#17374a"),Color("#c99342"),7,2)); row.add_theme_stylebox_override("hover",control_style(Color("#28576b"),Color("#ffe19a"),7,2)); row.disabled=server.status=="MAINTENANCE" or server.status=="COMING SOON"; row.pressed.connect(func(): selected_server=server.id; show_character()); content.add_child(row)
-	add_button("BACK TO COMMUNITY",show_home)
+	add_button("BACK TO GAME LIST",show_game_selection)
 
 func show_character():
 	screen=Screen.CHARACTER
