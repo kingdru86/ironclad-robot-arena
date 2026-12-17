@@ -183,6 +183,32 @@ func show_reset_password():
 	var reset=Button.new(); reset.text="REQUEST RESET LINK"; reset.custom_minimum_size.y=44; reset.pressed.connect(func(): message.text=auth.request_password_reset(user.text).message); content.add_child(reset)
 	add_button("BACK TO SIGN IN",show_login)
 
+func add_theme_header(page:VBoxContainer, section:String="", include_artwork:bool=true):
+	# Shared chrome: theme artwork, navigation and spacing live in one place.
+	if include_artwork:
+		var artwork_path=appearance.header_path()
+		if ResourceLoader.exists(artwork_path):
+			var artwork=TextureRect.new(); artwork.texture=load(artwork_path); artwork.custom_minimum_size.y=180; artwork.size_flags_horizontal=Control.SIZE_EXPAND_FILL; artwork.expand_mode=TextureRect.EXPAND_IGNORE_SIZE; artwork.stretch_mode=TextureRect.STRETCH_SCALE; page.add_child(artwork)
+	var header=HBoxContainer.new(); header.custom_minimum_size.y=70 if section.is_empty() else 58; header.add_theme_constant_override("separation",16); page.add_child(header)
+	var brand=Label.new(); brand.text="IRONCLAD"; brand.add_theme_font_size_override("font_size",34 if section.is_empty() else 27); brand.add_theme_color_override("font_color",appearance.color_for("#ffe2a0")); header.add_child(brand)
+	if not section.is_empty():
+		var section_label=Label.new(); section_label.text="  /  "+section; section_label.vertical_alignment=VERTICAL_ALIGNMENT_CENTER; section_label.add_theme_color_override("font_color",appearance.accent()); header.add_child(section_label)
+	var tagline=Label.new(); tagline.text="COMMUNITY HUB"; tagline.add_theme_font_size_override("font_size",13); tagline.add_theme_color_override("font_color",appearance.color_for("#75e5d5")); tagline.vertical_alignment=VERTICAL_ALIGNMENT_CENTER; header.add_child(tagline)
+	var spacer=Control.new(); spacer.size_flags_horizontal=Control.SIZE_EXPAND_FILL; header.add_child(spacer)
+	for item in ["HOME","MESSAGES","SETTINGS"]:
+		var header_button=Button.new(); header_button.text=item; header_button.custom_minimum_size=Vector2(88,38); header_button.add_theme_font_size_override("font_size",13); header_button.add_theme_stylebox_override("normal",control_style(appearance.color_for("#123444"),appearance.color_for("#274f60"),6,1)); header_button.add_theme_stylebox_override("hover",control_style(appearance.color_for("#28647d"),appearance.accent(),6,1))
+		if item=="HOME": header_button.pressed.connect(show_home)
+		elif item=="MESSAGES": header_button.pressed.connect(show_messages)
+		elif item=="SETTINGS": header_button.pressed.connect(show_settings)
+		header.add_child(header_button)
+	page.add_child(HSeparator.new())
+
+func add_theme_footer(page:VBoxContainer):
+	var footer=HBoxContainer.new(); footer.custom_minimum_size.y=30
+	var label=Label.new(); label.text="IRONCLAD  •  Sharktooth Island  •  Community Hub"; label.add_theme_font_size_override("font_size",11); label.add_theme_color_override("font_color",appearance.color_for("#9eb6c0")); label.size_flags_horizontal=Control.SIZE_EXPAND_FILL; footer.add_child(label)
+	var version=Label.new(); version.text="LIVE"; version.add_theme_font_size_override("font_size",11); version.add_theme_color_override("font_color",appearance.accent()); footer.add_child(version)
+	page.add_child(footer)
+
 func show_home():
 	screen=Screen.HOME
 	social.set_presence("online")
@@ -190,29 +216,7 @@ func show_home():
 	var root=CenterContainer.new(); root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); ui.add_child(root)
 	var shell=PanelContainer.new(); shell.custom_minimum_size=Vector2(1040,600); shell.size_flags_horizontal=Control.SIZE_SHRINK_CENTER; shell.size_flags_vertical=Control.SIZE_SHRINK_CENTER; shell.add_theme_stylebox_override("panel",panel_style(appearance.color_for("#081f2bf7"),appearance.color_for("#d9a957"))); root.add_child(shell)
 	var page=VBoxContainer.new(); page.add_theme_constant_override("separation",14); shell.add_child(page)
-	var artwork_path=appearance.header_path()
-	if ResourceLoader.exists(artwork_path):
-		var artwork=TextureRect.new()
-		artwork.texture=load(artwork_path)
-		# Keep the complete supplied header visible, including its medieval nameplate.
-		# Fill the complete shell width so the header reaches both theme edges.
-		# The source artwork already includes its nameplate; scaling keeps it intact.
-		artwork.custom_minimum_size.y=180
-		artwork.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-		artwork.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
-		artwork.stretch_mode=TextureRect.STRETCH_SCALE
-		page.add_child(artwork)
-	var header=HBoxContainer.new(); header.custom_minimum_size.y=70; header.add_theme_constant_override("separation",16); page.add_child(header)
-	var brand=Label.new(); brand.text="IRONCLAD"; brand.add_theme_font_size_override("font_size",34); brand.add_theme_color_override("font_color",appearance.color_for("#ffe2a0")); header.add_child(brand)
-	var tagline=Label.new(); tagline.text="COMMUNITY HUB"; tagline.add_theme_font_size_override("font_size",13); tagline.add_theme_color_override("font_color",appearance.color_for("#75e5d5")); tagline.vertical_alignment=VERTICAL_ALIGNMENT_CENTER; header.add_child(tagline)
-	var header_spacer=Control.new(); header_spacer.size_flags_horizontal=Control.SIZE_EXPAND_FILL; header.add_child(header_spacer)
-	for item in ["HOME","MESSAGES","SETTINGS"]:
-		var header_button=Button.new(); header_button.text=item; header_button.custom_minimum_size=Vector2(88,38); header_button.add_theme_font_size_override("font_size",13); header_button.add_theme_stylebox_override("normal",control_style(appearance.color_for("#123444"),appearance.color_for("#274f60"),6,1)); header_button.add_theme_stylebox_override("hover",control_style(appearance.color_for("#28647d"),appearance.accent(),6,1));
-		if item=="HOME": header_button.pressed.connect(show_home)
-		elif item=="MESSAGES": header_button.pressed.connect(show_messages)
-		elif item=="SETTINGS": header_button.pressed.connect(show_settings)
-		header.add_child(header_button)
-	var divider=HSeparator.new(); divider.add_theme_constant_override("separation",8); page.add_child(divider)
+	add_theme_header(page)
 	var columns=HBoxContainer.new(); columns.size_flags_vertical=Control.SIZE_EXPAND_FILL; columns.add_theme_constant_override("separation",14); page.add_child(columns)
 
 	# Left rail: identity and navigation.
@@ -265,19 +269,13 @@ func show_home():
 			var game_name=Label.new(); game_name.text="Ironclad New World" if game_id=="ironclad-new-world" else str(game_id); game_name.add_theme_font_size_override("font_size",17); right_box.add_child(game_name)
 			var play=Button.new(); play.text="PLAY"; play.custom_minimum_size.y=48; play.add_theme_font_size_override("font_size",18); play.add_theme_stylebox_override("normal",control_style(appearance.color_for("#28647d"),appearance.color_for("#75e5d5"),8,1)); play.pressed.connect(show_game_selection); right_box.add_child(play)
 	var browse=Button.new(); browse.text="BROWSE GAMES"; browse.custom_minimum_size.y=42; browse.pressed.connect(show_game_selection); right_box.add_child(browse)
+	add_theme_footer(page)
 
 func social_page(title:String) -> VBoxContainer:
 	clear_ui(); var root=CenterContainer.new(); root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); ui.add_child(root)
 	var shell=PanelContainer.new(); shell.custom_minimum_size=Vector2(1040,600); shell.size_flags_horizontal=Control.SIZE_SHRINK_CENTER; shell.size_flags_vertical=Control.SIZE_SHRINK_CENTER; shell.add_theme_stylebox_override("panel",panel_style(appearance.color_for("#081f2bf7"),appearance.accent())); root.add_child(shell)
 	var page=VBoxContainer.new(); page.add_theme_constant_override("separation",12); shell.add_child(page)
-	var header=HBoxContainer.new(); header.custom_minimum_size.y=58; page.add_child(header); var brand=Label.new(); brand.text="IRONCLAD"; brand.add_theme_font_size_override("font_size",27); brand.add_theme_color_override("font_color",appearance.color_for("#ffe2a0")); header.add_child(brand); var section=Label.new(); section.text="  /  "+title; section.vertical_alignment=VERTICAL_ALIGNMENT_CENTER; section.add_theme_color_override("font_color",appearance.accent()); header.add_child(section); var spacer=Control.new(); spacer.size_flags_horizontal=Control.SIZE_EXPAND_FILL; header.add_child(spacer)
-	for item in ["HOME","MESSAGES","SETTINGS"]:
-		var header_button=Button.new(); header_button.text=item; header_button.custom_minimum_size=Vector2(88,38); header_button.add_theme_font_size_override("font_size",13); header_button.add_theme_stylebox_override("normal",control_style(appearance.color_for("#123444"),appearance.color_for("#274f60"),6,1)); header_button.add_theme_stylebox_override("hover",control_style(appearance.color_for("#28647d"),appearance.accent(),6,1));
-		if item=="HOME": header_button.pressed.connect(show_home)
-		elif item=="MESSAGES": header_button.pressed.connect(show_messages)
-		elif item=="SETTINGS": header_button.pressed.connect(show_settings)
-		header.add_child(header_button)
-	page.add_child(HSeparator.new()); var columns=HBoxContainer.new(); columns.size_flags_vertical=Control.SIZE_EXPAND_FILL; columns.add_theme_constant_override("separation",14); page.add_child(columns)
+	add_theme_header(page,title,false); var columns=HBoxContainer.new(); columns.size_flags_vertical=Control.SIZE_EXPAND_FILL; columns.add_theme_constant_override("separation",14); page.add_child(columns)
 	var left=PanelContainer.new(); left.custom_minimum_size=Vector2(220,0); left.add_theme_stylebox_override("panel",control_style(appearance.color_for("#123444"),appearance.color_for("#274f60"),10,1)); columns.add_child(left); var left_box=VBoxContainer.new(); left_box.add_theme_constant_override("separation",8); left.add_child(left_box)
 	var avatar=Label.new(); avatar.text="◉"; avatar.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; avatar.add_theme_font_size_override("font_size",42); avatar.add_theme_color_override("font_color",appearance.color_for("#ffe2a0")); left_box.add_child(avatar); var name=Label.new(); name.text=auth.account.get("username","Survivor-01"); name.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; name.add_theme_font_size_override("font_size",20); left_box.add_child(name); var id_button=Button.new(); id_button.text="ID  "+auth.format_user_id(auth.get_user_id()); id_button.pressed.connect(show_profile); id_button.add_theme_stylebox_override("normal",control_style(Color("#12344400"),Color("#12344400"),4,0)); left_box.add_child(id_button); left_box.add_child(HSeparator.new())
 	for item in ["HOME","PROFILE","FRIENDS","GROUPS","EVENTS","GAMES","SETTINGS"]:
@@ -295,6 +293,7 @@ func social_page(title:String) -> VBoxContainer:
 	for friend in social.friends:
 		var fp=social.get_profile(str(friend)); var f=Button.new(); f.text=str(friend)+"\nID  "+str(fp.user_id)+"\n"+social.presence_text(str(friend)); f.alignment=HORIZONTAL_ALIGNMENT_LEFT; f.add_theme_font_size_override("font_size",12); f.add_theme_stylebox_override("normal",control_style(Color("#12344400"),Color("#12344400"),4,0)); f.pressed.connect(func(): show_player_profile(str(friend))); right_box.add_child(f)
 	right_box.add_child(HSeparator.new()); var games=Label.new(); games.text="MY GAMES"; games.add_theme_font_size_override("font_size",17); games.add_theme_color_override("font_color",appearance.color_for("#ffe2a0")); right_box.add_child(games); var games_info=Label.new(); games_info.text="No games added yet." if social.my_games.is_empty() else "Ironclad New World"; right_box.add_child(games_info); var browse=Button.new(); browse.text="BROWSE GAMES"; browse.pressed.connect(show_game_selection); right_box.add_child(browse)
+	add_theme_footer(page)
 	content=center
 	return center
 
