@@ -242,11 +242,34 @@ func show_home():
 			var play=Button.new(); play.text="PLAY"; play.custom_minimum_size.y=48; play.add_theme_font_size_override("font_size",18); play.add_theme_stylebox_override("normal",control_style(appearance.color_for("#28647d"),appearance.color_for("#75e5d5"),8,1)); play.pressed.connect(show_game_selection); right_box.add_child(play)
 	var browse=Button.new(); browse.text="BROWSE GAMES"; browse.custom_minimum_size.y=42; browse.pressed.connect(show_game_selection); right_box.add_child(browse)
 
-func show_social_section(title:String, description:String):
+func social_page(title:String) -> VBoxContainer:
 	clear_ui(); var root=CenterContainer.new(); root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); ui.add_child(root)
-	var panel=PanelContainer.new(); panel.custom_minimum_size=Vector2(640,420); panel.add_theme_stylebox_override("panel",panel_style(appearance.color_for("#0d2437ee"),appearance.color_for("#d9a957"))); root.add_child(panel)
-	content=VBoxContainer.new(); content.add_theme_constant_override("separation",14); panel.add_child(content)
-	add_title(title,28,appearance.color_for("#ffe2a0")); add_title(description,15,appearance.color_for("#c6d5dc")); add_spacer(12); add_button("BACK TO COMMUNITY",show_home)
+	var shell=PanelContainer.new(); shell.custom_minimum_size=Vector2(1040,600); shell.size_flags_horizontal=Control.SIZE_SHRINK_CENTER; shell.size_flags_vertical=Control.SIZE_SHRINK_CENTER; shell.add_theme_stylebox_override("panel",panel_style(appearance.color_for("#081f2bf7"),appearance.accent())); root.add_child(shell)
+	var page=VBoxContainer.new(); page.add_theme_constant_override("separation",12); shell.add_child(page)
+	var header=HBoxContainer.new(); header.custom_minimum_size.y=58; page.add_child(header); var brand=Label.new(); brand.text="IRONCLAD"; brand.add_theme_font_size_override("font_size",27); brand.add_theme_color_override("font_color",appearance.color_for("#ffe2a0")); header.add_child(brand); var section=Label.new(); section.text="  /  "+title; section.vertical_alignment=VERTICAL_ALIGNMENT_CENTER; section.add_theme_color_override("font_color",appearance.accent()); header.add_child(section); var spacer=Control.new(); spacer.size_flags_horizontal=Control.SIZE_EXPAND_FILL; header.add_child(spacer); var home=Button.new(); home.text="HOME"; home.pressed.connect(show_home); header.add_child(home); var msg=Button.new(); msg.text="MESSAGES"; msg.pressed.connect(show_messages); header.add_child(msg); var settings=Button.new(); settings.text="SETTINGS"; settings.pressed.connect(show_settings); header.add_child(settings)
+	page.add_child(HSeparator.new()); var columns=HBoxContainer.new(); columns.size_flags_vertical=Control.SIZE_EXPAND_FILL; columns.add_theme_constant_override("separation",14); page.add_child(columns)
+	var left=PanelContainer.new(); left.custom_minimum_size=Vector2(220,0); left.add_theme_stylebox_override("panel",control_style(appearance.color_for("#123444"),appearance.color_for("#274f60"),10,1)); columns.add_child(left); var left_box=VBoxContainer.new(); left_box.add_theme_constant_override("separation",8); left.add_child(left_box)
+	var avatar=Label.new(); avatar.text="◉"; avatar.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; avatar.add_theme_font_size_override("font_size",42); avatar.add_theme_color_override("font_color",appearance.color_for("#ffe2a0")); left_box.add_child(avatar); var name=Label.new(); name.text=auth.account.get("username","Survivor-01"); name.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; name.add_theme_font_size_override("font_size",20); left_box.add_child(name); var id_button=Button.new(); id_button.text="ID  "+auth.format_user_id(auth.get_user_id()); id_button.pressed.connect(show_profile); id_button.add_theme_stylebox_override("normal",control_style(Color("#12344400"),Color("#12344400"),4,0)); left_box.add_child(id_button); left_box.add_child(HSeparator.new())
+	for item in ["HOME","PROFILE","FRIENDS","GROUPS","EVENTS","GAMES","SETTINGS"]:
+		var nav=Button.new(); nav.text=item; nav.alignment=HORIZONTAL_ALIGNMENT_LEFT; nav.custom_minimum_size.y=34; nav.add_theme_stylebox_override("normal",control_style(Color("#12344400"),Color("#12344400"),4,0));
+		if item=="HOME": nav.pressed.connect(show_home)
+		elif item=="PROFILE": nav.pressed.connect(show_profile)
+		elif item=="FRIENDS": nav.pressed.connect(show_friends)
+		elif item=="GROUPS": nav.pressed.connect(func(): show_social_section("GROUPS","Groups and guild communities."))
+		elif item=="EVENTS": nav.pressed.connect(func(): show_social_section("EVENTS","Community events and tournaments."))
+		elif item=="GAMES": nav.pressed.connect(show_game_selection)
+		elif item=="SETTINGS": nav.pressed.connect(show_settings)
+		left_box.add_child(nav)
+	var center=VBoxContainer.new(); center.size_flags_horizontal=Control.SIZE_EXPAND_FILL; center.custom_minimum_size.x=540; center.add_theme_constant_override("separation",12); columns.add_child(center)
+	var right=PanelContainer.new(); right.custom_minimum_size=Vector2(220,0); right.add_theme_stylebox_override("panel",control_style(appearance.color_for("#123444"),appearance.color_for("#274f60"),10,1)); columns.add_child(right); var right_box=VBoxContainer.new(); right_box.add_theme_constant_override("separation",8); right.add_child(right_box); var online=Label.new(); online.text="ONLINE FRIENDS"; online.add_theme_font_size_override("font_size",17); online.add_theme_color_override("font_color",appearance.color_for("#ffe2a0")); right_box.add_child(online)
+	for friend in social.friends:
+		var fp=social.get_profile(str(friend)); var f=Button.new(); f.text=str(friend)+"\nID  "+str(fp.user_id)+"\n"+social.presence_text(str(friend)); f.alignment=HORIZONTAL_ALIGNMENT_LEFT; f.add_theme_font_size_override("font_size",12); f.add_theme_stylebox_override("normal",control_style(Color("#12344400"),Color("#12344400"),4,0)); f.pressed.connect(func(): show_player_profile(str(friend))); right_box.add_child(f)
+	right_box.add_child(HSeparator.new()); var games=Label.new(); games.text="MY GAMES"; games.add_theme_font_size_override("font_size",17); games.add_theme_color_override("font_color",appearance.color_for("#ffe2a0")); right_box.add_child(games); var games_info=Label.new(); games_info.text="No games added yet." if social.my_games.is_empty() else "Ironclad New World"; right_box.add_child(games_info); var browse=Button.new(); browse.text="BROWSE GAMES"; browse.pressed.connect(show_game_selection); right_box.add_child(browse)
+	content=center
+	return center
+
+func show_social_section(title:String, description:String):
+	var center=social_page(title); content=center; add_title(title,26,appearance.color_for("#ffe2a0")); add_title(description,15,appearance.color_for("#c6d5dc")); add_spacer(12); add_button("BACK TO COMMUNITY",show_home)
 
 func sign_out():
 	social.set_presence("offline")
@@ -254,9 +277,7 @@ func sign_out():
 	show_title()
 
 func show_profile():
-	clear_ui(); var root=CenterContainer.new(); root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); ui.add_child(root)
-	var panel=PanelContainer.new(); panel.custom_minimum_size=Vector2(620,460); panel.add_theme_stylebox_override("panel",panel_style(appearance.color_for("#0d2437ee"),appearance.color_for("#d9a957"))); root.add_child(panel)
-	content=VBoxContainer.new(); content.add_theme_constant_override("separation",12); panel.add_child(content)
+	var center=social_page("PROFILE"); content=center; content.add_theme_constant_override("separation",12)
 	add_title("PROFILE",28,appearance.color_for("#ffe2a0")); add_title(str(auth.account.get("username","Survivor-01")),22,appearance.color_for("#f2f5f3")); add_title("User ID  "+auth.format_user_id(auth.get_user_id()),15,appearance.color_for("#ffe2a0"))
 	var status_edit=LineEdit.new(); status_edit.placeholder_text="Status"; status_edit.text=social.profile.get("status","Online"); status_edit.custom_minimum_size.y=42; content.add_child(status_edit)
 	var bio=TextEdit.new(); bio.placeholder_text="Tell the community about yourself"; bio.text=social.profile.get("bio",""); bio.custom_minimum_size.y=120; content.add_child(bio)
@@ -267,18 +288,14 @@ func show_player_profile(player_id:String):
 	if player_id=="You" or player_id==auth.account.get("username",""):
 		show_profile(); return
 	var profile=social.get_profile(player_id); var presence=social.get_presence(player_id)
-	clear_ui(); var root=CenterContainer.new(); root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); ui.add_child(root)
-	var panel=PanelContainer.new(); panel.custom_minimum_size=Vector2(560,430); panel.add_theme_stylebox_override("panel",panel_style(appearance.color_for("#0d2437ee"),appearance.color_for("#d9a957"))); root.add_child(panel)
-	content=VBoxContainer.new(); content.add_theme_constant_override("separation",12); panel.add_child(content)
+	var center=social_page("PLAYER PROFILE"); content=center; content.add_theme_constant_override("separation",12)
 	add_title("PLAYER PROFILE",26,appearance.color_for("#ffe2a0")); add_title(str(profile.username),23,appearance.color_for("#f2f5f3")); add_title("ID  "+str(profile.user_id),16,appearance.color_for("#ffe2a0")); add_title(social.presence_text(player_id),15,appearance.color_for("#75e5d5")); add_title(str(profile.bio),14,appearance.color_for("#c6d5dc"))
 	var message=Label.new(); message.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; message.add_theme_color_override("font_color",appearance.color_for("#ffcf88")); content.add_child(message)
 	var request=Button.new(); request.text="SEND FRIEND REQUEST"; request.disabled=player_id in social.friends; request.pressed.connect(func(): message.text=social.send_friend_request(player_id).message); content.add_child(request)
 	add_button("BACK TO COMMUNITY",show_home)
 
 func show_friends():
-	clear_ui(); var root=CenterContainer.new(); root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); ui.add_child(root)
-	var panel=PanelContainer.new(); panel.custom_minimum_size=Vector2(620,500); panel.add_theme_stylebox_override("panel",panel_style(appearance.color_for("#0d2437ee"),appearance.color_for("#d9a957"))); root.add_child(panel)
-	content=VBoxContainer.new(); content.add_theme_constant_override("separation",10); panel.add_child(content); add_title("FRIENDS",28,appearance.color_for("#ffe2a0"))
+	var center=social_page("FRIENDS"); content=center; content.add_theme_constant_override("separation",10); add_title("FRIENDS",28,appearance.color_for("#ffe2a0"))
 	var message=Label.new(); message.add_theme_color_override("font_color",appearance.color_for("#ffcf88")); content.add_child(message)
 	var lookup_row=HBoxContainer.new(); content.add_child(lookup_row); var lookup=LineEdit.new(); lookup.placeholder_text="Find a player by 7-digit User ID"; lookup.size_flags_horizontal=Control.SIZE_EXPAND_FILL; lookup_row.add_child(lookup); var find=Button.new(); find.text="VIEW PROFILE"; lookup_row.add_child(find); var add_by_id=Button.new(); add_by_id.text="ADD"; lookup_row.add_child(add_by_id)
 	find.pressed.connect(func():
@@ -309,25 +326,13 @@ func show_messages_to(friend:String):
 	show_messages(friend)
 
 func show_messages(selected_friend:String=""):
-	clear_ui(); var root=CenterContainer.new(); root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); ui.add_child(root)
-	var panel=PanelContainer.new(); panel.custom_minimum_size=Vector2(680,520); panel.add_theme_stylebox_override("panel",panel_style(appearance.color_for("#0d2437ee"),appearance.color_for("#d9a957"))); root.add_child(panel)
-	content=VBoxContainer.new(); content.add_theme_constant_override("separation",10); panel.add_child(content); add_title("MESSAGES",28,appearance.color_for("#ffe2a0"))
+	var center=social_page("MESSAGES"); content=center; content.add_theme_constant_override("separation",10); add_title("MESSAGES",28,appearance.color_for("#ffe2a0"))
 	var target=LineEdit.new(); target.placeholder_text="Friend name"; target.text=selected_friend; content.add_child(target); var body=TextEdit.new(); body.placeholder_text="Write a message"; body.custom_minimum_size.y=110; content.add_child(body); var result=Label.new(); result.add_theme_color_override("font_color",appearance.color_for("#ffcf88")); content.add_child(result); var send=Button.new(); send.text="SEND MESSAGE"; send.pressed.connect(func(): result.text=social.send_message(target.text,body.text).message; body.text=""); content.add_child(send)
 	for item in social.messages: add_social_card(content,"%s → %s  •  %s" % [item.from,item.to,item.age],item.body,"CHAT")
 	add_button("BACK TO COMMUNITY",show_home)
 
 func show_settings():
-	clear_ui()
-	var root=CenterContainer.new()
-	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	ui.add_child(root)
-	var panel=PanelContainer.new()
-	panel.custom_minimum_size=Vector2(620,360)
-	panel.add_theme_stylebox_override("panel",panel_style(appearance.color_for("#0d2437ee"),appearance.accent()))
-	root.add_child(panel)
-	content=VBoxContainer.new()
-	content.add_theme_constant_override("separation",14)
-	panel.add_child(content)
+	var center=social_page("SETTINGS"); content=center; content.add_theme_constant_override("separation",14)
 	add_title("SETTINGS",28,appearance.accent())
 	add_title("Appearance",18,appearance.accent())
 	var picker=OptionButton.new()
@@ -358,10 +363,7 @@ func add_social_card(parent:Control, heading:String, body:String, action_text:St
 func show_game_selection():
 	screen=Screen.GAME_SELECT
 	social.set_presence("online")
-	clear_ui()
-	var root=CenterContainer.new(); root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); ui.add_child(root)
-	var panel=PanelContainer.new(); panel.custom_minimum_size=Vector2(650,470); panel.add_theme_stylebox_override("panel",panel_style(appearance.color_for("#0d2437ee"),appearance.color_for("#d9a957"))); root.add_child(panel)
-	content=VBoxContainer.new(); content.add_theme_constant_override("separation",10); panel.add_child(content)
+	var center=social_page("GAMES"); content=center; content.add_theme_constant_override("separation",10)
 	add_title("SELECT GAME",28,appearance.color_for("#ffe2a0"))
 	add_title("Choose an Ironclad experience connected to your account.",14,appearance.color_for("#c6d5dc"))
 	var ironclad_card=PanelContainer.new(); ironclad_card.custom_minimum_size=Vector2(0,130); ironclad_card.add_theme_stylebox_override("panel",control_style(appearance.color_for("#28576b"),appearance.color_for("#ffe19a"),8,2)); content.add_child(ironclad_card)
