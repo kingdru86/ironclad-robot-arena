@@ -20,6 +20,8 @@ var status := Label.new()
 var selected_class := "Warrior"
 var selected_server := "Eternal"
 var feed_visibility := "friends"
+var touch_move := Vector2.ZERO
+var movement_enabled := false
 var registry := PluginRegistryType.new()
 var server_session := ServerSessionType.new()
 var social := SocialServiceType.new()
@@ -235,6 +237,8 @@ func show_game():
 	screen=Screen.GAME
 	clear_ui()
 	player.position=Vector3(0,0,4)
+	player.velocity=Vector3.ZERO
+	movement_enabled=true
 	camera.position=player.position+Vector3(0,2.8,5.2)
 	camera.look_at(player.position+Vector3.UP*0.78)
 	var hud=Control.new(); hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); ui.add_child(hud)
@@ -242,7 +246,8 @@ func show_game():
 	var label=Label.new(); label.text="Survivor-01\nLEVEL 1  "+selected_class+"\nHP 100 / 100"; label.add_theme_font_size_override("font_size",17); plate.add_child(label)
 	var hp_orb=preload("res://scripts/orb.gd").new(); hp_orb.title="HP"; hp_orb.tint=Color("#d84b55"); hp_orb.position=Vector2(112,645); hp_orb.z_index=4; hud.add_child(hp_orb)
 	var mp_orb=preload("res://scripts/orb.gd").new(); mp_orb.title="MP"; mp_orb.tint=Color("#4a90e2"); mp_orb.position=Vector2(180,645); mp_orb.z_index=4; hud.add_child(mp_orb)
-	var help=Label.new(); help.text="WASD Move   •   Mouse Look   •   E Interact"; help.position=Vector2(253,608); help.add_theme_color_override("font_color",Color("#ffe2a0")); hud.add_child(help)
+	var help=Label.new(); help.text="WASD / touch pad Move   •   E Interact"; help.position=Vector2(253,608); help.add_theme_color_override("font_color",Color("#ffe2a0")); hud.add_child(help)
+	build_touch_controls(hud)
 	status.text="Foundry City  •  Safe settlement  •  World: Eternal"; status.position=Vector2(20,115); status.add_theme_color_override("font_color",Color("#c6d5dc")); hud.add_child(status)
 	add_hud_panel(hud,Vector2(1010,20),Vector2(250,150),"SHARKTOOTH ISLAND","MINIMAP\nFoundry City\nSafe settlement\nN  •  3,500m world")
 	add_hud_panel(hud,Vector2(1010,185),Vector2(250,142),"PARTY","Solo expedition\nInvite players from Social\nWorld chat: connected")
@@ -261,6 +266,30 @@ func add_hud_panel(parent:Control, position:Vector2, size:Vector2, title:String,
 	var box=VBoxContainer.new(); box.add_theme_constant_override("separation",5); panel.add_child(box)
 	var heading=Label.new(); heading.text=title; heading.add_theme_font_size_override("font_size",15); heading.add_theme_color_override("font_color",Color("#ffe2a0")); box.add_child(heading)
 	var label=Label.new(); label.text=body; label.add_theme_font_size_override("font_size",13); label.add_theme_color_override("font_color",Color("#c6d5dc")); box.add_child(label)
+
+func build_touch_controls(parent:Control):
+	# Compact hold-to-move pad for Android clients without a physical keyboard.
+	var pad=PanelContainer.new()
+	pad.position=Vector2(320,560)
+	pad.custom_minimum_size=Vector2(150,120)
+	pad.add_theme_stylebox_override("panel",control_style(Color("#0d2437d9"),Color("#d9a957"),10,2))
+	parent.add_child(pad)
+	var grid=GridContainer.new(); grid.columns=3; grid.add_theme_constant_override("h_separation",4); grid.add_theme_constant_override("v_separation",4); pad.add_child(grid)
+	var blank_top=Control.new(); blank_top.custom_minimum_size=Vector2(42,32); grid.add_child(blank_top)
+	add_move_button(grid,"▲",Vector2.UP)
+	var blank_top_right=Control.new(); blank_top_right.custom_minimum_size=Vector2(42,32); grid.add_child(blank_top_right)
+	add_move_button(grid,"◀",Vector2.LEFT)
+	var center=Label.new(); center.text="MOVE"; center.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; center.vertical_alignment=VERTICAL_ALIGNMENT_CENTER; center.custom_minimum_size=Vector2(42,32); center.add_theme_font_size_override("font_size",9); center.add_theme_color_override("font_color",Color("#c6d5dc")); grid.add_child(center)
+	add_move_button(grid,"▶",Vector2.RIGHT)
+	var blank_bottom_left=Control.new(); blank_bottom_left.custom_minimum_size=Vector2(42,32); grid.add_child(blank_bottom_left)
+	add_move_button(grid,"▼",Vector2.DOWN)
+	var blank_bottom_right=Control.new(); blank_bottom_right.custom_minimum_size=Vector2(42,32); grid.add_child(blank_bottom_right)
+
+func add_move_button(parent:Container, caption:String, direction:Vector2):
+	var button=Button.new(); button.text=caption; button.custom_minimum_size=Vector2(42,32); button.add_theme_font_size_override("font_size",15); button.add_theme_stylebox_override("normal",control_style(Color("#17374a"),Color("#c99342"),6,1)); button.add_theme_stylebox_override("pressed",control_style(Color("#28576b"),Color("#ffe19a"),6,2))
+	button.button_down.connect(func(): touch_move=direction)
+	button.button_up.connect(func(): if touch_move==direction: touch_move=Vector2.ZERO)
+	parent.add_child(button)
 
 func add_title(text:String, size:int, color:Color):
 	var label=Label.new(); label.text=text; label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; label.add_theme_font_size_override("font_size",size); label.add_theme_color_override("font_color",color); content.add_child(label)
@@ -352,10 +381,16 @@ func build_player():
 	add_child(player)
 
 func _physics_process(delta):
-	if screen!=Screen.GAME: return
+	if screen!=Screen.GAME or not movement_enabled: return
 	var input=Input.get_vector("move_left","move_right","move_forward","move_back")
+	if touch_move.length_squared()>0.0:
+		input=touch_move
 	var direction=Vector3(input.x,0,input.y)
-	player.velocity=direction*4.0
+	player.velocity=direction.normalized()*4.0 if direction.length_squared()>0.0 else Vector3.ZERO
 	player.move_and_slide()
+	player.position.x=clamp(player.position.x,-15.0,15.0)
+	player.position.z=clamp(player.position.z,-15.0,15.0)
+	if direction.length_squared()>0.0:
+		player.look_at(player.position+direction,Vector3.UP)
 	camera.position=camera.position.lerp(player.position+Vector3(0,2.8,5.2),1.0-exp(-8.0*delta))
 	camera.look_at(player.position+Vector3.UP*0.78)
