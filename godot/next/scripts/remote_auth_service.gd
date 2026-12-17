@@ -1,0 +1,39 @@
+class_name RemoteAuthService
+extends Node
+
+signal completed(result:Dictionary)
+
+const API_URL := "http://127.0.0.1:8080"
+var account:Dictionary={}
+var session_token := ""
+var request:HTTPRequest
+
+func request_register(username:String,password:String):
+	_request("/v1/auth/register",{"username":username,"password":password})
+
+func request_login(username:String,password:String):
+	_request("/v1/auth/login",{"username":username,"password":password})
+
+func restore_session():
+	if session_token.is_empty(): return
+	_request("/v1/auth/session",{},true)
+
+func logout():
+	if session_token.is_empty(): return
+	_request("/v1/auth/logout",{},true)
+
+func _request(path:String,body:Dictionary,authorized:=false):
+	if request!=null and is_instance_valid(request): request.queue_free()
+	request=HTTPRequest.new(); add_child(request); request.request_completed.connect(_response)
+	var headers=PackedStringArray(["Content-Type: application/json"])
+	if authorized: headers.append("Authorization: Bearer "+session_token)
+	var result=request.request(API_URL+path,headers,HTTPClient.METHOD_POST,JSON.stringify(body))
+	if result!=OK: completed.emit({"ok":false,"message":"Authentication server is unavailable."})
+
+func _response(result:int,status:int,_headers:PackedStringArray,body:PackedByteArray):
+	if request!=null: request.queue_free(); request=null
+	var parsed=JSON.parse_string(body.get_string_from_utf8())
+	if result!=HTTPRequest.RESULT_SUCCESS or status<200 or status>=300 or not parsed is Dictionary:
+		completed.emit({"ok":false,"message":"Authentication server request failed (%s)." % status}); return
+	if parsed.get("token","")!="": session_token=str(parsed.token); account=parsed.get("account",{})
+	completed.emit({"ok":bool(parsed.get("ok",false)),"message":"Server authentication complete." if parsed.get("ok",false) else str(parsed.get("error","Authentication failed.")),"account":account})
