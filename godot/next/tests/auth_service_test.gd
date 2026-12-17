@@ -10,8 +10,9 @@ func _initialize():
 	var first_id=auth.get_user_id()
 	var first_parts=first_id.split("-")
 	assert(first_parts.size()==2)
-	assert(first_parts[0].length()==4)
-	assert(first_parts[1]=="101")
+	assert(first_parts[0].length()==3)
+	assert(first_parts[0]=="101")
+	assert(first_parts[1].length()==4)
 	assert(auth.is_authenticated())
 	auth.logout()
 	assert(not auth.is_authenticated())
@@ -27,11 +28,11 @@ func _initialize():
 	var second=auth.register("test_%s_b" % str(Time.get_unix_time_from_system()),"correct-horse")
 	assert(second.ok)
 	assert(auth.get_user_id()!=first_id)
-	assert(auth.get_user_id().split("-")[1]=="101")
+	assert(auth.get_user_id().split("-")[0]=="101")
 	assert(auth.find_account_by_user_id(first_id).size()>0)
 	var exhausted:Dictionary={}
-	for prefix in range(10000): exhausted["a%s" % prefix]={"user_id":"%04d-101" % prefix}
+	for prefix in range(10000): exhausted["a%s" % prefix]={"user_id":"101-%04d" % prefix}
 	var rollover=auth._generate_user_id(exhausted)
-	assert(rollover.ends_with("-102"))
+	assert(rollover.begins_with("102-"))
 	print("Auth registration and session contract OK")
 	quit()

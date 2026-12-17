@@ -48,7 +48,9 @@ func login(username:String, password:String, remember_username:bool=false, remem
 func format_user_id(user_id:String) -> String:
 	user_id=str(user_id)
 	if _valid_user_id(user_id): return user_id
-	return user_id.substr(0,4)+"-"+user_id.substr(4,3) if user_id.length()==7 else user_id
+	if user_id.length()==8 and user_id[4]=="-" and user_id.substr(4,3).is_valid_int():
+		return user_id.substr(5,3)+"-"+user_id.substr(0,4)
+	return user_id.substr(0,3)+"-"+user_id.substr(3,4) if user_id.length()==7 else user_id
 
 func get_user_id() -> String:
 	return str(account.get("user_id",""))
@@ -141,7 +143,7 @@ func _generate_user_id(accounts:Dictionary, reserved:Dictionary={}) -> String:
 	for suffix in range(USER_ID_START_SUFFIX,highest_suffix+2):
 		var available:Array=[]
 		for prefix in range(USER_ID_PREFIX_COUNT):
-			var candidate="%04d-%03d" % [prefix,suffix]
+			var candidate="%03d-%04d" % [suffix,prefix]
 			if not used.has(candidate): available.append(candidate)
 		if not available.is_empty(): return available[randi() % available.size()]
 	return ""
@@ -152,10 +154,10 @@ func _valid_user_id(value:String) -> bool:
 
 func _parse_user_id(value:String) -> Dictionary:
 	var parts=value.strip_edges().split("-")
-	if parts.size()!=2 or parts[0].length()!=4 or parts[1].length()!=3: return {}
+	if parts.size()!=2 or parts[0].length()!=3 or parts[1].length()!=4: return {}
 	if not parts[0].is_valid_int() or not parts[1].is_valid_int(): return {}
-	if int(parts[0])<0 or int(parts[0])>=USER_ID_PREFIX_COUNT or int(parts[1])<USER_ID_START_SUFFIX: return {}
-	return {"prefix":parts[0],"suffix":parts[1]}
+	if int(parts[0])<USER_ID_START_SUFFIX or int(parts[1])<0 or int(parts[1])>=USER_ID_PREFIX_COUNT: return {}
+	return {"suffix":parts[0],"prefix":parts[1]}
 
 func _load_preferences():
 	var prefs=_read_json(PREFS_PATH)
