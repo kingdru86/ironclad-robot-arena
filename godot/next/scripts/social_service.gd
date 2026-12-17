@@ -23,6 +23,11 @@ var presence:Dictionary={
 	"Damon":{"state":"in_game","game":"Ironclad New World"},
 	"Alex":{"state":"offline","game":""}
 }
+var profiles:Dictionary={
+	"Mara":{"username":"Mara","user_id":"101-4827","bio":"Supply runner and scout."},
+	"Damon":{"username":"Damon","user_id":"101-5931","bio":"Foundry City crafter."},
+	"Alex":{"username":"Alex","user_id":"101-7042","bio":"Wilderness explorer."}
+}
 
 func set_presence(state:String, game_name:String="") -> Dictionary:
 	if state not in ["online","in_game","offline"]: return {"ok":false,"message":"Invalid presence state."}
@@ -42,6 +47,9 @@ func set_friend_presence(player_id:String, state:String, game_name:String="") ->
 
 func get_presence(player_id:String) -> Dictionary:
 	return presence.get(player_id,{"state":"offline","game":""}).duplicate(true)
+
+func get_profile(player_id:String) -> Dictionary:
+	return profiles.get(player_id,{"username":player_id,"user_id":"","bio":"No public profile is available yet."}).duplicate(true)
 
 func presence_text(player_id:String) -> String:
 	var value=get_presence(player_id)

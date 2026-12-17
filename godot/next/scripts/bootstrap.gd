@@ -187,7 +187,7 @@ func show_home():
 	var left_box=VBoxContainer.new(); left_box.add_theme_constant_override("separation",12); left.add_child(left_box)
 	var avatar=Label.new(); avatar.text="◉"; avatar.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; avatar.add_theme_font_size_override("font_size",52); avatar.add_theme_color_override("font_color",Color("#ffe2a0")); left_box.add_child(avatar)
 	var username=Label.new(); username.text=auth.account.get("username","kingdru"); username.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; username.add_theme_font_size_override("font_size",22); username.add_theme_color_override("font_color",Color("#f2f5f3")); left_box.add_child(username)
-	var user_id=Label.new(); user_id.text="ID  "+auth.format_user_id(auth.get_user_id()); user_id.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; user_id.add_theme_font_size_override("font_size",13); user_id.add_theme_color_override("font_color",Color("#ffe2a0")); left_box.add_child(user_id)
+	var user_id=Button.new(); user_id.text="ID  "+auth.format_user_id(auth.get_user_id()); user_id.custom_minimum_size.y=28; user_id.add_theme_font_size_override("font_size",13); user_id.add_theme_color_override("font_color",Color("#ffe2a0")); user_id.add_theme_stylebox_override("normal",control_style(Color("#12344400"),Color("#12344400"),4,0)); user_id.tooltip_text="Open your player profile"; user_id.pressed.connect(show_profile); left_box.add_child(user_id)
 	var online=Label.new(); online.text="●  "+social.presence_text("You"); online.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; online.add_theme_font_size_override("font_size",16); online.add_theme_color_override("font_color",Color("#13d99b")); left_box.add_child(online)
 	left_box.add_child(HSeparator.new())
 	for item in ["HOME","PROFILE","FRIENDS","GROUPS","EVENTS","GAMES","SETTINGS"]:
@@ -222,7 +222,7 @@ func show_home():
 	var right_box=VBoxContainer.new(); right_box.add_theme_constant_override("separation",10); right.add_child(right_box)
 	var friends_title=Label.new(); friends_title.text="ONLINE FRIENDS"; friends_title.add_theme_font_size_override("font_size",18); friends_title.add_theme_color_override("font_color",Color("#ffe2a0")); right_box.add_child(friends_title)
 	for friend in social.friends:
-		var friend_presence=social.get_presence(str(friend)); var friend_row=Label.new(); friend_row.text="●  %s\n    %s" % [friend,social.presence_text(str(friend))]; friend_row.add_theme_font_size_override("font_size",15); friend_row.add_theme_color_override("font_color",Color("#13d99b") if friend_presence.state!="offline" else Color("#788b93")); right_box.add_child(friend_row)
+		var friend_presence=social.get_presence(str(friend)); var friend_profile=social.get_profile(str(friend)); var friend_box=VBoxContainer.new(); right_box.add_child(friend_box); var friend_button=Button.new(); friend_button.text="●  "+str(friend); friend_button.alignment=HORIZONTAL_ALIGNMENT_LEFT; friend_button.add_theme_font_size_override("font_size",15); friend_button.add_theme_color_override("font_color",Color("#13d99b") if friend_presence.state!="offline" else Color("#788b93")); friend_button.add_theme_stylebox_override("normal",control_style(Color("#12344400"),Color("#12344400"),4,0)); friend_button.pressed.connect(func(): show_player_profile(str(friend))); friend_box.add_child(friend_button); var friend_id=Button.new(); friend_id.text="    ID  "+str(friend_profile.user_id)+"  •  "+social.presence_text(str(friend)); friend_id.alignment=HORIZONTAL_ALIGNMENT_LEFT; friend_id.add_theme_font_size_override("font_size",11); friend_id.add_theme_color_override("font_color",Color("#9eb6c0")); friend_id.add_theme_stylebox_override("normal",control_style(Color("#12344400"),Color("#12344400"),4,0)); friend_id.pressed.connect(func(): show_player_profile(str(friend))); friend_box.add_child(friend_id)
 	right_box.add_child(HSeparator.new())
 	var games_title=Label.new(); games_title.text="MY GAMES"; games_title.add_theme_font_size_override("font_size",18); games_title.add_theme_color_override("font_color",Color("#ffe2a0")); right_box.add_child(games_title)
 	if social.my_games.is_empty():
@@ -254,6 +254,18 @@ func show_profile():
 	var message=Label.new(); message.add_theme_color_override("font_color",Color("#ffcf88")); content.add_child(message)
 	var save=Button.new(); save.text="SAVE PROFILE"; save.pressed.connect(func(): message.text=social.update_profile(status_edit.text,bio.text).message); content.add_child(save); add_button("BACK TO COMMUNITY",show_home)
 
+func show_player_profile(player_id:String):
+	if player_id=="You" or player_id==auth.account.get("username",""):
+		show_profile(); return
+	var profile=social.get_profile(player_id); var presence=social.get_presence(player_id)
+	clear_ui(); var root=CenterContainer.new(); root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); ui.add_child(root)
+	var panel=PanelContainer.new(); panel.custom_minimum_size=Vector2(560,430); panel.add_theme_stylebox_override("panel",panel_style(Color("#0d2437ee"),Color("#d9a957"))); root.add_child(panel)
+	content=VBoxContainer.new(); content.add_theme_constant_override("separation",12); panel.add_child(content)
+	add_title("PLAYER PROFILE",26,Color("#ffe2a0")); add_title(str(profile.username),23,Color("#f2f5f3")); add_title("ID  "+str(profile.user_id),16,Color("#ffe2a0")); add_title(social.presence_text(player_id),15,Color("#75e5d5")); add_title(str(profile.bio),14,Color("#c6d5dc"))
+	var message=Label.new(); message.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; message.add_theme_color_override("font_color",Color("#ffcf88")); content.add_child(message)
+	var request=Button.new(); request.text="SEND FRIEND REQUEST"; request.disabled=player_id in social.friends; request.pressed.connect(func(): message.text=social.send_friend_request(player_id).message); content.add_child(request)
+	add_button("BACK TO COMMUNITY",show_home)
+
 func show_friends():
 	clear_ui(); var root=CenterContainer.new(); root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); ui.add_child(root)
 	var panel=PanelContainer.new(); panel.custom_minimum_size=Vector2(620,500); panel.add_theme_stylebox_override("panel",panel_style(Color("#0d2437ee"),Color("#d9a957"))); root.add_child(panel)
@@ -263,7 +275,7 @@ func show_friends():
 	find.pressed.connect(func():
 		var result=auth.find_account_by_user_id(lookup.text)
 		if result.is_empty(): message.text="No player was found for that User ID."
-		else: message.text="%s  •  ID %s" % [result.username,auth.format_user_id(result.user_id)]
+		else: show_player_profile(result.username)
 	)
 	add_by_id.pressed.connect(func():
 		var result=auth.find_account_by_user_id(lookup.text)
@@ -281,7 +293,7 @@ func show_friends():
 			var pending=Label.new(); pending.text="PENDING"; pending.add_theme_color_override("font_color",Color("#ffe2a0")); request_row.add_child(pending)
 		content.add_child(request_row)
 	for friend in social.friends:
-		var friend_presence=social.get_presence(str(friend)); var row=HBoxContainer.new(); var label=Label.new(); label.text="●  %s  •  %s" % [friend,social.presence_text(str(friend))]; label.add_theme_color_override("font_color",Color("#13d99b") if friend_presence.state!="offline" else Color("#788b93")); label.size_flags_horizontal=Control.SIZE_EXPAND_FILL; row.add_child(label); var chat=Button.new(); chat.text="MESSAGE"; chat.pressed.connect(func(): show_messages_to(str(friend))); row.add_child(chat); content.add_child(row)
+		var friend_presence=social.get_presence(str(friend)); var friend_profile=social.get_profile(str(friend)); var row=HBoxContainer.new(); var details=VBoxContainer.new(); details.size_flags_horizontal=Control.SIZE_EXPAND_FILL; var label=Button.new(); label.text="●  %s  •  %s" % [friend,social.presence_text(str(friend))]; label.alignment=HORIZONTAL_ALIGNMENT_LEFT; label.add_theme_color_override("font_color",Color("#13d99b") if friend_presence.state!="offline" else Color("#788b93")); label.add_theme_stylebox_override("normal",control_style(Color("#12344400"),Color("#12344400"),4,0)); label.pressed.connect(func(): show_player_profile(str(friend))); details.add_child(label); var friend_id=Button.new(); friend_id.text="ID  "+str(friend_profile.user_id); friend_id.alignment=HORIZONTAL_ALIGNMENT_LEFT; friend_id.add_theme_font_size_override("font_size",11); friend_id.add_theme_color_override("font_color",Color("#9eb6c0")); friend_id.add_theme_stylebox_override("normal",control_style(Color("#12344400"),Color("#12344400"),4,0)); friend_id.pressed.connect(func(): show_player_profile(str(friend))); details.add_child(friend_id); row.add_child(details); var chat=Button.new(); chat.text="MESSAGE"; chat.pressed.connect(func(): show_messages_to(str(friend))); row.add_child(chat); content.add_child(row)
 	add_button("BACK TO COMMUNITY",show_home)
 
 func show_messages_to(friend:String):
