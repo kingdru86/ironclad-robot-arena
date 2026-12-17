@@ -15,6 +15,9 @@ const DOWNLOAD_DIR := "user://updates"
 var request:HTTPRequest
 var manifest:Dictionary = {}
 var downloading := false
+## Debug/editor builds may consume a package before its digest is published.
+## Release exports always require the manifest SHA-256.
+var development_mode := OS.is_debug_build()
 
 func check_for_updates() -> void:
 	if request != null and is_instance_valid(request):
@@ -67,7 +70,7 @@ func _pack_received(result:int, response_code:int, _headers:PackedStringArray, b
 		_fail("Content package download failed.")
 		return
 	var expected=str(manifest.get("sha256",""))
-	if expected.is_empty() or _sha256(body) != expected.to_lower():
+	if (not development_mode and expected.is_empty()) or (not expected.is_empty() and _sha256(body) != expected.to_lower()):
 		_fail("Content package verification failed.")
 		return
 	var version=str(manifest.version)
