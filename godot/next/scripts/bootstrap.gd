@@ -10,6 +10,7 @@ const ModuleManagerType = preload("res://scripts/module_manager.gd")
 
 enum Screen { TITLE, LOGIN, HOME, GAME_SELECT, SERVER, CHARACTER, GAME }
 
+var appearance = preload("res://scripts/appearance_service.gd").new()
 var screen := Screen.TITLE
 var ui := CanvasLayer.new()
 var content := VBoxContainer.new()
@@ -91,12 +92,12 @@ func show_title():
 	ui.add_child(root)
 	var panel=PanelContainer.new()
 	panel.custom_minimum_size=Vector2(520,320)
-	panel.add_theme_stylebox_override("panel",panel_style(Color("#0d2437ee"),Color("#d9a957")))
+	panel.add_theme_stylebox_override("panel",panel_style(appearance.color_for("#0d2437ee"),appearance.color_for("#d9a957")))
 	root.add_child(panel)
 	content=VBoxContainer.new(); content.alignment=BoxContainer.ALIGNMENT_CENTER; content.add_theme_constant_override("separation",14); panel.add_child(content)
-	add_title("IRONCLAD",36,Color("#ffe2a0"))
-	add_title("NEW WORLD",20,Color("#75e5d5"))
-	add_title("The last city. The wilderness is waiting.",15,Color("#c6d5dc"))
+	add_title("IRONCLAD",36,appearance.color_for("#ffe2a0"))
+	add_title("NEW WORLD",20,appearance.color_for("#75e5d5"))
+	add_title("The last city. The wilderness is waiting.",15,appearance.color_for("#c6d5dc"))
 	add_spacer(12)
 	add_button("LOGIN",show_login)
 	add_button("QUIT",func(): get_tree().quit())
@@ -105,19 +106,19 @@ func show_login():
 	screen=Screen.LOGIN
 	clear_ui()
 	var root=CenterContainer.new(); root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); ui.add_child(root)
-	var panel=PanelContainer.new(); panel.custom_minimum_size=Vector2(480,470); panel.add_theme_stylebox_override("panel",panel_style(Color("#0d2437ee"),Color("#d9a957"))); root.add_child(panel)
+	var panel=PanelContainer.new(); panel.custom_minimum_size=Vector2(480,470); panel.add_theme_stylebox_override("panel",panel_style(appearance.color_for("#0d2437ee"),appearance.color_for("#d9a957"))); root.add_child(panel)
 	content=VBoxContainer.new(); content.add_theme_constant_override("separation",12); panel.add_child(content)
-	add_title("IRONCLAD ACCOUNT",25,Color("#ffe2a0"))
-	add_title("Independent login • session protected",13,Color("#75e5d5"))
+	add_title("IRONCLAD ACCOUNT",25,appearance.color_for("#ffe2a0"))
+	add_title("Independent login • session protected",13,appearance.color_for("#75e5d5"))
 	var user=LineEdit.new(); user.placeholder_text="Username"; user.text=auth.get_remembered_username(); user.custom_minimum_size.y=42; content.add_child(user)
 	var passcode=LineEdit.new(); passcode.placeholder_text="Password"; passcode.secret=true; passcode.custom_minimum_size.y=42; content.add_child(passcode)
 	var login_options=HBoxContainer.new(); login_options.add_theme_constant_override("separation",12); content.add_child(login_options)
 	var remember_username=CheckBox.new(); remember_username.text="Remember username"; remember_username.button_pressed=not auth.get_remembered_username().is_empty(); login_options.add_child(remember_username)
 	var remember_device=CheckBox.new(); remember_device.text="Remember this device"; remember_device.button_pressed=auth.can_quick_login(); login_options.add_child(remember_device)
-	var message=Label.new(); message.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; message.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART; message.add_theme_color_override("font_color",Color("#ffcf88")); content.add_child(message)
+	var message=Label.new(); message.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; message.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART; message.add_theme_color_override("font_color",appearance.color_for("#ffcf88")); content.add_child(message)
 	var sign_in=Button.new(); sign_in.text="SIGN IN"; sign_in.custom_minimum_size.y=44; sign_in.pressed.connect(func(): var result=auth.login(user.text,passcode.text,remember_username.button_pressed,remember_device.button_pressed); message.text=result.message; if result.ok: show_home()); content.add_child(sign_in)
 	var quick_unlock=Button.new(); quick_unlock.text="USE BIOMETRIC / DEVICE UNLOCK"; quick_unlock.custom_minimum_size.y=42; quick_unlock.disabled=not auth.can_quick_login() and not auth.biometric_available(); quick_unlock.pressed.connect(func(): var result=auth.biometric_login() if auth.biometric_available() else auth.quick_login(); message.text=result.message; if result.ok: show_home()); content.add_child(quick_unlock)
-	var unlock_hint=Label.new(); unlock_hint.text="Passwords are never stored. Device unlock uses a protected session token."; unlock_hint.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART; unlock_hint.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; unlock_hint.add_theme_font_size_override("font_size",11); unlock_hint.add_theme_color_override("font_color",Color("#9eb6c0")); content.add_child(unlock_hint)
+	var unlock_hint=Label.new(); unlock_hint.text="Passwords are never stored. Device unlock uses a protected session token."; unlock_hint.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART; unlock_hint.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; unlock_hint.add_theme_font_size_override("font_size",11); unlock_hint.add_theme_color_override("font_color",appearance.color_for("#9eb6c0")); content.add_child(unlock_hint)
 	var links=HBoxContainer.new(); links.alignment=BoxContainer.ALIGNMENT_CENTER; links.add_theme_constant_override("separation",8); content.add_child(links)
 	var register_button=Button.new(); register_button.text="REGISTER"; register_button.pressed.connect(show_register); links.add_child(register_button)
 	var forgot_button=Button.new(); forgot_button.text="FORGOT PASSWORD"; forgot_button.pressed.connect(show_reset_password); links.add_child(forgot_button)
@@ -126,13 +127,13 @@ func show_login():
 func show_register():
 	clear_ui()
 	var root=CenterContainer.new(); root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); ui.add_child(root)
-	var panel=PanelContainer.new(); panel.custom_minimum_size=Vector2(480,390); panel.add_theme_stylebox_override("panel",panel_style(Color("#0d2437ee"),Color("#d9a957"))); root.add_child(panel)
+	var panel=PanelContainer.new(); panel.custom_minimum_size=Vector2(480,390); panel.add_theme_stylebox_override("panel",panel_style(appearance.color_for("#0d2437ee"),appearance.color_for("#d9a957"))); root.add_child(panel)
 	content=VBoxContainer.new(); content.add_theme_constant_override("separation",12); panel.add_child(content)
-	add_title("CREATE IRONCLAD ACCOUNT",23,Color("#ffe2a0"))
+	add_title("CREATE IRONCLAD ACCOUNT",23,appearance.color_for("#ffe2a0"))
 	var user=LineEdit.new(); user.placeholder_text="Username"; user.custom_minimum_size.y=42; content.add_child(user)
 	var passcode=LineEdit.new(); passcode.placeholder_text="Password (6+ characters)"; passcode.secret=true; passcode.custom_minimum_size.y=42; content.add_child(passcode)
 	var confirm=LineEdit.new(); confirm.placeholder_text="Confirm password"; confirm.secret=true; confirm.custom_minimum_size.y=42; content.add_child(confirm)
-	var message=Label.new(); message.text="Username: 3+ characters • Password: 6+ characters"; message.custom_minimum_size.y=34; message.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; message.vertical_alignment=VERTICAL_ALIGNMENT_CENTER; message.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART; message.add_theme_font_size_override("font_size",12); message.add_theme_color_override("font_color",Color("#ffcf88")); content.add_child(message)
+	var message=Label.new(); message.text="Username: 3+ characters • Password: 6+ characters"; message.custom_minimum_size.y=34; message.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; message.vertical_alignment=VERTICAL_ALIGNMENT_CENTER; message.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART; message.add_theme_font_size_override("font_size",12); message.add_theme_color_override("font_color",appearance.color_for("#ffcf88")); content.add_child(message)
 	var create=Button.new(); create.text="CREATE ACCOUNT"; create.custom_minimum_size.y=52; create.focus_mode=Control.FOCUS_ALL; create.pressed.connect(func(): attempt_register(user,passcode,confirm,message)); content.add_child(create)
 	add_button("BACK TO SIGN IN",show_login)
 
@@ -154,12 +155,12 @@ func attempt_register(user:LineEdit, passcode:LineEdit, confirm:LineEdit, messag
 func show_reset_password():
 	clear_ui()
 	var root=CenterContainer.new(); root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); ui.add_child(root)
-	var panel=PanelContainer.new(); panel.custom_minimum_size=Vector2(480,330); panel.add_theme_stylebox_override("panel",panel_style(Color("#0d2437ee"),Color("#d9a957"))); root.add_child(panel)
+	var panel=PanelContainer.new(); panel.custom_minimum_size=Vector2(480,330); panel.add_theme_stylebox_override("panel",panel_style(appearance.color_for("#0d2437ee"),appearance.color_for("#d9a957"))); root.add_child(panel)
 	content=VBoxContainer.new(); content.add_theme_constant_override("separation",12); panel.add_child(content)
-	add_title("RESET PASSWORD",25,Color("#ffe2a0"))
-	add_title("Enter your Ironclad username.",14,Color("#c6d5dc"))
+	add_title("RESET PASSWORD",25,appearance.color_for("#ffe2a0"))
+	add_title("Enter your Ironclad username.",14,appearance.color_for("#c6d5dc"))
 	var user=LineEdit.new(); user.placeholder_text="Username"; user.custom_minimum_size.y=42; content.add_child(user)
-	var message=Label.new(); message.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; message.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART; message.add_theme_color_override("font_color",Color("#ffcf88")); content.add_child(message)
+	var message=Label.new(); message.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; message.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART; message.add_theme_color_override("font_color",appearance.color_for("#ffcf88")); content.add_child(message)
 	var reset=Button.new(); reset.text="REQUEST RESET LINK"; reset.custom_minimum_size.y=44; reset.pressed.connect(func(): message.text=auth.request_password_reset(user.text).message); content.add_child(reset)
 	add_button("BACK TO SIGN IN",show_login)
 
@@ -168,14 +169,22 @@ func show_home():
 	social.set_presence("online")
 	clear_ui()
 	var root=CenterContainer.new(); root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); ui.add_child(root)
-	var shell=PanelContainer.new(); shell.custom_minimum_size=Vector2(1040,600); shell.size_flags_horizontal=Control.SIZE_SHRINK_CENTER; shell.size_flags_vertical=Control.SIZE_SHRINK_CENTER; shell.add_theme_stylebox_override("panel",panel_style(Color("#081f2bf7"),Color("#d9a957"))); root.add_child(shell)
+	var shell=PanelContainer.new(); shell.custom_minimum_size=Vector2(1040,600); shell.size_flags_horizontal=Control.SIZE_SHRINK_CENTER; shell.size_flags_vertical=Control.SIZE_SHRINK_CENTER; shell.add_theme_stylebox_override("panel",panel_style(appearance.color_for("#081f2bf7"),appearance.color_for("#d9a957"))); root.add_child(shell)
 	var page=VBoxContainer.new(); page.add_theme_constant_override("separation",14); shell.add_child(page)
+	var artwork_path=appearance.header_path()
+	if ResourceLoader.exists(artwork_path):
+		var artwork=TextureRect.new()
+		artwork.texture=load(artwork_path)
+		artwork.custom_minimum_size.y=150
+		artwork.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+		artwork.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		page.add_child(artwork)
 	var header=HBoxContainer.new(); header.custom_minimum_size.y=70; header.add_theme_constant_override("separation",16); page.add_child(header)
-	var brand=Label.new(); brand.text="IRONCLAD"; brand.add_theme_font_size_override("font_size",34); brand.add_theme_color_override("font_color",Color("#ffe2a0")); header.add_child(brand)
-	var tagline=Label.new(); tagline.text="COMMUNITY HUB"; tagline.add_theme_font_size_override("font_size",13); tagline.add_theme_color_override("font_color",Color("#75e5d5")); tagline.vertical_alignment=VERTICAL_ALIGNMENT_CENTER; header.add_child(tagline)
+	var brand=Label.new(); brand.text="IRONCLAD"; brand.add_theme_font_size_override("font_size",34); brand.add_theme_color_override("font_color",appearance.color_for("#ffe2a0")); header.add_child(brand)
+	var tagline=Label.new(); tagline.text="COMMUNITY HUB"; tagline.add_theme_font_size_override("font_size",13); tagline.add_theme_color_override("font_color",appearance.color_for("#75e5d5")); tagline.vertical_alignment=VERTICAL_ALIGNMENT_CENTER; header.add_child(tagline)
 	var header_spacer=Control.new(); header_spacer.size_flags_horizontal=Control.SIZE_EXPAND_FILL; header.add_child(header_spacer)
 	for icon in ["◉", "◌", "⚙"]:
-		var icon_button=Button.new(); icon_button.text=icon; icon_button.custom_minimum_size=Vector2(42,42); icon_button.add_theme_font_size_override("font_size",22); icon_button.add_theme_stylebox_override("normal",control_style(Color("#0e2a38"),Color("#436474"),20,1));
+		var icon_button=Button.new(); icon_button.text=icon; icon_button.custom_minimum_size=Vector2(42,42); icon_button.add_theme_font_size_override("font_size",22); icon_button.add_theme_stylebox_override("normal",control_style(appearance.color_for("#0e2a38"),appearance.color_for("#436474"),20,1));
 		if icon=="◌": icon_button.pressed.connect(show_messages)
 		if icon=="⚙": icon_button.pressed.connect(show_settings)
 		header.add_child(icon_button)
@@ -183,11 +192,11 @@ func show_home():
 	var columns=HBoxContainer.new(); columns.size_flags_vertical=Control.SIZE_EXPAND_FILL; columns.add_theme_constant_override("separation",14); page.add_child(columns)
 
 	# Left rail: identity and navigation.
-	var left=PanelContainer.new(); left.custom_minimum_size=Vector2(220,0); left.add_theme_stylebox_override("panel",control_style(Color("#123444"),Color("#274f60"),10,1)); columns.add_child(left)
+	var left=PanelContainer.new(); left.custom_minimum_size=Vector2(220,0); left.add_theme_stylebox_override("panel",control_style(appearance.color_for("#123444"),appearance.color_for("#274f60"),10,1)); columns.add_child(left)
 	var left_box=VBoxContainer.new(); left_box.add_theme_constant_override("separation",12); left.add_child(left_box)
-	var avatar=Label.new(); avatar.text="◉"; avatar.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; avatar.add_theme_font_size_override("font_size",52); avatar.add_theme_color_override("font_color",Color("#ffe2a0")); left_box.add_child(avatar)
-	var username=Label.new(); username.text=auth.account.get("username","kingdru"); username.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; username.add_theme_font_size_override("font_size",22); username.add_theme_color_override("font_color",Color("#f2f5f3")); left_box.add_child(username)
-	var user_id=Button.new(); user_id.text="ID  "+auth.format_user_id(auth.get_user_id()); user_id.custom_minimum_size.y=28; user_id.add_theme_font_size_override("font_size",13); user_id.add_theme_color_override("font_color",Color("#ffe2a0")); user_id.add_theme_stylebox_override("normal",control_style(Color("#12344400"),Color("#12344400"),4,0)); user_id.tooltip_text="Open your player profile"; user_id.pressed.connect(show_profile); left_box.add_child(user_id)
+	var avatar=Label.new(); avatar.text="◉"; avatar.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; avatar.add_theme_font_size_override("font_size",52); avatar.add_theme_color_override("font_color",appearance.color_for("#ffe2a0")); left_box.add_child(avatar)
+	var username=Label.new(); username.text=auth.account.get("username","kingdru"); username.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; username.add_theme_font_size_override("font_size",22); username.add_theme_color_override("font_color",appearance.color_for("#f2f5f3")); left_box.add_child(username)
+	var user_id=Button.new(); user_id.text="ID  "+auth.format_user_id(auth.get_user_id()); user_id.custom_minimum_size.y=28; user_id.add_theme_font_size_override("font_size",13); user_id.add_theme_color_override("font_color",appearance.color_for("#ffe2a0")); user_id.add_theme_stylebox_override("normal",control_style(Color("#12344400"),Color("#12344400"),4,0)); user_id.tooltip_text="Open your player profile"; user_id.pressed.connect(show_profile); left_box.add_child(user_id)
 	var online=Label.new(); online.text="●  "+social.presence_text("You"); online.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; online.add_theme_font_size_override("font_size",16); online.add_theme_color_override("font_color",Color("#13d99b")); left_box.add_child(online)
 	left_box.add_child(HSeparator.new())
 	for item in ["HOME","PROFILE","FRIENDS","GROUPS","EVENTS","GAMES","SETTINGS"]:
@@ -204,40 +213,40 @@ func show_home():
 
 	# Center feed: composer and posts.
 	var center=VBoxContainer.new(); center.size_flags_horizontal=Control.SIZE_EXPAND_FILL; center.custom_minimum_size.x=540; center.add_theme_constant_override("separation",12); columns.add_child(center)
-	var composer=PanelContainer.new(); composer.custom_minimum_size.y=142; composer.add_theme_stylebox_override("panel",control_style(Color("#123444"),Color("#274f60"),10,1)); center.add_child(composer)
+	var composer=PanelContainer.new(); composer.custom_minimum_size.y=142; composer.add_theme_stylebox_override("panel",control_style(appearance.color_for("#123444"),appearance.color_for("#274f60"),10,1)); center.add_child(composer)
 	var composer_box=VBoxContainer.new(); composer_box.add_theme_constant_override("separation",8); composer.add_child(composer_box)
 	var prompt=LineEdit.new(); prompt.placeholder_text="What's on your mind?"; prompt.custom_minimum_size.y=48; prompt.add_theme_font_size_override("font_size",18); composer_box.add_child(prompt)
 	var composer_line=HSeparator.new(); composer_box.add_child(composer_line)
 	var composer_actions=HBoxContainer.new(); composer_actions.alignment=BoxContainer.ALIGNMENT_END; composer_box.add_child(composer_actions)
 	var privacy=OptionButton.new(); privacy.add_item("Friends only"); privacy.add_item("Public"); privacy.selected=1 if feed_visibility=="public" else 0; privacy.item_selected.connect(func(index): feed_visibility="public" if index==1 else "friends"); composer_actions.add_child(privacy)
-	var post=Button.new(); post.text="POST"; post.custom_minimum_size=Vector2(100,38); post.add_theme_font_size_override("font_size",16); post.add_theme_stylebox_override("normal",control_style(Color("#28647d"),Color("#ffe19a"),7,1)); post.pressed.connect(func(): social.create_post(auth.account.get("username","Survivor-01"),prompt.text,feed_visibility); prompt.text=""; show_home()); composer_actions.add_child(post)
+	var post=Button.new(); post.text="POST"; post.custom_minimum_size=Vector2(100,38); post.add_theme_font_size_override("font_size",16); post.add_theme_stylebox_override("normal",control_style(appearance.color_for("#28647d"),appearance.color_for("#ffe19a"),7,1)); post.pressed.connect(func(): social.create_post(auth.account.get("username","Survivor-01"),prompt.text,feed_visibility); prompt.text=""; show_home()); composer_actions.add_child(post)
 	var feed_scroll=ScrollContainer.new(); feed_scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL; center.add_child(feed_scroll)
 	var feed=VBoxContainer.new(); feed.size_flags_horizontal=Control.SIZE_EXPAND_FILL; feed.add_theme_constant_override("separation",12); feed_scroll.add_child(feed)
-	var feed_heading=Label.new(); feed_heading.text="HOME FEED  •  %s" % ("PUBLIC" if feed_visibility=="public" else "FRIENDS + PUBLIC"); feed_heading.add_theme_font_size_override("font_size",14); feed_heading.add_theme_color_override("font_color",Color("#75e5d5")); feed.add_child(feed_heading)
+	var feed_heading=Label.new(); feed_heading.text="HOME FEED  •  %s" % ("PUBLIC" if feed_visibility=="public" else "FRIENDS + PUBLIC"); feed_heading.add_theme_font_size_override("font_size",14); feed_heading.add_theme_color_override("font_color",appearance.color_for("#75e5d5")); feed.add_child(feed_heading)
 	for item in social.get_feed(feed_visibility): add_social_card(feed,"%s  •  %s" % [item.author,item.age],item.body,item.visibility.to_upper())
 	add_social_card(feed,"Server announcements  •  5m","Explore Foundry City and prepare for the wilderness.","SERVER")
 
 	# Right rail: online friends and game launcher.
-	var right=PanelContainer.new(); right.custom_minimum_size=Vector2(220,0); right.add_theme_stylebox_override("panel",control_style(Color("#123444"),Color("#274f60"),10,1)); columns.add_child(right)
+	var right=PanelContainer.new(); right.custom_minimum_size=Vector2(220,0); right.add_theme_stylebox_override("panel",control_style(appearance.color_for("#123444"),appearance.color_for("#274f60"),10,1)); columns.add_child(right)
 	var right_box=VBoxContainer.new(); right_box.add_theme_constant_override("separation",10); right.add_child(right_box)
-	var friends_title=Label.new(); friends_title.text="ONLINE FRIENDS"; friends_title.add_theme_font_size_override("font_size",18); friends_title.add_theme_color_override("font_color",Color("#ffe2a0")); right_box.add_child(friends_title)
+	var friends_title=Label.new(); friends_title.text="ONLINE FRIENDS"; friends_title.add_theme_font_size_override("font_size",18); friends_title.add_theme_color_override("font_color",appearance.color_for("#ffe2a0")); right_box.add_child(friends_title)
 	for friend in social.friends:
-		var friend_presence=social.get_presence(str(friend)); var friend_profile=social.get_profile(str(friend)); var friend_box=VBoxContainer.new(); right_box.add_child(friend_box); var friend_button=Button.new(); friend_button.text="●  "+str(friend); friend_button.alignment=HORIZONTAL_ALIGNMENT_LEFT; friend_button.add_theme_font_size_override("font_size",15); friend_button.add_theme_color_override("font_color",Color("#13d99b") if friend_presence.state!="offline" else Color("#788b93")); friend_button.add_theme_stylebox_override("normal",control_style(Color("#12344400"),Color("#12344400"),4,0)); friend_button.pressed.connect(func(): show_player_profile(str(friend))); friend_box.add_child(friend_button); var friend_id=Button.new(); friend_id.text="    ID  "+str(friend_profile.user_id)+"  •  "+social.presence_text(str(friend)); friend_id.alignment=HORIZONTAL_ALIGNMENT_LEFT; friend_id.add_theme_font_size_override("font_size",11); friend_id.add_theme_color_override("font_color",Color("#9eb6c0")); friend_id.add_theme_stylebox_override("normal",control_style(Color("#12344400"),Color("#12344400"),4,0)); friend_id.pressed.connect(func(): show_player_profile(str(friend))); friend_box.add_child(friend_id)
+		var friend_presence=social.get_presence(str(friend)); var friend_profile=social.get_profile(str(friend)); var friend_box=VBoxContainer.new(); right_box.add_child(friend_box); var friend_button=Button.new(); friend_button.text="●  "+str(friend); friend_button.alignment=HORIZONTAL_ALIGNMENT_LEFT; friend_button.add_theme_font_size_override("font_size",15); friend_button.add_theme_color_override("font_color",Color("#13d99b") if friend_presence.state!="offline" else Color("#788b93")); friend_button.add_theme_stylebox_override("normal",control_style(Color("#12344400"),Color("#12344400"),4,0)); friend_button.pressed.connect(func(): show_player_profile(str(friend))); friend_box.add_child(friend_button); var friend_id=Button.new(); friend_id.text="    ID  "+str(friend_profile.user_id)+"  •  "+social.presence_text(str(friend)); friend_id.alignment=HORIZONTAL_ALIGNMENT_LEFT; friend_id.add_theme_font_size_override("font_size",11); friend_id.add_theme_color_override("font_color",appearance.color_for("#9eb6c0")); friend_id.add_theme_stylebox_override("normal",control_style(Color("#12344400"),Color("#12344400"),4,0)); friend_id.pressed.connect(func(): show_player_profile(str(friend))); friend_box.add_child(friend_id)
 	right_box.add_child(HSeparator.new())
-	var games_title=Label.new(); games_title.text="MY GAMES"; games_title.add_theme_font_size_override("font_size",18); games_title.add_theme_color_override("font_color",Color("#ffe2a0")); right_box.add_child(games_title)
+	var games_title=Label.new(); games_title.text="MY GAMES"; games_title.add_theme_font_size_override("font_size",18); games_title.add_theme_color_override("font_color",appearance.color_for("#ffe2a0")); right_box.add_child(games_title)
 	if social.my_games.is_empty():
-		var empty_games=Label.new(); empty_games.text="No games added yet."; empty_games.add_theme_color_override("font_color",Color("#9eb6c0")); right_box.add_child(empty_games)
+		var empty_games=Label.new(); empty_games.text="No games added yet."; empty_games.add_theme_color_override("font_color",appearance.color_for("#9eb6c0")); right_box.add_child(empty_games)
 	else:
 		for game_id in social.my_games:
 			var game_name=Label.new(); game_name.text="Ironclad New World" if game_id=="ironclad-new-world" else str(game_id); game_name.add_theme_font_size_override("font_size",17); right_box.add_child(game_name)
-			var play=Button.new(); play.text="PLAY"; play.custom_minimum_size.y=48; play.add_theme_font_size_override("font_size",18); play.add_theme_stylebox_override("normal",control_style(Color("#28647d"),Color("#75e5d5"),8,1)); play.pressed.connect(show_game_selection); right_box.add_child(play)
+			var play=Button.new(); play.text="PLAY"; play.custom_minimum_size.y=48; play.add_theme_font_size_override("font_size",18); play.add_theme_stylebox_override("normal",control_style(appearance.color_for("#28647d"),appearance.color_for("#75e5d5"),8,1)); play.pressed.connect(show_game_selection); right_box.add_child(play)
 	var browse=Button.new(); browse.text="BROWSE GAMES"; browse.custom_minimum_size.y=42; browse.pressed.connect(show_game_selection); right_box.add_child(browse)
 
 func show_social_section(title:String, description:String):
 	clear_ui(); var root=CenterContainer.new(); root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); ui.add_child(root)
-	var panel=PanelContainer.new(); panel.custom_minimum_size=Vector2(640,420); panel.add_theme_stylebox_override("panel",panel_style(Color("#0d2437ee"),Color("#d9a957"))); root.add_child(panel)
+	var panel=PanelContainer.new(); panel.custom_minimum_size=Vector2(640,420); panel.add_theme_stylebox_override("panel",panel_style(appearance.color_for("#0d2437ee"),appearance.color_for("#d9a957"))); root.add_child(panel)
 	content=VBoxContainer.new(); content.add_theme_constant_override("separation",14); panel.add_child(content)
-	add_title(title,28,Color("#ffe2a0")); add_title(description,15,Color("#c6d5dc")); add_spacer(12); add_button("BACK TO COMMUNITY",show_home)
+	add_title(title,28,appearance.color_for("#ffe2a0")); add_title(description,15,appearance.color_for("#c6d5dc")); add_spacer(12); add_button("BACK TO COMMUNITY",show_home)
 
 func sign_out():
 	social.set_presence("offline")
@@ -246,12 +255,12 @@ func sign_out():
 
 func show_profile():
 	clear_ui(); var root=CenterContainer.new(); root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); ui.add_child(root)
-	var panel=PanelContainer.new(); panel.custom_minimum_size=Vector2(620,460); panel.add_theme_stylebox_override("panel",panel_style(Color("#0d2437ee"),Color("#d9a957"))); root.add_child(panel)
+	var panel=PanelContainer.new(); panel.custom_minimum_size=Vector2(620,460); panel.add_theme_stylebox_override("panel",panel_style(appearance.color_for("#0d2437ee"),appearance.color_for("#d9a957"))); root.add_child(panel)
 	content=VBoxContainer.new(); content.add_theme_constant_override("separation",12); panel.add_child(content)
-	add_title("PROFILE",28,Color("#ffe2a0")); add_title(str(auth.account.get("username","Survivor-01")),22,Color("#f2f5f3")); add_title("User ID  "+auth.format_user_id(auth.get_user_id()),15,Color("#ffe2a0"))
+	add_title("PROFILE",28,appearance.color_for("#ffe2a0")); add_title(str(auth.account.get("username","Survivor-01")),22,appearance.color_for("#f2f5f3")); add_title("User ID  "+auth.format_user_id(auth.get_user_id()),15,appearance.color_for("#ffe2a0"))
 	var status_edit=LineEdit.new(); status_edit.placeholder_text="Status"; status_edit.text=social.profile.get("status","Online"); status_edit.custom_minimum_size.y=42; content.add_child(status_edit)
 	var bio=TextEdit.new(); bio.placeholder_text="Tell the community about yourself"; bio.text=social.profile.get("bio",""); bio.custom_minimum_size.y=120; content.add_child(bio)
-	var message=Label.new(); message.add_theme_color_override("font_color",Color("#ffcf88")); content.add_child(message)
+	var message=Label.new(); message.add_theme_color_override("font_color",appearance.color_for("#ffcf88")); content.add_child(message)
 	var save=Button.new(); save.text="SAVE PROFILE"; save.pressed.connect(func(): message.text=social.update_profile(status_edit.text,bio.text).message); content.add_child(save); add_button("BACK TO COMMUNITY",show_home)
 
 func show_player_profile(player_id:String):
@@ -259,18 +268,18 @@ func show_player_profile(player_id:String):
 		show_profile(); return
 	var profile=social.get_profile(player_id); var presence=social.get_presence(player_id)
 	clear_ui(); var root=CenterContainer.new(); root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); ui.add_child(root)
-	var panel=PanelContainer.new(); panel.custom_minimum_size=Vector2(560,430); panel.add_theme_stylebox_override("panel",panel_style(Color("#0d2437ee"),Color("#d9a957"))); root.add_child(panel)
+	var panel=PanelContainer.new(); panel.custom_minimum_size=Vector2(560,430); panel.add_theme_stylebox_override("panel",panel_style(appearance.color_for("#0d2437ee"),appearance.color_for("#d9a957"))); root.add_child(panel)
 	content=VBoxContainer.new(); content.add_theme_constant_override("separation",12); panel.add_child(content)
-	add_title("PLAYER PROFILE",26,Color("#ffe2a0")); add_title(str(profile.username),23,Color("#f2f5f3")); add_title("ID  "+str(profile.user_id),16,Color("#ffe2a0")); add_title(social.presence_text(player_id),15,Color("#75e5d5")); add_title(str(profile.bio),14,Color("#c6d5dc"))
-	var message=Label.new(); message.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; message.add_theme_color_override("font_color",Color("#ffcf88")); content.add_child(message)
+	add_title("PLAYER PROFILE",26,appearance.color_for("#ffe2a0")); add_title(str(profile.username),23,appearance.color_for("#f2f5f3")); add_title("ID  "+str(profile.user_id),16,appearance.color_for("#ffe2a0")); add_title(social.presence_text(player_id),15,appearance.color_for("#75e5d5")); add_title(str(profile.bio),14,appearance.color_for("#c6d5dc"))
+	var message=Label.new(); message.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; message.add_theme_color_override("font_color",appearance.color_for("#ffcf88")); content.add_child(message)
 	var request=Button.new(); request.text="SEND FRIEND REQUEST"; request.disabled=player_id in social.friends; request.pressed.connect(func(): message.text=social.send_friend_request(player_id).message); content.add_child(request)
 	add_button("BACK TO COMMUNITY",show_home)
 
 func show_friends():
 	clear_ui(); var root=CenterContainer.new(); root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); ui.add_child(root)
-	var panel=PanelContainer.new(); panel.custom_minimum_size=Vector2(620,500); panel.add_theme_stylebox_override("panel",panel_style(Color("#0d2437ee"),Color("#d9a957"))); root.add_child(panel)
-	content=VBoxContainer.new(); content.add_theme_constant_override("separation",10); panel.add_child(content); add_title("FRIENDS",28,Color("#ffe2a0"))
-	var message=Label.new(); message.add_theme_color_override("font_color",Color("#ffcf88")); content.add_child(message)
+	var panel=PanelContainer.new(); panel.custom_minimum_size=Vector2(620,500); panel.add_theme_stylebox_override("panel",panel_style(appearance.color_for("#0d2437ee"),appearance.color_for("#d9a957"))); root.add_child(panel)
+	content=VBoxContainer.new(); content.add_theme_constant_override("separation",10); panel.add_child(content); add_title("FRIENDS",28,appearance.color_for("#ffe2a0"))
+	var message=Label.new(); message.add_theme_color_override("font_color",appearance.color_for("#ffcf88")); content.add_child(message)
 	var lookup_row=HBoxContainer.new(); content.add_child(lookup_row); var lookup=LineEdit.new(); lookup.placeholder_text="Find a player by 7-digit User ID"; lookup.size_flags_horizontal=Control.SIZE_EXPAND_FILL; lookup_row.add_child(lookup); var find=Button.new(); find.text="VIEW PROFILE"; lookup_row.add_child(find); var add_by_id=Button.new(); add_by_id.text="ADD"; lookup_row.add_child(add_by_id)
 	find.pressed.connect(func():
 		var result=auth.find_account_by_user_id(lookup.text)
@@ -283,17 +292,17 @@ func show_friends():
 		else: message.text=social.send_friend_request("%s (%s)" % [result.username,auth.format_user_id(result.user_id)]).message
 	)
 	var add_row=HBoxContainer.new(); content.add_child(add_row); var name=LineEdit.new(); name.placeholder_text="Player name"; name.size_flags_horizontal=Control.SIZE_EXPAND_FILL; add_row.add_child(name); var add=Button.new(); add.text="ADD FRIEND"; add.pressed.connect(func(): var result=social.add_friend(name.text); name.text=""; message.text=result.message; show_friends()); add_row.add_child(add)
-	var requests_title=Label.new(); requests_title.text="FRIEND REQUESTS"; requests_title.add_theme_font_size_override("font_size",16); requests_title.add_theme_color_override("font_color",Color("#ffe2a0")); content.add_child(requests_title)
+	var requests_title=Label.new(); requests_title.text="FRIEND REQUESTS"; requests_title.add_theme_font_size_override("font_size",16); requests_title.add_theme_color_override("font_color",appearance.color_for("#ffe2a0")); content.add_child(requests_title)
 	for request in social.friend_requests:
 		var request_row=HBoxContainer.new(); var request_label=Label.new(); request_label.text=("Incoming from " if request.direction=="incoming" else "Pending to ")+str(request.from if request.direction=="incoming" else request.target); request_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL; request_row.add_child(request_label)
 		if request.direction=="incoming":
 			var accept=Button.new(); accept.text="ACCEPT"; accept.pressed.connect(func(): social.accept_friend_request(request.id); show_friends()); request_row.add_child(accept)
 			var decline=Button.new(); decline.text="REFUSE"; decline.pressed.connect(func(): social.decline_friend_request(request.id); show_friends()); request_row.add_child(decline)
 		else:
-			var pending=Label.new(); pending.text="PENDING"; pending.add_theme_color_override("font_color",Color("#ffe2a0")); request_row.add_child(pending)
+			var pending=Label.new(); pending.text="PENDING"; pending.add_theme_color_override("font_color",appearance.color_for("#ffe2a0")); request_row.add_child(pending)
 		content.add_child(request_row)
 	for friend in social.friends:
-		var friend_presence=social.get_presence(str(friend)); var friend_profile=social.get_profile(str(friend)); var row=HBoxContainer.new(); var details=VBoxContainer.new(); details.size_flags_horizontal=Control.SIZE_EXPAND_FILL; var label=Button.new(); label.text="●  %s  •  %s" % [friend,social.presence_text(str(friend))]; label.alignment=HORIZONTAL_ALIGNMENT_LEFT; label.add_theme_color_override("font_color",Color("#13d99b") if friend_presence.state!="offline" else Color("#788b93")); label.add_theme_stylebox_override("normal",control_style(Color("#12344400"),Color("#12344400"),4,0)); label.pressed.connect(func(): show_player_profile(str(friend))); details.add_child(label); var friend_id=Button.new(); friend_id.text="ID  "+str(friend_profile.user_id); friend_id.alignment=HORIZONTAL_ALIGNMENT_LEFT; friend_id.add_theme_font_size_override("font_size",11); friend_id.add_theme_color_override("font_color",Color("#9eb6c0")); friend_id.add_theme_stylebox_override("normal",control_style(Color("#12344400"),Color("#12344400"),4,0)); friend_id.pressed.connect(func(): show_player_profile(str(friend))); details.add_child(friend_id); row.add_child(details); var chat=Button.new(); chat.text="MESSAGE"; chat.pressed.connect(func(): show_messages_to(str(friend))); row.add_child(chat); content.add_child(row)
+		var friend_presence=social.get_presence(str(friend)); var friend_profile=social.get_profile(str(friend)); var row=HBoxContainer.new(); var details=VBoxContainer.new(); details.size_flags_horizontal=Control.SIZE_EXPAND_FILL; var label=Button.new(); label.text="●  %s  •  %s" % [friend,social.presence_text(str(friend))]; label.alignment=HORIZONTAL_ALIGNMENT_LEFT; label.add_theme_color_override("font_color",Color("#13d99b") if friend_presence.state!="offline" else Color("#788b93")); label.add_theme_stylebox_override("normal",control_style(Color("#12344400"),Color("#12344400"),4,0)); label.pressed.connect(func(): show_player_profile(str(friend))); details.add_child(label); var friend_id=Button.new(); friend_id.text="ID  "+str(friend_profile.user_id); friend_id.alignment=HORIZONTAL_ALIGNMENT_LEFT; friend_id.add_theme_font_size_override("font_size",11); friend_id.add_theme_color_override("font_color",appearance.color_for("#9eb6c0")); friend_id.add_theme_stylebox_override("normal",control_style(Color("#12344400"),Color("#12344400"),4,0)); friend_id.pressed.connect(func(): show_player_profile(str(friend))); details.add_child(friend_id); row.add_child(details); var chat=Button.new(); chat.text="MESSAGE"; chat.pressed.connect(func(): show_messages_to(str(friend))); row.add_child(chat); content.add_child(row)
 	add_button("BACK TO COMMUNITY",show_home)
 
 func show_messages_to(friend:String):
@@ -301,40 +310,68 @@ func show_messages_to(friend:String):
 
 func show_messages(selected_friend:String=""):
 	clear_ui(); var root=CenterContainer.new(); root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); ui.add_child(root)
-	var panel=PanelContainer.new(); panel.custom_minimum_size=Vector2(680,520); panel.add_theme_stylebox_override("panel",panel_style(Color("#0d2437ee"),Color("#d9a957"))); root.add_child(panel)
-	content=VBoxContainer.new(); content.add_theme_constant_override("separation",10); panel.add_child(content); add_title("MESSAGES",28,Color("#ffe2a0"))
-	var target=LineEdit.new(); target.placeholder_text="Friend name"; target.text=selected_friend; content.add_child(target); var body=TextEdit.new(); body.placeholder_text="Write a message"; body.custom_minimum_size.y=110; content.add_child(body); var result=Label.new(); result.add_theme_color_override("font_color",Color("#ffcf88")); content.add_child(result); var send=Button.new(); send.text="SEND MESSAGE"; send.pressed.connect(func(): result.text=social.send_message(target.text,body.text).message; body.text=""); content.add_child(send)
+	var panel=PanelContainer.new(); panel.custom_minimum_size=Vector2(680,520); panel.add_theme_stylebox_override("panel",panel_style(appearance.color_for("#0d2437ee"),appearance.color_for("#d9a957"))); root.add_child(panel)
+	content=VBoxContainer.new(); content.add_theme_constant_override("separation",10); panel.add_child(content); add_title("MESSAGES",28,appearance.color_for("#ffe2a0"))
+	var target=LineEdit.new(); target.placeholder_text="Friend name"; target.text=selected_friend; content.add_child(target); var body=TextEdit.new(); body.placeholder_text="Write a message"; body.custom_minimum_size.y=110; content.add_child(body); var result=Label.new(); result.add_theme_color_override("font_color",appearance.color_for("#ffcf88")); content.add_child(result); var send=Button.new(); send.text="SEND MESSAGE"; send.pressed.connect(func(): result.text=social.send_message(target.text,body.text).message; body.text=""); content.add_child(send)
 	for item in social.messages: add_social_card(content,"%s → %s  •  %s" % [item.from,item.to,item.age],item.body,"CHAT")
 	add_button("BACK TO COMMUNITY",show_home)
 
 func show_settings():
-	show_social_section("SETTINGS","Account, privacy, notifications, and client preferences.")
+	clear_ui()
+	var root=CenterContainer.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ui.add_child(root)
+	var panel=PanelContainer.new()
+	panel.custom_minimum_size=Vector2(620,360)
+	panel.add_theme_stylebox_override("panel",panel_style(appearance.color_for("#0d2437ee"),appearance.accent()))
+	root.add_child(panel)
+	content=VBoxContainer.new()
+	content.add_theme_constant_override("separation",14)
+	panel.add_child(content)
+	add_title("SETTINGS",28,appearance.accent())
+	add_title("Appearance",18,appearance.accent())
+	var picker=OptionButton.new()
+	for entry in appearance.THEMES:
+		picker.add_item(entry[1])
+		if entry[0]==appearance.selected:
+			picker.select(picker.item_count-1)
+	content.add_child(picker)
+	var feedback=Label.new()
+	content.add_child(feedback)
+	picker.item_selected.connect(func(index):
+		var result=appearance.select_theme(appearance.THEMES[index][0])
+		if result==OK:
+			show_settings()
+		else:
+			feedback.text="Unable to save appearance."
+	)
+	add_button("BACK TO COMMUNITY",show_home)
 
 func add_social_card(parent:Control, heading:String, body:String, action_text:String):
-	var card=PanelContainer.new(); card.custom_minimum_size.y=92; card.add_theme_stylebox_override("panel",control_style(Color("#1b2935"),Color("#3f5968"),8,1)); parent.add_child(card)
+	var card=PanelContainer.new(); card.custom_minimum_size.y=92; card.add_theme_stylebox_override("panel",control_style(appearance.color_for("#1b2935"),appearance.color_for("#3f5968"),8,1)); parent.add_child(card)
 	var box=VBoxContainer.new(); box.add_theme_constant_override("separation",4); card.add_child(box)
 	var top=HBoxContainer.new(); box.add_child(top)
-	var title=Label.new(); title.text=heading; title.add_theme_font_size_override("font_size",14); title.add_theme_color_override("font_color",Color("#ffe2a0")); title.size_flags_horizontal=Control.SIZE_EXPAND_FILL; top.add_child(title)
-	var action=Label.new(); action.text=action_text; action.add_theme_font_size_override("font_size",11); action.add_theme_color_override("font_color",Color("#75e5d5")); top.add_child(action)
-	var text=Label.new(); text.text=body; text.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART; text.add_theme_color_override("font_color",Color("#c6d5dc")); box.add_child(text)
+	var title=Label.new(); title.text=heading; title.add_theme_font_size_override("font_size",14); title.add_theme_color_override("font_color",appearance.color_for("#ffe2a0")); title.size_flags_horizontal=Control.SIZE_EXPAND_FILL; top.add_child(title)
+	var action=Label.new(); action.text=action_text; action.add_theme_font_size_override("font_size",11); action.add_theme_color_override("font_color",appearance.color_for("#75e5d5")); top.add_child(action)
+	var text=Label.new(); text.text=body; text.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART; text.add_theme_color_override("font_color",appearance.color_for("#c6d5dc")); box.add_child(text)
 
 func show_game_selection():
 	screen=Screen.GAME_SELECT
 	social.set_presence("online")
 	clear_ui()
 	var root=CenterContainer.new(); root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); ui.add_child(root)
-	var panel=PanelContainer.new(); panel.custom_minimum_size=Vector2(650,470); panel.add_theme_stylebox_override("panel",panel_style(Color("#0d2437ee"),Color("#d9a957"))); root.add_child(panel)
+	var panel=PanelContainer.new(); panel.custom_minimum_size=Vector2(650,470); panel.add_theme_stylebox_override("panel",panel_style(appearance.color_for("#0d2437ee"),appearance.color_for("#d9a957"))); root.add_child(panel)
 	content=VBoxContainer.new(); content.add_theme_constant_override("separation",10); panel.add_child(content)
-	add_title("SELECT GAME",28,Color("#ffe2a0"))
-	add_title("Choose an Ironclad experience connected to your account.",14,Color("#c6d5dc"))
-	var ironclad_card=PanelContainer.new(); ironclad_card.custom_minimum_size=Vector2(0,130); ironclad_card.add_theme_stylebox_override("panel",control_style(Color("#28576b"),Color("#ffe19a"),8,2)); content.add_child(ironclad_card)
+	add_title("SELECT GAME",28,appearance.color_for("#ffe2a0"))
+	add_title("Choose an Ironclad experience connected to your account.",14,appearance.color_for("#c6d5dc"))
+	var ironclad_card=PanelContainer.new(); ironclad_card.custom_minimum_size=Vector2(0,130); ironclad_card.add_theme_stylebox_override("panel",control_style(appearance.color_for("#28576b"),appearance.color_for("#ffe19a"),8,2)); content.add_child(ironclad_card)
 	var ironclad_box=VBoxContainer.new(); ironclad_box.add_theme_constant_override("separation",6); ironclad_card.add_child(ironclad_box)
-	var ironclad_title=Label.new(); ironclad_title.text="IRONCLAD NEW WORLD"; ironclad_title.add_theme_font_size_override("font_size",18); ironclad_title.add_theme_color_override("font_color",Color("#ffe19a")); ironclad_box.add_child(ironclad_title)
-	var ironclad_desc=Label.new(); ironclad_desc.text="Persistent third-person survival MMORPG"; ironclad_desc.add_theme_color_override("font_color",Color("#c6d5dc")); ironclad_box.add_child(ironclad_desc)
+	var ironclad_title=Label.new(); ironclad_title.text="IRONCLAD NEW WORLD"; ironclad_title.add_theme_font_size_override("font_size",18); ironclad_title.add_theme_color_override("font_color",appearance.color_for("#ffe19a")); ironclad_box.add_child(ironclad_title)
+	var ironclad_desc=Label.new(); ironclad_desc.text="Persistent third-person survival MMORPG"; ironclad_desc.add_theme_color_override("font_color",appearance.color_for("#c6d5dc")); ironclad_box.add_child(ironclad_desc)
 	var ironclad_actions=HBoxContainer.new(); ironclad_box.add_child(ironclad_actions)
 	var add_game=Button.new(); add_game.text="REMOVE FROM SHELF" if social.has_game("ironclad-new-world") else "ADD TO MY GAMES"; add_game.pressed.connect(toggle_game_shelf); ironclad_actions.add_child(add_game)
 	var play_game=Button.new(); play_game.text="PLAY NOW"; play_game.disabled=not social.has_game("ironclad-new-world"); play_game.pressed.connect(show_server); ironclad_actions.add_child(play_game)
-	var future=Button.new(); future.text="FUTURE IRONCLAD EXPERIENCES\nAdditional games can register here as independent modules\nCOMING SOON"; future.custom_minimum_size=Vector2(0,90); future.alignment=HORIZONTAL_ALIGNMENT_LEFT; future.disabled=true; future.add_theme_font_size_override("font_size",14); future.add_theme_stylebox_override("normal",control_style(Color("#17232d"),Color("#455763"),8,1)); content.add_child(future)
+	var future=Button.new(); future.text="FUTURE IRONCLAD EXPERIENCES\nAdditional games can register here as independent modules\nCOMING SOON"; future.custom_minimum_size=Vector2(0,90); future.alignment=HORIZONTAL_ALIGNMENT_LEFT; future.disabled=true; future.add_theme_font_size_override("font_size",14); future.add_theme_stylebox_override("normal",control_style(appearance.color_for("#17232d"),appearance.color_for("#455763"),8,1)); content.add_child(future)
 	add_button("BACK TO COMMUNITY",show_home)
 
 func toggle_game_shelf():
@@ -348,22 +385,22 @@ func show_server():
 	screen=Screen.SERVER
 	clear_ui()
 	var root=CenterContainer.new(); root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); ui.add_child(root)
-	var panel=PanelContainer.new(); panel.custom_minimum_size=Vector2(620,480); panel.add_theme_stylebox_override("panel",panel_style(Color("#0d2437ee"),Color("#d9a957"))); root.add_child(panel)
+	var panel=PanelContainer.new(); panel.custom_minimum_size=Vector2(620,480); panel.add_theme_stylebox_override("panel",panel_style(appearance.color_for("#0d2437ee"),appearance.color_for("#d9a957"))); root.add_child(panel)
 	content=VBoxContainer.new(); content.add_theme_constant_override("separation",10); panel.add_child(content)
-	add_title("SELECT WORLD",27,Color("#ffe2a0"))
-	add_title("Choose a ruleset before selecting your survivor.",14,Color("#c6d5dc"))
+	add_title("SELECT WORLD",27,appearance.color_for("#ffe2a0"))
+	add_title("Choose a ruleset before selecting your survivor.",14,appearance.color_for("#c6d5dc"))
 	for server in [{"id":"Eternal","desc":"Permanent progression • Foundry City hub","status":"ONLINE  •  12 players"},{"id":"Seasonal","desc":"Fresh seasonal economy and progression","status":"ONLINE  •  4 players"},{"id":"Blitz","desc":"Accelerated PvP ruleset","status":"MAINTENANCE"},{"id":"Hardcore","desc":"One life • Graveyard records","status":"COMING SOON"}]:
-		var row=Button.new(); row.text="%s\n%s\n%s" % [server.id,server.desc,server.status]; row.custom_minimum_size=Vector2(0,70); row.alignment=HORIZONTAL_ALIGNMENT_LEFT; row.add_theme_font_size_override("font_size",14); row.add_theme_stylebox_override("normal",control_style(Color("#17374a"),Color("#c99342"),7,2)); row.add_theme_stylebox_override("hover",control_style(Color("#28576b"),Color("#ffe19a"),7,2)); row.disabled=server.status=="MAINTENANCE" or server.status=="COMING SOON"; row.pressed.connect(func(): selected_server=server.id; show_character()); content.add_child(row)
+		var row=Button.new(); row.text="%s\n%s\n%s" % [server.id,server.desc,server.status]; row.custom_minimum_size=Vector2(0,70); row.alignment=HORIZONTAL_ALIGNMENT_LEFT; row.add_theme_font_size_override("font_size",14); row.add_theme_stylebox_override("normal",control_style(Color("#17374a"),Color("#c99342"),7,2)); row.add_theme_stylebox_override("hover",control_style(appearance.color_for("#28576b"),appearance.color_for("#ffe19a"),7,2)); row.disabled=server.status=="MAINTENANCE" or server.status=="COMING SOON"; row.pressed.connect(func(): selected_server=server.id; show_character()); content.add_child(row)
 	add_button("BACK TO GAME LIST",show_game_selection)
 
 func show_character():
 	screen=Screen.CHARACTER
 	clear_ui()
 	var root=CenterContainer.new(); root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); ui.add_child(root)
-	var panel=PanelContainer.new(); panel.custom_minimum_size=Vector2(560,520); panel.add_theme_stylebox_override("panel",panel_style(Color("#0d2437ee"),Color("#d9a957"))); root.add_child(panel)
+	var panel=PanelContainer.new(); panel.custom_minimum_size=Vector2(560,520); panel.add_theme_stylebox_override("panel",panel_style(appearance.color_for("#0d2437ee"),appearance.color_for("#d9a957"))); root.add_child(panel)
 	content=VBoxContainer.new(); content.add_theme_constant_override("separation",12); panel.add_child(content)
-	add_title("CHOOSE YOUR SURVIVOR",25,Color("#ffe2a0"))
-	add_title("%s world • Class identity and equipment will be visible in-world." % selected_server,14,Color("#c6d5dc"))
+	add_title("CHOOSE YOUR SURVIVOR",25,appearance.color_for("#ffe2a0"))
+	add_title("%s world • Class identity and equipment will be visible in-world." % selected_server,14,appearance.color_for("#c6d5dc"))
 	for class_id in ["Warrior","Trojan","Archer","Mage","Paladin","Assassin"]:
 		var button=Button.new(); button.text=class_id; button.custom_minimum_size.y=44; button.pressed.connect(func(): selected_class=class_id; show_game()); content.add_child(button)
 	add_button("BACK TO WORLDS",show_server)
@@ -378,51 +415,51 @@ func show_game():
 	camera.position=player.position+Vector3(0,2.8,5.2)
 	camera.look_at(player.position+Vector3.UP*0.78)
 	var hud=Control.new(); hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); ui.add_child(hud)
-	var plate=PanelContainer.new(); plate.position=Vector2(20,20); plate.custom_minimum_size=Vector2(250,86); plate.add_theme_stylebox_override("panel",panel_style(Color("#0d2437e8"),Color("#d9a957"))); hud.add_child(plate)
+	var plate=PanelContainer.new(); plate.position=Vector2(20,20); plate.custom_minimum_size=Vector2(250,86); plate.add_theme_stylebox_override("panel",panel_style(Color("#0d2437e8"),appearance.color_for("#d9a957"))); hud.add_child(plate)
 	var label=Label.new(); label.text="Survivor-01\nLEVEL 1  "+selected_class+"\nHP 100 / 100"; label.add_theme_font_size_override("font_size",17); plate.add_child(label)
 	var hp_orb=preload("res://scripts/orb.gd").new(); hp_orb.title="HP"; hp_orb.tint=Color("#d84b55"); hp_orb.position=Vector2(112,645); hp_orb.z_index=4; hud.add_child(hp_orb)
 	var mp_orb=preload("res://scripts/orb.gd").new(); mp_orb.title="MP"; mp_orb.tint=Color("#4a90e2"); mp_orb.position=Vector2(180,645); mp_orb.z_index=4; hud.add_child(mp_orb)
-	var help=Label.new(); help.text="WASD / touch pad Move   •   E Interact"; help.position=Vector2(253,608); help.add_theme_color_override("font_color",Color("#ffe2a0")); hud.add_child(help)
+	var help=Label.new(); help.text="WASD / touch pad Move   •   E Interact"; help.position=Vector2(253,608); help.add_theme_color_override("font_color",appearance.color_for("#ffe2a0")); hud.add_child(help)
 	build_touch_controls(hud)
-	status.text="Foundry City  •  Safe settlement  •  World: Eternal"; status.position=Vector2(20,115); status.add_theme_color_override("font_color",Color("#c6d5dc")); hud.add_child(status)
+	status.text="Foundry City  •  Safe settlement  •  World: Eternal"; status.position=Vector2(20,115); status.add_theme_color_override("font_color",appearance.color_for("#c6d5dc")); hud.add_child(status)
 	add_hud_panel(hud,Vector2(1010,20),Vector2(250,150),"SHARKTOOTH ISLAND","MINIMAP\nFoundry City\nSafe settlement\nN  •  3,500m world")
 	add_hud_panel(hud,Vector2(1010,185),Vector2(250,142),"PARTY","Solo expedition\nInvite players from Social\nWorld chat: connected")
 	add_hud_panel(hud,Vector2(20,500),Vector2(290,100),"WORLD CHAT","[World] Welcome to Foundry City\n[System] Wilderness routes are open\n[Tip] Gather resources to craft")
-	var action=PanelContainer.new(); action.position=Vector2(100,645); action.custom_minimum_size=Vector2(1080,64); var action_style=panel_style(Color("#0d2437f2"),Color("#d9a957")); action_style.set_content_margin_all(5); action.add_theme_stylebox_override("panel",action_style); hud.add_child(action)
+	var action=PanelContainer.new(); action.position=Vector2(100,645); action.custom_minimum_size=Vector2(1080,64); var action_style=panel_style(Color("#0d2437f2"),appearance.color_for("#d9a957")); action_style.set_content_margin_all(5); action.add_theme_stylebox_override("panel",action_style); hud.add_child(action)
 	var action_row=HBoxContainer.new(); action_row.add_theme_constant_override("separation",5); action_row.alignment=BoxContainer.ALIGNMENT_BEGIN; action.add_child(action_row)
 	var orb_space=Control.new(); orb_space.custom_minimum_size.x=142; action_row.add_child(orb_space)
 	for index in range(1,9):
-		var slot=Button.new(); slot.text=str(index); slot.custom_minimum_size=Vector2(38,46); slot.alignment=HORIZONTAL_ALIGNMENT_CENTER; slot.add_theme_font_size_override("font_size",14); slot.add_theme_color_override("font_color",Color("#f6e7bf")); slot.add_theme_stylebox_override("normal",control_style(Color("#17374a"),Color("#c99342"),6,2)); slot.add_theme_stylebox_override("hover",control_style(Color("#28576b"),Color("#ffe19a"),6,2)); slot.add_theme_stylebox_override("pressed",control_style(Color("#102b3a"),Color("#ffe19a"),6,2)); action_row.add_child(slot)
-	var skill=Button.new(); skill.text="SKILL"; skill.custom_minimum_size=Vector2(58,46); skill.alignment=HORIZONTAL_ALIGNMENT_CENTER; skill.add_theme_font_size_override("font_size",10); skill.add_theme_stylebox_override("normal",control_style(Color("#28576b"),Color("#ffe19a"),6,2)); action_row.add_child(skill)
+		var slot=Button.new(); slot.text=str(index); slot.custom_minimum_size=Vector2(38,46); slot.alignment=HORIZONTAL_ALIGNMENT_CENTER; slot.add_theme_font_size_override("font_size",14); slot.add_theme_color_override("font_color",Color("#f6e7bf")); slot.add_theme_stylebox_override("normal",control_style(Color("#17374a"),Color("#c99342"),6,2)); slot.add_theme_stylebox_override("hover",control_style(appearance.color_for("#28576b"),appearance.color_for("#ffe19a"),6,2)); slot.add_theme_stylebox_override("pressed",control_style(Color("#102b3a"),appearance.color_for("#ffe19a"),6,2)); action_row.add_child(slot)
+	var skill=Button.new(); skill.text="SKILL"; skill.custom_minimum_size=Vector2(58,46); skill.alignment=HORIZONTAL_ALIGNMENT_CENTER; skill.add_theme_font_size_override("font_size",10); skill.add_theme_stylebox_override("normal",control_style(appearance.color_for("#28576b"),appearance.color_for("#ffe19a"),6,2)); action_row.add_child(skill)
 	for title in ["BAG","SKILLS","SOCIAL","SYSTEM"]:
-		var utility=Button.new(); utility.text=title; utility.custom_minimum_size=Vector2(52,46); utility.alignment=HORIZONTAL_ALIGNMENT_CENTER; utility.add_theme_font_size_override("font_size",9); utility.add_theme_stylebox_override("normal",control_style(Color("#17374a"),Color("#c99342"),6,2)); utility.add_theme_stylebox_override("hover",control_style(Color("#28576b"),Color("#ffe19a"),6,2)); action_row.add_child(utility)
+		var utility=Button.new(); utility.text=title; utility.custom_minimum_size=Vector2(52,46); utility.alignment=HORIZONTAL_ALIGNMENT_CENTER; utility.add_theme_font_size_override("font_size",9); utility.add_theme_stylebox_override("normal",control_style(Color("#17374a"),Color("#c99342"),6,2)); utility.add_theme_stylebox_override("hover",control_style(appearance.color_for("#28576b"),appearance.color_for("#ffe19a"),6,2)); action_row.add_child(utility)
 
 func add_hud_panel(parent:Control, position:Vector2, size:Vector2, title:String, body:String):
-	var panel=PanelContainer.new(); panel.position=position; panel.custom_minimum_size=size; panel.add_theme_stylebox_override("panel",panel_style(Color("#0d2437e8"),Color("#d9a957"))); parent.add_child(panel)
+	var panel=PanelContainer.new(); panel.position=position; panel.custom_minimum_size=size; panel.add_theme_stylebox_override("panel",panel_style(Color("#0d2437e8"),appearance.color_for("#d9a957"))); parent.add_child(panel)
 	var box=VBoxContainer.new(); box.add_theme_constant_override("separation",5); panel.add_child(box)
-	var heading=Label.new(); heading.text=title; heading.add_theme_font_size_override("font_size",15); heading.add_theme_color_override("font_color",Color("#ffe2a0")); box.add_child(heading)
-	var label=Label.new(); label.text=body; label.add_theme_font_size_override("font_size",13); label.add_theme_color_override("font_color",Color("#c6d5dc")); box.add_child(label)
+	var heading=Label.new(); heading.text=title; heading.add_theme_font_size_override("font_size",15); heading.add_theme_color_override("font_color",appearance.color_for("#ffe2a0")); box.add_child(heading)
+	var label=Label.new(); label.text=body; label.add_theme_font_size_override("font_size",13); label.add_theme_color_override("font_color",appearance.color_for("#c6d5dc")); box.add_child(label)
 
 func build_touch_controls(parent:Control):
 	# Compact hold-to-move pad for Android clients without a physical keyboard.
 	var pad=PanelContainer.new()
 	pad.position=Vector2(320,560)
 	pad.custom_minimum_size=Vector2(150,120)
-	pad.add_theme_stylebox_override("panel",control_style(Color("#0d2437d9"),Color("#d9a957"),10,2))
+	pad.add_theme_stylebox_override("panel",control_style(Color("#0d2437d9"),appearance.color_for("#d9a957"),10,2))
 	parent.add_child(pad)
 	var grid=GridContainer.new(); grid.columns=3; grid.add_theme_constant_override("h_separation",4); grid.add_theme_constant_override("v_separation",4); pad.add_child(grid)
 	var blank_top=Control.new(); blank_top.custom_minimum_size=Vector2(42,32); grid.add_child(blank_top)
 	add_move_button(grid,"▲",Vector2.UP)
 	var blank_top_right=Control.new(); blank_top_right.custom_minimum_size=Vector2(42,32); grid.add_child(blank_top_right)
 	add_move_button(grid,"◀",Vector2.LEFT)
-	var center=Label.new(); center.text="MOVE"; center.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; center.vertical_alignment=VERTICAL_ALIGNMENT_CENTER; center.custom_minimum_size=Vector2(42,32); center.add_theme_font_size_override("font_size",9); center.add_theme_color_override("font_color",Color("#c6d5dc")); grid.add_child(center)
+	var center=Label.new(); center.text="MOVE"; center.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; center.vertical_alignment=VERTICAL_ALIGNMENT_CENTER; center.custom_minimum_size=Vector2(42,32); center.add_theme_font_size_override("font_size",9); center.add_theme_color_override("font_color",appearance.color_for("#c6d5dc")); grid.add_child(center)
 	add_move_button(grid,"▶",Vector2.RIGHT)
 	var blank_bottom_left=Control.new(); blank_bottom_left.custom_minimum_size=Vector2(42,32); grid.add_child(blank_bottom_left)
 	add_move_button(grid,"▼",Vector2.DOWN)
 	var blank_bottom_right=Control.new(); blank_bottom_right.custom_minimum_size=Vector2(42,32); grid.add_child(blank_bottom_right)
 
 func add_move_button(parent:Container, caption:String, direction:Vector2):
-	var button=Button.new(); button.text=caption; button.custom_minimum_size=Vector2(42,32); button.add_theme_font_size_override("font_size",15); button.add_theme_stylebox_override("normal",control_style(Color("#17374a"),Color("#c99342"),6,1)); button.add_theme_stylebox_override("pressed",control_style(Color("#28576b"),Color("#ffe19a"),6,2))
+	var button=Button.new(); button.text=caption; button.custom_minimum_size=Vector2(42,32); button.add_theme_font_size_override("font_size",15); button.add_theme_stylebox_override("normal",control_style(Color("#17374a"),Color("#c99342"),6,1)); button.add_theme_stylebox_override("pressed",control_style(appearance.color_for("#28576b"),appearance.color_for("#ffe19a"),6,2))
 	button.button_down.connect(func(): touch_move=direction)
 	button.button_up.connect(func(): if touch_move==direction: touch_move=Vector2.ZERO)
 	parent.add_child(button)
