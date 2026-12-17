@@ -10,13 +10,17 @@ signal update_failed(reason:String)
 signal mandatory_update(version:String, apk_url:String)
 
 const CURRENT_VERSION := "0.1.0"
-const MANIFEST_URL := "https://raw.githubusercontent.com/kingdru86/ironclad-robot-arena/development/godot-core/updates/update.json"
+const MANIFEST_URLS := [
+	"https://cdn.jsdelivr.net/gh/kingdru86/ironclad-robot-arena@development/godot-core/updates/update.json",
+	"https://raw.githubusercontent.com/kingdru86/ironclad-robot-arena/development/godot-core/updates/update.json"
+]
 const DOWNLOAD_DIR := "user://updates"
 const VERSION_PREFS := "user://ironclad_updates.cfg"
 
 var request:HTTPRequest
 var manifest:Dictionary = {}
 var downloading := false
+var manifest_request_index := 0
 ## Debug/editor builds may consume a package before its digest is published.
 ## Release exports always require the manifest SHA-256.
 var development_mode := OS.is_debug_build()
@@ -30,22 +34,26 @@ func _init():
 func check_for_updates() -> void:
 	if request != null and is_instance_valid(request):
 		return
+	manifest_request_index=0
+	_request_manifest()
+
+func _request_manifest():
 	request = HTTPRequest.new()
 	add_child(request)
 	request.request_completed.connect(_manifest_received)
 	status_changed.emit("Checking for client content updates…")
-	var result=request.request(MANIFEST_URL+"?cache="+str(Time.get_unix_time_from_system()))
+	var result=request.request(MANIFEST_URLS[manifest_request_index]+"?cache="+str(Time.get_unix_time_from_system()))
 	if result != OK:
-		_fail("Unable to contact the update service.")
+		_try_next_manifest("Unable to contact the update service.")
 
 func _manifest_received(result:int, response_code:int, _headers:PackedStringArray, body:PackedByteArray) -> void:
 	_cleanup_request()
 	if result != HTTPRequest.RESULT_SUCCESS or response_code < 200 or response_code >= 300:
-		_fail("Update service returned no usable manifest.")
+		_try_next_manifest("Update service returned no usable manifest.")
 		return
 	var parsed=JSON.parse_string(body.get_string_from_utf8())
 	if not parsed is Dictionary or not _valid_manifest(parsed):
-		_fail("Update manifest is invalid.")
+		_try_next_manifest("Update manifest is invalid.")
 		return
 	manifest=parsed
 	var version=str(manifest.version)
@@ -60,6 +68,14 @@ func _manifest_received(result:int, response_code:int, _headers:PackedStringArra
 	update_available.emit(version)
 	status_changed.emit("Content update %s is ready. Downloading…" % version)
 	_download_pack()
+
+func _try_next_manifest(reason:String):
+	_cleanup_request()
+	if manifest_request_index+1 < MANIFEST_URLS.size():
+		manifest_request_index+=1
+		_request_manifest()
+	else:
+		_fail(reason)
 
 func _download_pack() -> void:
 	var url=str(manifest.get("content_url",""))
