@@ -23,12 +23,24 @@ optional plugin is missing.
 
 ## Module manager contract
 
-`scripts/module_manager.gd` owns manifest discovery, core API compatibility,
-dependency ordering, enable/disable state, lifecycle callbacks and module
-events. Manifests live under `modules/<module-id>/manifest.json` and declare
-their version, dependencies, capabilities, entrypoints and migration namespace.
-The event bus publishes lifecycle events without modules reaching into another
-module's scene tree. Run `godot --headless --path . --script
-tests/module_manager_test.gd` to exercise the dependency and disable contract.
+`scripts/module_manager.gd` owns catalog/manifest discovery, validation, core
+API compatibility, dependency ordering (including cycle detection),
+enable/disable state, lifecycle callbacks, configuration loading, migration
+discovery and module events. Call `initialize_catalog()` at a restart boundary
+to discover a catalog, load each module's `config.json`, publish pending
+migrations, and enable modules in dependency order. Providers may implement
+`module_enable(manager)`, `module_disable(manager)` and
+`module_migrate(manager, pending_files)`; absent providers are valid for
+content-only or server-only manifests.
+
+Manifests live under `modules/<module-id>/manifest.json` and declare their
+stable id, semantic version, compatible core API range, dependencies,
+capabilities, entrypoints and migration namespace. Configuration and migration
+paths may be explicit (`config_path`, `migration_path`) or are inferred beside
+the manifest. Disabling is dependency-safe and preserves module-owned data;
+hot reload is intentionally not supported yet. The event bus publishes
+lifecycle events without modules reaching into another module's scene tree.
+Run `godot --headless --path . --script tests/module_manager_test.gd` to
+exercise the contract.
 
 Keep proprietary assets and premium logic outside the free core repository.

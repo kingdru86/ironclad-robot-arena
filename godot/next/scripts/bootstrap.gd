@@ -52,10 +52,11 @@ func register_core_modules():
 	registry.register_plugin("core-auth", "0.1.0", ["auth_provider", "session"], auth)
 
 func register_manifests():
-	module_manager.discover_manifest("res://modules/core-auth/manifest.json",auth)
-	module_manager.discover_manifest("res://modules/core-social/manifest.json",social)
-	module_manager.discover_manifest("res://modules/core-world/manifest.json",self)
-	module_manager.enable_all()
+	module_manager.initialize_catalog("res://modules/modules.json",{
+		"core-auth":auth,
+		"core-social":social,
+		"core-world":self
+	})
 
 func panel_style(color: Color, border: Color) -> StyleBoxFlat:
 	var style=StyleBoxFlat.new()
