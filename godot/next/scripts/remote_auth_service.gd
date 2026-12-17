@@ -22,12 +22,18 @@ func logout():
 	if session_token.is_empty(): return
 	_request("/v1/auth/logout",{},true)
 
-func _request(path:String,body:Dictionary,authorized:=false):
+func load_profile():
+	_request("/v1/profile",{},true,HTTPClient.METHOD_GET)
+
+func save_profile(status:String,bio:String):
+	_request("/v1/profile",{"status":status,"bio":bio},true)
+
+func _request(path:String,body:Dictionary,authorized:=false,method:=HTTPClient.METHOD_POST):
 	if request!=null and is_instance_valid(request): request.queue_free()
 	request=HTTPRequest.new(); add_child(request); request.request_completed.connect(_response)
 	var headers=PackedStringArray(["Content-Type: application/json"])
 	if authorized: headers.append("Authorization: Bearer "+session_token)
-	var result=request.request(api_url+path,headers,HTTPClient.METHOD_POST,JSON.stringify(body))
+	var result=request.request(api_url+path,headers,method,JSON.stringify(body) if method!=HTTPClient.METHOD_GET else "")
 	if result!=OK: completed.emit({"ok":false,"message":"Authentication server is unavailable."})
 
 func _response(result:int,status:int,_headers:PackedStringArray,body:PackedByteArray):
