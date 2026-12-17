@@ -8,6 +8,7 @@ const AuthServiceType = preload("res://scripts/auth_service.gd")
 const EventBusType = preload("res://scripts/event_bus.gd")
 const ModuleManagerType = preload("res://scripts/module_manager.gd")
 const UpdateServiceType = preload("res://scripts/update_service.gd")
+const CLIENT_VERSION := "0.1.0"
 
 enum Screen { TITLE, LOGIN, HOME, GAME_SELECT, SERVER, CHARACTER, GAME }
 
@@ -113,6 +114,7 @@ func show_title():
 	panel.custom_minimum_size=Vector2(520,320)
 	panel.add_theme_stylebox_override("panel",panel_style(appearance.color_for("#0d2437ee"),appearance.color_for("#d9a957")))
 	root.add_child(panel)
+	var version=Label.new(); version.text="v%s  •  DEVELOPMENT" % CLIENT_VERSION; version.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT; version.add_theme_font_size_override("font_size",12); version.add_theme_color_override("font_color",appearance.color_for("#9eb6c0")); version.anchor_left=1.0; version.anchor_top=1.0; version.anchor_right=1.0; version.anchor_bottom=1.0; version.offset_left=-220; version.offset_top=-34; version.offset_right=-16; version.offset_bottom=-12; ui.add_child(version)
 	content=VBoxContainer.new(); content.alignment=BoxContainer.ALIGNMENT_CENTER; content.add_theme_constant_override("separation",14); panel.add_child(content)
 	add_title("IRONCLAD",36,appearance.color_for("#ffe2a0"))
 	add_title("NEW WORLD",20,appearance.color_for("#75e5d5"))
