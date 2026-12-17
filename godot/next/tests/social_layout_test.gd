@@ -19,6 +19,11 @@ func _verify():
 	games.emit_signal("pressed")
 	await process_frame
 	assert(app.screen==app.Screen.GAME_SELECT)
+	var add_game=find_button(app,"ADD TO MY GAMES")
+	assert(add_game!=null)
+	add_game.emit_signal("pressed")
+	await process_frame
+	assert(app.social.has_game("ironclad-new-world"))
 	print("Social three-column layout contract OK")
 	quit()
 
