@@ -1,8 +1,8 @@
 {
   "product": "ironclad-new-world",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "minimum_client_version": "0.1.0",
   "apk_url": "https://github.com/kingdru86/ironclad-robot-arena/raw/development/godot-core/releases/Ironclad-required-update.apk",
   "content_url": "https://raw.githubusercontent.com/kingdru86/ironclad-robot-arena/development/godot-core/updates/content-latest.pck",
-  "sha256": "f7a9329c56bbee3252563e88c5328641464663a9c808fb37d62eac3346896449"
+  "sha256": "9547e9289a3ac0e49bc3c52d681373a0088273fceeb0c1e8c305d9a80d327ec8"
 }
