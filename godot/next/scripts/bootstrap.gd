@@ -183,11 +183,12 @@ func show_home():
 	var brand=Label.new(); brand.text="IRONCLAD"; brand.add_theme_font_size_override("font_size",34); brand.add_theme_color_override("font_color",appearance.color_for("#ffe2a0")); header.add_child(brand)
 	var tagline=Label.new(); tagline.text="COMMUNITY HUB"; tagline.add_theme_font_size_override("font_size",13); tagline.add_theme_color_override("font_color",appearance.color_for("#75e5d5")); tagline.vertical_alignment=VERTICAL_ALIGNMENT_CENTER; header.add_child(tagline)
 	var header_spacer=Control.new(); header_spacer.size_flags_horizontal=Control.SIZE_EXPAND_FILL; header.add_child(header_spacer)
-	for icon in ["◉", "◌", "⚙"]:
-		var icon_button=Button.new(); icon_button.text=icon; icon_button.custom_minimum_size=Vector2(42,42); icon_button.add_theme_font_size_override("font_size",22); icon_button.add_theme_stylebox_override("normal",control_style(appearance.color_for("#0e2a38"),appearance.color_for("#436474"),20,1));
-		if icon=="◌": icon_button.pressed.connect(show_messages)
-		if icon=="⚙": icon_button.pressed.connect(show_settings)
-		header.add_child(icon_button)
+	for item in ["HOME","MESSAGES","SETTINGS"]:
+		var header_button=Button.new(); header_button.text=item; header_button.custom_minimum_size=Vector2(88,38); header_button.add_theme_font_size_override("font_size",13); header_button.add_theme_stylebox_override("normal",control_style(appearance.color_for("#123444"),appearance.color_for("#274f60"),6,1)); header_button.add_theme_stylebox_override("hover",control_style(appearance.color_for("#28647d"),appearance.accent(),6,1));
+		if item=="HOME": header_button.pressed.connect(show_home)
+		elif item=="MESSAGES": header_button.pressed.connect(show_messages)
+		elif item=="SETTINGS": header_button.pressed.connect(show_settings)
+		header.add_child(header_button)
 	var divider=HSeparator.new(); divider.add_theme_constant_override("separation",8); page.add_child(divider)
 	var columns=HBoxContainer.new(); columns.size_flags_vertical=Control.SIZE_EXPAND_FILL; columns.add_theme_constant_override("separation",14); page.add_child(columns)
 
@@ -246,7 +247,13 @@ func social_page(title:String) -> VBoxContainer:
 	clear_ui(); var root=CenterContainer.new(); root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); ui.add_child(root)
 	var shell=PanelContainer.new(); shell.custom_minimum_size=Vector2(1040,600); shell.size_flags_horizontal=Control.SIZE_SHRINK_CENTER; shell.size_flags_vertical=Control.SIZE_SHRINK_CENTER; shell.add_theme_stylebox_override("panel",panel_style(appearance.color_for("#081f2bf7"),appearance.accent())); root.add_child(shell)
 	var page=VBoxContainer.new(); page.add_theme_constant_override("separation",12); shell.add_child(page)
-	var header=HBoxContainer.new(); header.custom_minimum_size.y=58; page.add_child(header); var brand=Label.new(); brand.text="IRONCLAD"; brand.add_theme_font_size_override("font_size",27); brand.add_theme_color_override("font_color",appearance.color_for("#ffe2a0")); header.add_child(brand); var section=Label.new(); section.text="  /  "+title; section.vertical_alignment=VERTICAL_ALIGNMENT_CENTER; section.add_theme_color_override("font_color",appearance.accent()); header.add_child(section); var spacer=Control.new(); spacer.size_flags_horizontal=Control.SIZE_EXPAND_FILL; header.add_child(spacer); var home=Button.new(); home.text="HOME"; home.pressed.connect(show_home); header.add_child(home); var msg=Button.new(); msg.text="MESSAGES"; msg.pressed.connect(show_messages); header.add_child(msg); var settings=Button.new(); settings.text="SETTINGS"; settings.pressed.connect(show_settings); header.add_child(settings)
+	var header=HBoxContainer.new(); header.custom_minimum_size.y=58; page.add_child(header); var brand=Label.new(); brand.text="IRONCLAD"; brand.add_theme_font_size_override("font_size",27); brand.add_theme_color_override("font_color",appearance.color_for("#ffe2a0")); header.add_child(brand); var section=Label.new(); section.text="  /  "+title; section.vertical_alignment=VERTICAL_ALIGNMENT_CENTER; section.add_theme_color_override("font_color",appearance.accent()); header.add_child(section); var spacer=Control.new(); spacer.size_flags_horizontal=Control.SIZE_EXPAND_FILL; header.add_child(spacer)
+	for item in ["HOME","MESSAGES","SETTINGS"]:
+		var header_button=Button.new(); header_button.text=item; header_button.custom_minimum_size=Vector2(88,38); header_button.add_theme_font_size_override("font_size",13); header_button.add_theme_stylebox_override("normal",control_style(appearance.color_for("#123444"),appearance.color_for("#274f60"),6,1)); header_button.add_theme_stylebox_override("hover",control_style(appearance.color_for("#28647d"),appearance.accent(),6,1));
+		if item=="HOME": header_button.pressed.connect(show_home)
+		elif item=="MESSAGES": header_button.pressed.connect(show_messages)
+		elif item=="SETTINGS": header_button.pressed.connect(show_settings)
+		header.add_child(header_button)
 	page.add_child(HSeparator.new()); var columns=HBoxContainer.new(); columns.size_flags_vertical=Control.SIZE_EXPAND_FILL; columns.add_theme_constant_override("separation",14); page.add_child(columns)
 	var left=PanelContainer.new(); left.custom_minimum_size=Vector2(220,0); left.add_theme_stylebox_override("panel",control_style(appearance.color_for("#123444"),appearance.color_for("#274f60"),10,1)); columns.add_child(left); var left_box=VBoxContainer.new(); left_box.add_theme_constant_override("separation",8); left.add_child(left_box)
 	var avatar=Label.new(); avatar.text="◉"; avatar.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; avatar.add_theme_font_size_override("font_size",42); avatar.add_theme_color_override("font_color",appearance.color_for("#ffe2a0")); left_box.add_child(avatar); var name=Label.new(); name.text=auth.account.get("username","Survivor-01"); name.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; name.add_theme_font_size_override("font_size",20); left_box.add_child(name); var id_button=Button.new(); id_button.text="ID  "+auth.format_user_id(auth.get_user_id()); id_button.pressed.connect(show_profile); id_button.add_theme_stylebox_override("normal",control_style(Color("#12344400"),Color("#12344400"),4,0)); left_box.add_child(id_button); left_box.add_child(HSeparator.new())
