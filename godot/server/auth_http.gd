@@ -10,6 +10,7 @@ var path := ""
 var port := 8080
 
 func start() -> bool:
+	randomize()
 	path = OS.get_environment("DATA_DIR") if OS.has_environment("DATA_DIR") else "user://"
 	DirAccess.make_dir_recursive_absolute(path)
 	_load()
@@ -50,6 +51,9 @@ func _handle(client:Dictionary) -> bool:
 	return _reply(client.socket, int(result.code), result.body)
 
 func _route(method:String, endpoint:String, headers:PackedStringArray, body:Dictionary) -> Dictionary:
+	var query := ""
+	if endpoint.contains("?"):
+		query = endpoint.get_slice("?", 1); endpoint = endpoint.get_slice("?", 0)
 	var token := _header(headers, "authorization").replace("Bearer ", "").strip_edges()
 	var username := _user_for_token(token)
 	if method == "OPTIONS": return {"code":204,"body":{}}
@@ -58,25 +62,42 @@ func _route(method:String, endpoint:String, headers:PackedStringArray, body:Dict
 		var password := str(body.get("password", ""))
 		if not name.is_valid_ascii_identifier() or name.length() < 3 or name.length() > 24 or password.length() < 8: return {"code":400,"body":{"ok":false,"error":"Use a valid username and an 8+ character password."}}
 		if accounts.has(name): return {"code":409,"body":{"ok":false,"error":"Username is already registered."}}
-		accounts[name] = {"username":name,"password":password.sha256_text(),"status":"","bio":"","friends":[],"requests":[],"characters":[]}
+		accounts[name] = {"username":name,"user_id":_new_user_id(),"password":_hash_password(password),"status":"","bio":"","friends":[],"requests":[],"characters":[]}
 		_save(); return _login(name)
 	if endpoint == "/v1/auth/login" and method == "POST":
 		var name := str(body.get("username", "")).strip_edges().to_lower()
-		if not accounts.has(name) or accounts[name].password != str(body.get("password", "")).sha256_text(): return {"code":401,"body":{"ok":false,"error":"Invalid username or password."}}
+		if not accounts.has(name) or not _verify_password(str(body.get("password", "")), str(accounts[name].get("password", ""))): return {"code":401,"body":{"ok":false,"error":"Invalid username or password."}}
+		if not str(accounts[name].password).contains(":"):
+			accounts[name].password = _hash_password(str(body.get("password", ""))); _save()
 		return _login(name)
-	if endpoint == "/v1/auth/session" and username != "": return {"code":200,"body":{"ok":true,"account":{"username":username}}}
+	if endpoint == "/v1/auth/session" and username != "": return {"code":200,"body":{"ok":true,"account":_public_account(accounts[username])}}
 	if username == "": return {"code":401,"body":{"ok":false,"error":"Session required."}}
 	var account:Dictionary = accounts[username]
-	if endpoint == "/v1/auth/logout": return {"code":200,"body":{"ok":true}}
-	if endpoint == "/v1/profile":
-		if method == "POST": account.status=str(body.get("status",account.status)); account.bio=str(body.get("bio",account.bio)); _save()
-		return {"code":200,"body":{"ok":true,"profile":{"username":username,"status":account.status,"bio":account.bio}}}
-	if endpoint == "/v1/friends": return {"code":200,"body":{"ok":true,"friends":account.friends,"requests":account.requests}}
-	if endpoint == "/v1/friends/request" and method == "POST":
-		var target := str(body.get("user_id","")).to_lower()
-		if not accounts.has(target) or target == username: return {"code":404,"body":{"ok":false,"error":"Player not found."}}
-		if username not in accounts[target].requests: accounts[target].requests.append(username); _save()
+	if endpoint == "/v1/auth/logout":
+		account.token = ""; account.token_expires = 0; _save()
 		return {"code":200,"body":{"ok":true}}
+	if endpoint.begins_with("/v1/profile"):
+		if method == "GET" and query != "":
+			var target := _resolve_user(query)
+			if target == "": return {"code":404,"body":{"ok":false,"error":"Player not found."}}
+			return {"code":200,"body":{"ok":true,"profile":_public_account(accounts[target])}}
+		if method == "POST": account.status=str(body.get("status",account.status)); account.bio=str(body.get("bio",account.bio)); _save()
+		return {"code":200,"body":{"ok":true,"profile":_public_account(account)}}
+	if endpoint == "/v1/friends": return {"code":200,"body":{"ok":true,"friends":_friend_profiles(account.friends),"requests":_friend_profiles(account.requests)}}
+	if endpoint == "/v1/friends/request" and method == "POST":
+		var target := _resolve_user(str(body.get("user_id", "")))
+		if not accounts.has(target) or target == username: return {"code":404,"body":{"ok":false,"error":"Player not found."}}
+		if username not in accounts[target].requests and username not in account.friends: accounts[target].requests.append(username); _save()
+		return {"code":200,"body":{"ok":true}}
+	if endpoint == "/v1/friends/respond" and method == "POST":
+		var requester := _resolve_user(str(body.get("user_id", "")))
+		var accept := bool(body.get("accept", false))
+		if requester == "" or requester not in account.requests: return {"code":404,"body":{"ok":false,"error":"Friend request not found."}}
+		account.requests.erase(requester)
+		if accept:
+			if requester not in account.friends: account.friends.append(requester)
+			if username not in accounts[requester].friends: accounts[requester].friends.append(username)
+		_save(); return {"code":200,"body":{"ok":true,"accepted":accept}}
 	if endpoint == "/v1/characters":
 		if method == "POST": account.characters.append({"name":str(body.get("name","")),"class":str(body.get("class","Warrior")),"payload":body.get("payload",{})}); _save()
 		return {"code":200,"body":{"ok":true,"characters":account.characters}}
@@ -84,13 +105,52 @@ func _route(method:String, endpoint:String, headers:PackedStringArray, body:Dict
 
 func _login(name:String) -> Dictionary:
 	var token := (name + str(Time.get_ticks_usec()) + str(randi())).sha256_text()
-	accounts[name].token = token; _save()
-	return {"code":200,"body":{"ok":true,"token":token,"account":{"username":name}}}
+	accounts[name].token = token; accounts[name].token_expires = Time.get_unix_time_from_system() + 2592000; _save()
+	return {"code":200,"body":{"ok":true,"token":token,"account":_public_account(accounts[name])}}
 
 func _user_for_token(token:String) -> String:
 	for name in accounts:
-		if str(accounts[name].get("token", "")) == token: return name
+		if str(accounts[name].get("token", "")) == token and int(accounts[name].get("token_expires", 0)) > Time.get_unix_time_from_system(): return name
 	return ""
+
+func _new_user_id() -> String:
+	var used := {}
+	for row in accounts.values(): used[str(row.get("user_id", ""))] = true
+	for attempt in range(100000):
+		var digits := []
+		while digits.size() < 7:
+			var digit := randi() % 10
+			if digit not in digits: digits.append(digit)
+		var value := "%d%d%d-%d%d%d%d" % [digits[0],digits[1],digits[2],digits[3],digits[4],digits[5],digits[6]]
+		if value not in used: return value
+	return "000-0000"
+
+func _hash_password(password:String) -> String:
+	var salt := (str(Time.get_ticks_usec()) + str(randi()) + str(randi())).sha256_text().substr(0, 32)
+	return salt + ":" + (salt + password).sha256_text()
+
+func _verify_password(password:String, encoded:String) -> bool:
+	if encoded.contains(":"):
+		var salt := encoded.get_slice(":", 0)
+		return encoded == salt + ":" + (salt + password).sha256_text()
+	# One-time compatibility for accounts created by the prototype. Successful login
+	# is upgraded to a salted hash immediately.
+	return encoded == password.sha256_text()
+
+func _resolve_user(value:String) -> String:
+	var needle := value.strip_edges().to_lower()
+	for name in accounts:
+		if name == needle or str(accounts[name].get("user_id", "")).to_lower() == needle: return name
+	return ""
+
+func _public_account(row:Dictionary) -> Dictionary:
+	return {"username":str(row.get("username", "")),"user_id":str(row.get("user_id", "")),"status":str(row.get("status", "")),"bio":str(row.get("bio", "")),"online":int(row.get("token_expires", 0)) > Time.get_unix_time_from_system()}
+
+func _friend_profiles(names:Array) -> Array:
+	var result:Array = []
+	for name in names:
+		if accounts.has(name): result.append(_public_account(accounts[name]))
+	return result
 
 func _header(headers:PackedStringArray, name:String) -> String:
 	for line in headers:
@@ -104,7 +164,13 @@ func _reply(socket:StreamPeerTCP, code:int, body:Dictionary) -> bool:
 
 func _load():
 	var file := FileAccess.open(path.path_join("accounts.json"), FileAccess.READ)
-	if file: var parsed=JSON.parse_string(file.get_as_text()); if parsed is Dictionary: accounts=parsed
+	if file:
+		var parsed=JSON.parse_string(file.get_as_text())
+		if parsed is Dictionary: accounts=parsed
+	for name in accounts:
+		if not accounts[name].has("user_id"): accounts[name].user_id=_new_user_id()
+		if not accounts[name].has("friends"): accounts[name].friends=[]
+		if not accounts[name].has("requests"): accounts[name].requests=[]
 
 func _save():
 	var file:=FileAccess.open(path.path_join("accounts.json.tmp"),FileAccess.WRITE)

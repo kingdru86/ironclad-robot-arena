@@ -32,6 +32,9 @@ func logout():
 func load_profile():
 	_request("/v1/profile",{},true,HTTPClient.METHOD_GET)
 
+func load_public_profile(user_id:String):
+	_request("/v1/profile?user_id="+user_id.uri_encode(),{},true,HTTPClient.METHOD_GET)
+
 func save_profile(status:String,bio:String):
 	_request("/v1/profile",{"status":status,"bio":bio},true)
 
@@ -40,6 +43,9 @@ func list_friends():
 
 func send_friend_request(user_id:String):
 	_request("/v1/friends/request",{"user_id":user_id},true)
+
+func respond_friend_request(user_id:String, accept:bool):
+	_request("/v1/friends/respond",{"user_id":user_id,"accept":accept},true)
 
 func list_characters():
 	_request("/v1/characters",{},true,HTTPClient.METHOD_GET)
@@ -61,9 +67,14 @@ func _response(result:int,status:int,_headers:PackedStringArray,body:PackedByteA
 	var parsed=JSON.parse_string(body.get_string_from_utf8())
 	if result!=HTTPRequest.RESULT_SUCCESS or status<200 or status>=300 or not parsed is Dictionary:
 		completed.emit({"ok":false,"message":"Authentication server request failed (%s)." % status}); return
+	if pending_path=="/v1/auth/session" and not bool(parsed.get("ok",false)):
+		session_token=""; account={}; _save_session()
 	if parsed.get("token","")!="": session_token=str(parsed.token); account=parsed.get("account",{}); _save_session()
 	if pending_path=="/v1/auth/logout": session_token=""; account={}; _save_session()
-	completed.emit({"ok":bool(parsed.get("ok",false)),"message":"Server authentication complete." if parsed.get("ok",false) else str(parsed.get("error","Authentication failed.")),"account":account})
+	var result_payload:Dictionary={"ok":bool(parsed.get("ok",false)),"message":"Server authentication complete." if parsed.get("ok",false) else str(parsed.get("error","Authentication failed.")),"account":account}
+	for key in ["profile","friends","requests","characters","accepted"]:
+		if parsed.has(key): result_payload[key]=parsed[key]
+	completed.emit(result_payload)
 
 func _save_session():
 	var cfg=ConfigFile.new(); cfg.set_value("session","token",session_token); cfg.set_value("session","api_url",api_url); cfg.save(SESSION_PREFS)
