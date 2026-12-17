@@ -63,6 +63,7 @@ func _route(method:String, endpoint:String, headers:PackedStringArray, body:Dict
 		if not name.is_valid_ascii_identifier() or name.length() < 3 or name.length() > 24 or password.length() < 8: return {"code":400,"body":{"ok":false,"error":"Use a valid username and an 8+ character password."}}
 		if accounts.has(name): return {"code":409,"body":{"ok":false,"error":"Username is already registered."}}
 		accounts[name] = {"username":name,"user_id":_new_user_id(),"password":_hash_password(password),"status":"","bio":"","friends":[],"requests":[],"characters":[]}
+		accounts[name].user_level = 40 if name == OS.get_environment("OWNER_USERNAME").strip_edges().to_lower() else 10
 		_save(); return _login(name)
 	if endpoint == "/v1/auth/login" and method == "POST":
 		var name := str(body.get("username", "")).strip_edges().to_lower()
@@ -76,6 +77,19 @@ func _route(method:String, endpoint:String, headers:PackedStringArray, body:Dict
 	if endpoint == "/v1/auth/logout":
 		account.token = ""; account.token_expires = 0; _save()
 		return {"code":200,"body":{"ok":true}}
+	if endpoint == "/v1/admin/accounts" and method == "GET":
+		if int(account.get("user_level", 10)) < 40: return {"code":403,"body":{"ok":false,"error":"Administrator permission required."}}
+		var rows:Array=[]
+		for row in accounts.values(): rows.append(_public_account(row))
+		return {"code":200,"body":{"ok":true,"accounts":rows}}
+	if endpoint == "/v1/admin/account/level" and method == "POST":
+		if int(account.get("user_level", 10)) < 40: return {"code":403,"body":{"ok":false,"error":"Administrator permission required."}}
+		var target_admin := _resolve_user(str(body.get("user_id", "")))
+		var new_level := int(body.get("user_level", 0))
+		if target_admin == "" or new_level not in [10,20,30,40]: return {"code":400,"body":{"ok":false,"error":"Unknown account or reserved level."}}
+		if target_admin == username and new_level < 40: return {"code":400,"body":{"ok":false,"error":"An administrator cannot demote their own account."}}
+		accounts[target_admin].user_level=new_level; _save()
+		return {"code":200,"body":{"ok":true,"account":_public_account(accounts[target_admin])}}
 	if endpoint.begins_with("/v1/profile"):
 		if method == "GET" and query != "":
 			var target := _resolve_user(query)
@@ -144,7 +158,14 @@ func _resolve_user(value:String) -> String:
 	return ""
 
 func _public_account(row:Dictionary) -> Dictionary:
-	return {"username":str(row.get("username", "")),"user_id":str(row.get("user_id", "")),"status":str(row.get("status", "")),"bio":str(row.get("bio", "")),"online":int(row.get("token_expires", 0)) > Time.get_unix_time_from_system()}
+	var level:=int(row.get("user_level", 10))
+	return {"username":str(row.get("username", "")),"user_id":str(row.get("user_id", "")),"status":str(row.get("status", "")),"bio":str(row.get("bio", "")),"user_level":level,"rank":_rank_for_level(level),"online":int(row.get("token_expires", 0)) > Time.get_unix_time_from_system()}
+
+func _rank_for_level(level:int) -> String:
+	if level >= 40: return "Administrator"
+	if level >= 30: return "Moderator"
+	if level >= 20: return "Staff"
+	return "Player"
 
 func _friend_profiles(names:Array) -> Array:
 	var result:Array = []
@@ -168,6 +189,7 @@ func _load():
 		var parsed=JSON.parse_string(file.get_as_text())
 		if parsed is Dictionary: accounts=parsed
 	for name in accounts:
+		if not accounts[name].has("user_level"): accounts[name].user_level=10
 		if not accounts[name].has("user_id"): accounts[name].user_id=_new_user_id()
 		if not accounts[name].has("friends"): accounts[name].friends=[]
 		if not accounts[name].has("requests"): accounts[name].requests=[]
