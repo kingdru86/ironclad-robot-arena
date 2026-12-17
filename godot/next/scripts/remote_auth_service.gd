@@ -35,8 +35,8 @@ func load_profile():
 func load_public_profile(user_id:String):
 	_request("/v1/profile?user_id="+user_id.uri_encode(),{},true,HTTPClient.METHOD_GET)
 
-func save_profile(status:String,bio:String):
-	_request("/v1/profile",{"status":status,"bio":bio},true)
+func save_profile(status:String,bio:String,privacy:String="public"):
+	_request("/v1/profile",{"status":status,"bio":bio,"privacy":privacy},true)
 
 func list_friends():
 	_request("/v1/friends",{},true,HTTPClient.METHOD_GET)

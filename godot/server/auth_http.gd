@@ -62,7 +62,7 @@ func _route(method:String, endpoint:String, headers:PackedStringArray, body:Dict
 		var password := str(body.get("password", ""))
 		if not name.is_valid_ascii_identifier() or name.length() < 3 or name.length() > 24 or password.length() < 8: return {"code":400,"body":{"ok":false,"error":"Use a valid username and an 8+ character password."}}
 		if accounts.has(name): return {"code":409,"body":{"ok":false,"error":"Username is already registered."}}
-		accounts[name] = {"username":name,"user_id":_new_user_id(),"password":_hash_password(password),"status":"","bio":"","friends":[],"requests":[],"characters":[]}
+		accounts[name] = {"username":name,"user_id":_new_user_id(),"password":_hash_password(password),"status":"","bio":"","privacy":"public","friends":[],"requests":[],"characters":[]}
 		accounts[name].user_level = 40 if name == OS.get_environment("OWNER_USERNAME").strip_edges().to_lower() else 10
 		_save(); return _login(name)
 	if endpoint == "/v1/auth/login" and method == "POST":
@@ -92,10 +92,18 @@ func _route(method:String, endpoint:String, headers:PackedStringArray, body:Dict
 		return {"code":200,"body":{"ok":true,"account":_public_account(accounts[target_admin])}}
 	if endpoint.begins_with("/v1/profile"):
 		if method == "GET" and query != "":
-			var target := _resolve_user(query)
+			var lookup := query.get_slice("=", 1) if query.contains("=") else query
+			var target := _resolve_user(lookup.uri_decode())
 			if target == "": return {"code":404,"body":{"ok":false,"error":"Player not found."}}
-			return {"code":200,"body":{"ok":true,"profile":_public_account(accounts[target])}}
-		if method == "POST": account.status=str(body.get("status",account.status)); account.bio=str(body.get("bio",account.bio)); _save()
+			var target_account:Dictionary=accounts[target]
+			if target != username and str(target_account.get("privacy","public")) == "friends" and not _are_friends(username,target):
+				return {"code":403,"body":{"ok":false,"error":"This profile is visible to friends only."}}
+			return {"code":200,"body":{"ok":true,"profile":_public_account(target_account)}}
+		if method == "POST":
+			account.status=str(body.get("status",account.status)); account.bio=str(body.get("bio",account.bio))
+			var visibility:=str(body.get("privacy",account.get("privacy","public")))
+			if visibility not in ["friends","public"]: return {"code":400,"body":{"ok":false,"error":"Privacy must be friends or public."}}
+			account.privacy=visibility; _save()
 		return {"code":200,"body":{"ok":true,"profile":_public_account(account)}}
 	if endpoint == "/v1/friends": return {"code":200,"body":{"ok":true,"friends":_friend_profiles(account.friends),"requests":_friend_profiles(account.requests)}}
 	if endpoint == "/v1/friends/request" and method == "POST":
@@ -159,7 +167,10 @@ func _resolve_user(value:String) -> String:
 
 func _public_account(row:Dictionary) -> Dictionary:
 	var level:=int(row.get("user_level", 10))
-	return {"username":str(row.get("username", "")),"user_id":str(row.get("user_id", "")),"status":str(row.get("status", "")),"bio":str(row.get("bio", "")),"user_level":level,"rank":_rank_for_level(level),"online":int(row.get("token_expires", 0)) > Time.get_unix_time_from_system()}
+	return {"username":str(row.get("username", "")),"user_id":str(row.get("user_id", "")),"status":str(row.get("status", "")),"bio":str(row.get("bio", "")),"privacy":str(row.get("privacy", "public")),"user_level":level,"rank":_rank_for_level(level),"online":int(row.get("token_expires", 0)) > Time.get_unix_time_from_system()}
+
+func _are_friends(first:String, second:String) -> bool:
+	return second in accounts.get(first, {}).get("friends", [])
 
 func _rank_for_level(level:int) -> String:
 	if level >= 40: return "Administrator"
@@ -193,6 +204,7 @@ func _load():
 		if not accounts[name].has("user_id"): accounts[name].user_id=_new_user_id()
 		if not accounts[name].has("friends"): accounts[name].friends=[]
 		if not accounts[name].has("requests"): accounts[name].requests=[]
+		if not accounts[name].has("privacy"): accounts[name].privacy="public"
 
 func _save():
 	var file:=FileAccess.open(path.path_join("accounts.json.tmp"),FileAccess.WRITE)

@@ -346,10 +346,11 @@ func show_profile():
 	add_title("PROFILE",28,appearance.color_for("#ffe2a0")); add_title(str(auth.account.get("username","Survivor-01")),22,appearance.color_for("#f2f5f3")); add_title("User ID  "+auth.format_user_id(auth.get_user_id()),15,appearance.color_for("#ffe2a0"))
 	var status_edit=LineEdit.new(); status_edit.placeholder_text="Status"; status_edit.text=social.profile.get("status","Online"); status_edit.custom_minimum_size.y=42; content.add_child(status_edit)
 	var bio=TextEdit.new(); bio.placeholder_text="Tell the community about yourself"; bio.text=social.profile.get("bio",""); bio.custom_minimum_size.y=120; content.add_child(bio)
+	var privacy=OptionButton.new(); privacy.add_item("Friends only"); privacy.add_item("Public"); privacy.selected=1 if social.profile.get("privacy","public")=="public" else 0; content.add_child(privacy)
 	var message=Label.new(); message.add_theme_color_override("font_color",appearance.color_for("#ffcf88")); content.add_child(message)
 	var save=Button.new(); save.text="SAVE PROFILE"; save.pressed.connect(func():
 		var result=social.update_profile(status_edit.text,bio.text); message.text=result.message
-		if result.ok and remote_auth.session_token!="": remote_auth.save_profile(status_edit.text,bio.text)
+		if result.ok and remote_auth.session_token!="": remote_auth.save_profile(status_edit.text,bio.text,"public" if privacy.selected==1 else "friends")
 	); content.add_child(save); add_button("BACK TO COMMUNITY",show_home)
 
 func show_player_profile(player_id:String):
