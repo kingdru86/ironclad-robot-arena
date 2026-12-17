@@ -122,9 +122,24 @@ func show_register():
 	var user=LineEdit.new(); user.placeholder_text="Username"; user.custom_minimum_size.y=42; content.add_child(user)
 	var passcode=LineEdit.new(); passcode.placeholder_text="Password (6+ characters)"; passcode.secret=true; passcode.custom_minimum_size.y=42; content.add_child(passcode)
 	var confirm=LineEdit.new(); confirm.placeholder_text="Confirm password"; confirm.secret=true; confirm.custom_minimum_size.y=42; content.add_child(confirm)
-	var message=Label.new(); message.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; message.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART; message.add_theme_color_override("font_color",Color("#ffcf88")); content.add_child(message)
-	var create=Button.new(); create.text="CREATE ACCOUNT"; create.custom_minimum_size.y=44; create.pressed.connect(func(): if passcode.text!=confirm.text: message.text="Passwords do not match."; return; var result=auth.register(user.text,passcode.text); message.text=result.message; if result.ok: show_home()); content.add_child(create)
+	var message=Label.new(); message.text="Username: 3+ characters • Password: 6+ characters"; message.custom_minimum_size.y=34; message.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; message.vertical_alignment=VERTICAL_ALIGNMENT_CENTER; message.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART; message.add_theme_font_size_override("font_size",12); message.add_theme_color_override("font_color",Color("#ffcf88")); content.add_child(message)
+	var create=Button.new(); create.text="CREATE ACCOUNT"; create.custom_minimum_size.y=52; create.focus_mode=Control.FOCUS_ALL; create.pressed.connect(func(): attempt_register(user,passcode,confirm,message)); content.add_child(create)
 	add_button("BACK TO SIGN IN",show_login)
+
+func attempt_register(user:LineEdit, passcode:LineEdit, confirm:LineEdit, message:Label):
+	if user.text.strip_edges().length()<3:
+		message.text="Username must be at least 3 characters."
+		return
+	if passcode.text.length()<6:
+		message.text="Password must be at least 6 characters."
+		return
+	if passcode.text!=confirm.text:
+		message.text="Passwords do not match."
+		return
+	var result=auth.register(user.text,passcode.text)
+	message.text=result.message
+	if result.ok:
+		show_home()
 
 func show_reset_password():
 	clear_ui()
