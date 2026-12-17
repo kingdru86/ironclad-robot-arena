@@ -6,6 +6,8 @@ signal auth_changed(account)
 const STORE_PATH := "user://ironclad_accounts.json"
 const SESSION_PATH := "user://ironclad_session.json"
 const PREFS_PATH := "user://ironclad_login_preferences.json"
+const USER_ID_START_SUFFIX := 101
+const USER_ID_PREFIX_COUNT := 10000
 var account: Dictionary = {}
 var session_token := ""
 var remembered_username := ""
@@ -45,14 +47,15 @@ func login(username:String, password:String, remember_username:bool=false, remem
 
 func format_user_id(user_id:String) -> String:
 	user_id=str(user_id)
-	return user_id.substr(0,3)+"-"+user_id.substr(3,4) if user_id.length()==7 else user_id
+	if _valid_user_id(user_id): return user_id
+	return user_id.substr(0,4)+"-"+user_id.substr(4,3) if user_id.length()==7 else user_id
 
 func get_user_id() -> String:
 	return str(account.get("user_id",""))
 
 func find_account_by_user_id(value:String) -> Dictionary:
-	var requested=value.replace("-","").strip_edges()
-	if requested.length()!=7 or not requested.is_valid_int(): return {}
+	var requested=value.strip_edges()
+	if not _valid_user_id(requested): return {}
 	for record in _read_accounts().values():
 		if str(record.get("user_id",""))==requested:
 			return {"username":record.get("username",""),"user_id":requested,"created_at":record.get("created_at",0)}
@@ -129,23 +132,30 @@ func _read_accounts() -> Dictionary:
 
 func _generate_user_id(accounts:Dictionary, reserved:Dictionary={}) -> String:
 	var used:Dictionary=reserved.duplicate()
-	for record in accounts.values(): used[str(record.get("user_id",""))]=true
-	var rng=RandomNumberGenerator.new(); rng.randomize()
-	while true:
-		var digits=["0","1","2","3","4","5","6","7","8","9"]
-		digits.shuffle()
-		if digits[0]=="0": continue
-		var candidate="".join(digits.slice(0,7))
-		if not used.has(candidate): return candidate
+	var highest_suffix:=USER_ID_START_SUFFIX
+	for record in accounts.values():
+		var existing=str(record.get("user_id","")); var parsed=_parse_user_id(existing)
+		if not parsed.is_empty():
+			used[existing]=true
+			highest_suffix=max(highest_suffix,int(parsed.suffix))
+	for suffix in range(USER_ID_START_SUFFIX,highest_suffix+2):
+		var available:Array=[]
+		for prefix in range(USER_ID_PREFIX_COUNT):
+			var candidate="%04d-%03d" % [prefix,suffix]
+			if not used.has(candidate): available.append(candidate)
+		if not available.is_empty(): return available[randi() % available.size()]
 	return ""
 
 func _valid_user_id(value:String) -> bool:
-	if value.length()!=7 or value[0]=="0" or not value.is_valid_int(): return false
-	var seen:Dictionary={}
-	for digit in value:
-		if seen.has(digit): return false
-		seen[digit]=true
-	return true
+	var parsed=_parse_user_id(value)
+	return not parsed.is_empty()
+
+func _parse_user_id(value:String) -> Dictionary:
+	var parts=value.strip_edges().split("-")
+	if parts.size()!=2 or parts[0].length()!=4 or parts[1].length()!=3: return {}
+	if not parts[0].is_valid_int() or not parts[1].is_valid_int(): return {}
+	if int(parts[0])<0 or int(parts[0])>=USER_ID_PREFIX_COUNT or int(parts[1])<USER_ID_START_SUFFIX: return {}
+	return {"prefix":parts[0],"suffix":parts[1]}
 
 func _load_preferences():
 	var prefs=_read_json(PREFS_PATH)
