@@ -4,6 +4,8 @@ extends RefCounted
 signal party_changed(members: Array)
 signal chat_received(channel: String, message: String)
 signal feed_changed(posts: Array)
+signal friend_request_changed(requests: Array)
+signal friendship_changed(first_player:String, second_player:String)
 
 var party: Array = []
 var posts: Array = [
@@ -11,6 +13,7 @@ var posts: Array = [
 	{"author":"Ironclad Community","body":"New crafting stations and the Sharktooth Island sector map are now available for testing.","visibility":"public","age":"1h","kind":"community"}
 ]
 var friends:Array=["Mara","Damon","Alex"]
+var friend_requests:Array=[]
 var my_games:Array=[]
 var messages:Array=[]
 var profile:Dictionary={"status":"Online","bio":"Survivor of Sharktooth Island."}
@@ -27,11 +30,41 @@ func has_game(game_id:String) -> bool:
 	return game_id in my_games
 
 func add_friend(player_id:String) -> Dictionary:
+	return send_friend_request(player_id)
+
+func send_friend_request(player_id:String) -> Dictionary:
 	player_id=player_id.strip_edges()
-	if player_id.is_empty(): return {"ok":false,"message":"Enter a player name."}
+	if player_id.is_empty(): return {"ok":false,"message":"Enter a player name or User ID."}
 	if player_id in friends: return {"ok":false,"message":"That player is already your friend."}
-	friends.append(player_id)
-	return {"ok":true,"message":"Friend added."}
+	for request in friend_requests:
+		if request.target==player_id and request.direction=="outgoing" and request.status=="pending": return {"ok":false,"message":"Friend request already pending."}
+	var request={"id":"fr_%s" % str(Time.get_ticks_usec()),"from":"You","target":player_id,"direction":"outgoing","status":"pending"}
+	friend_requests.append(request); friend_request_changed.emit(friend_requests)
+	return {"ok":true,"message":"Friend request sent. They must accept it before you become friends."}
+
+func receive_friend_request(requester_id:String) -> Dictionary:
+	requester_id=requester_id.strip_edges()
+	if requester_id.is_empty() or requester_id in friends: return {"ok":false,"message":"Invalid or existing friend."}
+	var request={"id":"fr_%s" % str(Time.get_ticks_usec()),"from":requester_id,"target":"You","direction":"incoming","status":"pending"}
+	friend_requests.append(request); friend_request_changed.emit(friend_requests)
+	return {"ok":true,"message":"Friend request received."}
+
+func accept_friend_request(request_id:String) -> Dictionary:
+	for request in friend_requests:
+		if request.id==request_id and request.direction=="incoming" and request.status=="pending":
+			request.status="accepted"
+			if request.from not in friends: friends.append(request.from)
+			friend_requests.erase(request); friend_request_changed.emit(friend_requests)
+			friendship_changed.emit("You",request.from)
+			return {"ok":true,"message":"Friend request accepted. You are now friends."}
+	return {"ok":false,"message":"Friend request is no longer available."}
+
+func decline_friend_request(request_id:String) -> Dictionary:
+	for request in friend_requests:
+		if request.id==request_id and request.direction=="incoming" and request.status=="pending":
+			friend_requests.erase(request); friend_request_changed.emit(friend_requests)
+			return {"ok":true,"message":"Friend request declined."}
+	return {"ok":false,"message":"Friend request is no longer available."}
 
 func send_message(player_id:String, body:String) -> Dictionary:
 	body=body.strip_edges()

@@ -185,6 +185,7 @@ func show_home():
 	var left_box=VBoxContainer.new(); left_box.add_theme_constant_override("separation",12); left.add_child(left_box)
 	var avatar=Label.new(); avatar.text="◉"; avatar.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; avatar.add_theme_font_size_override("font_size",52); avatar.add_theme_color_override("font_color",Color("#ffe2a0")); left_box.add_child(avatar)
 	var username=Label.new(); username.text=auth.account.get("username","kingdru"); username.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; username.add_theme_font_size_override("font_size",22); username.add_theme_color_override("font_color",Color("#f2f5f3")); left_box.add_child(username)
+	var user_id=Label.new(); user_id.text="ID  "+auth.format_user_id(auth.get_user_id()); user_id.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; user_id.add_theme_font_size_override("font_size",13); user_id.add_theme_color_override("font_color",Color("#ffe2a0")); left_box.add_child(user_id)
 	var online=Label.new(); online.text="●  Online"; online.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; online.add_theme_font_size_override("font_size",16); online.add_theme_color_override("font_color",Color("#13d99b")); left_box.add_child(online)
 	left_box.add_child(HSeparator.new())
 	for item in ["HOME","PROFILE","FRIENDS","GROUPS","EVENTS","GAMES","SETTINGS"]:
@@ -240,7 +241,7 @@ func show_profile():
 	clear_ui(); var root=CenterContainer.new(); root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); ui.add_child(root)
 	var panel=PanelContainer.new(); panel.custom_minimum_size=Vector2(620,460); panel.add_theme_stylebox_override("panel",panel_style(Color("#0d2437ee"),Color("#d9a957"))); root.add_child(panel)
 	content=VBoxContainer.new(); content.add_theme_constant_override("separation",12); panel.add_child(content)
-	add_title("PROFILE",28,Color("#ffe2a0")); add_title(str(auth.account.get("username","Survivor-01")),22,Color("#f2f5f3"))
+	add_title("PROFILE",28,Color("#ffe2a0")); add_title(str(auth.account.get("username","Survivor-01")),22,Color("#f2f5f3")); add_title("User ID  "+auth.format_user_id(auth.get_user_id()),15,Color("#ffe2a0"))
 	var status_edit=LineEdit.new(); status_edit.placeholder_text="Status"; status_edit.text=social.profile.get("status","Online"); status_edit.custom_minimum_size.y=42; content.add_child(status_edit)
 	var bio=TextEdit.new(); bio.placeholder_text="Tell the community about yourself"; bio.text=social.profile.get("bio",""); bio.custom_minimum_size.y=120; content.add_child(bio)
 	var message=Label.new(); message.add_theme_color_override("font_color",Color("#ffcf88")); content.add_child(message)
@@ -251,7 +252,27 @@ func show_friends():
 	var panel=PanelContainer.new(); panel.custom_minimum_size=Vector2(620,500); panel.add_theme_stylebox_override("panel",panel_style(Color("#0d2437ee"),Color("#d9a957"))); root.add_child(panel)
 	content=VBoxContainer.new(); content.add_theme_constant_override("separation",10); panel.add_child(content); add_title("FRIENDS",28,Color("#ffe2a0"))
 	var message=Label.new(); message.add_theme_color_override("font_color",Color("#ffcf88")); content.add_child(message)
+	var lookup_row=HBoxContainer.new(); content.add_child(lookup_row); var lookup=LineEdit.new(); lookup.placeholder_text="Find a player by 7-digit User ID"; lookup.size_flags_horizontal=Control.SIZE_EXPAND_FILL; lookup_row.add_child(lookup); var find=Button.new(); find.text="VIEW PROFILE"; lookup_row.add_child(find); var add_by_id=Button.new(); add_by_id.text="ADD"; lookup_row.add_child(add_by_id)
+	find.pressed.connect(func():
+		var result=auth.find_account_by_user_id(lookup.text)
+		if result.is_empty(): message.text="No player was found for that User ID."
+		else: message.text="%s  •  ID %s" % [result.username,auth.format_user_id(result.user_id)]
+	)
+	add_by_id.pressed.connect(func():
+		var result=auth.find_account_by_user_id(lookup.text)
+		if result.is_empty(): message.text="No player was found for that User ID."
+		else: message.text=social.send_friend_request("%s (%s)" % [result.username,auth.format_user_id(result.user_id)]).message
+	)
 	var add_row=HBoxContainer.new(); content.add_child(add_row); var name=LineEdit.new(); name.placeholder_text="Player name"; name.size_flags_horizontal=Control.SIZE_EXPAND_FILL; add_row.add_child(name); var add=Button.new(); add.text="ADD FRIEND"; add.pressed.connect(func(): var result=social.add_friend(name.text); name.text=""; message.text=result.message; show_friends()); add_row.add_child(add)
+	var requests_title=Label.new(); requests_title.text="FRIEND REQUESTS"; requests_title.add_theme_font_size_override("font_size",16); requests_title.add_theme_color_override("font_color",Color("#ffe2a0")); content.add_child(requests_title)
+	for request in social.friend_requests:
+		var request_row=HBoxContainer.new(); var request_label=Label.new(); request_label.text=("Incoming from " if request.direction=="incoming" else "Pending to ")+str(request.from if request.direction=="incoming" else request.target); request_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL; request_row.add_child(request_label)
+		if request.direction=="incoming":
+			var accept=Button.new(); accept.text="ACCEPT"; accept.pressed.connect(func(): social.accept_friend_request(request.id); show_friends()); request_row.add_child(accept)
+			var decline=Button.new(); decline.text="REFUSE"; decline.pressed.connect(func(): social.decline_friend_request(request.id); show_friends()); request_row.add_child(decline)
+		else:
+			var pending=Label.new(); pending.text="PENDING"; pending.add_theme_color_override("font_color",Color("#ffe2a0")); request_row.add_child(pending)
+		content.add_child(request_row)
 	for friend in social.friends:
 		var row=HBoxContainer.new(); var label=Label.new(); label.text="●  %s  •  Online" % friend; label.add_theme_color_override("font_color",Color("#13d99b")); label.size_flags_horizontal=Control.SIZE_EXPAND_FILL; row.add_child(label); var chat=Button.new(); chat.text="MESSAGE"; chat.pressed.connect(func(): show_messages_to(str(friend))); row.add_child(chat); content.add_child(row)
 	add_button("BACK TO COMMUNITY",show_home)

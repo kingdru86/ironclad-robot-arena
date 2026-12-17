@@ -19,16 +19,16 @@ func register(username:String, password:String) -> Dictionary:
 	username=username.strip_edges()
 	if username.length() < 3 or password.length() < 6:
 		return {"ok":false,"message":"Use a username of 3+ characters and password of 6+ characters."}
-	var accounts=_read_json(STORE_PATH)
+	var accounts=_read_accounts()
 	if accounts.has(username.to_lower()):
 		return {"ok":false,"message":"That username is already registered."}
-	accounts[username.to_lower()]={"username":username,"password_hash":password.sha256_text(),"created_at":Time.get_unix_time_from_system()}
+	accounts[username.to_lower()]={"username":username,"user_id":_generate_user_id(accounts),"password_hash":password.sha256_text(),"created_at":Time.get_unix_time_from_system()}
 	if not _write_json(STORE_PATH,accounts):
 		return {"ok":false,"message":"Unable to save account data on this device."}
 	return login(username,password)
 
 func login(username:String, password:String, remember_username:bool=false, remember_device:bool=false) -> Dictionary:
-	var accounts=_read_json(STORE_PATH)
+	var accounts=_read_accounts()
 	var key=username.strip_edges().to_lower()
 	if not accounts.has(key) or accounts[key].get("password_hash","") != password.sha256_text():
 		return {"ok":false,"message":"Invalid username or password."}
@@ -42,6 +42,21 @@ func login(username:String, password:String, remember_username:bool=false, remem
 	_save_preferences()
 	auth_changed.emit(account)
 	return {"ok":true,"message":"Signed in as %s." % account.username}
+
+func format_user_id(user_id:String) -> String:
+	user_id=str(user_id)
+	return user_id.substr(0,3)+"-"+user_id.substr(3,4) if user_id.length()==7 else user_id
+
+func get_user_id() -> String:
+	return str(account.get("user_id",""))
+
+func find_account_by_user_id(value:String) -> Dictionary:
+	var requested=value.replace("-","").strip_edges()
+	if requested.length()!=7 or not requested.is_valid_int(): return {}
+	for record in _read_accounts().values():
+		if str(record.get("user_id",""))==requested:
+			return {"username":record.get("username",""),"user_id":requested,"created_at":record.get("created_at",0)}
+	return {}
 
 func get_remembered_username() -> String:
 	return remembered_username
@@ -88,13 +103,49 @@ func restore_session() -> bool:
 	var saved=_read_json(SESSION_PATH)
 	if saved.is_empty() or int(saved.get("expires_at",0)) < Time.get_unix_time_from_system():
 		return false
-	var accounts=_read_json(STORE_PATH)
+	var accounts=_read_accounts()
 	var key=str(saved.get("username","")).to_lower()
 	if not accounts.has(key): return false
 	account=accounts[key]; session_token=str(saved.get("token","")); auth_changed.emit(account); return true
 
 func is_authenticated() -> bool:
 	return not account.is_empty() and not session_token.is_empty()
+
+func _read_accounts() -> Dictionary:
+	var accounts=_read_json(STORE_PATH)
+	var used:Dictionary={}
+	var changed=false
+	for key in accounts.keys():
+		var record:Dictionary=accounts[key]
+		var id=str(record.get("user_id",""))
+		if not _valid_user_id(id) or used.has(id):
+			id=_generate_user_id(accounts,used)
+			record["user_id"]=id
+			accounts[key]=record
+			changed=true
+		used[id]=true
+	if changed: _write_json(STORE_PATH,accounts)
+	return accounts
+
+func _generate_user_id(accounts:Dictionary, reserved:Dictionary={}) -> String:
+	var used:Dictionary=reserved.duplicate()
+	for record in accounts.values(): used[str(record.get("user_id",""))]=true
+	var rng=RandomNumberGenerator.new(); rng.randomize()
+	while true:
+		var digits=["0","1","2","3","4","5","6","7","8","9"]
+		digits.shuffle()
+		if digits[0]=="0": continue
+		var candidate="".join(digits.slice(0,7))
+		if not used.has(candidate): return candidate
+	return ""
+
+func _valid_user_id(value:String) -> bool:
+	if value.length()!=7 or value[0]=="0" or not value.is_valid_int(): return false
+	var seen:Dictionary={}
+	for digit in value:
+		if seen.has(digit): return false
+		seen[digit]=true
+	return true
 
 func _load_preferences():
 	var prefs=_read_json(PREFS_PATH)

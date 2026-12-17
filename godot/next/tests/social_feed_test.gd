@@ -16,7 +16,20 @@ func _initialize():
 	assert(not social.has_game("ironclad-new-world"))
 	assert(social.add_friend("Nova").ok)
 	assert(not social.add_friend("Nova").ok)
-	assert(social.send_message("Nova","Meet at Foundry City.").ok)
+	assert("Nova" not in social.friends)
+	assert(social.receive_friend_request("Riley").ok)
+	var incoming_id=""
+	for request in social.friend_requests:
+		if request.direction=="incoming": incoming_id=request.id
+	assert(social.accept_friend_request(incoming_id).ok)
+	assert("Riley" in social.friends)
+	assert(social.receive_friend_request("Refuser").ok)
+	var refuse_id=""
+	for request in social.friend_requests:
+		if request.from=="Refuser": refuse_id=request.id
+	assert(social.decline_friend_request(refuse_id).ok)
+	assert("Refuser" not in social.friends)
+	assert(social.send_message("Riley","Meet at Foundry City.").ok)
 	assert(social.messages.size()==1)
 	print("Social feed visibility contract OK")
 	quit()
