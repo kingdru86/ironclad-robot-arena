@@ -19,7 +19,8 @@ func register(username:String, password:String) -> Dictionary:
 	if accounts.has(username.to_lower()):
 		return {"ok":false,"message":"That username is already registered."}
 	accounts[username.to_lower()]={"username":username,"password_hash":password.sha256_text(),"created_at":Time.get_unix_time_from_system()}
-	_write_json(STORE_PATH,accounts)
+	if not _write_json(STORE_PATH,accounts):
+		return {"ok":false,"message":"Unable to save account data on this device."}
 	return login(username,password)
 
 func login(username:String, password:String) -> Dictionary:
@@ -29,7 +30,9 @@ func login(username:String, password:String) -> Dictionary:
 		return {"ok":false,"message":"Invalid username or password."}
 	account=accounts[key]
 	session_token= "%s-%s" % [str(Time.get_unix_time_from_system()),str(randi())]
-	_write_json(SESSION_PATH,{"token":session_token,"username":account.username,"expires_at":Time.get_unix_time_from_system()+2592000})
+	if not _write_json(SESSION_PATH,{"token":session_token,"username":account.username,"expires_at":Time.get_unix_time_from_system()+2592000}):
+		account={}; session_token=""
+		return {"ok":false,"message":"Unable to save the login session on this device."}
 	auth_changed.emit(account)
 	return {"ok":true,"message":"Signed in as %s." % account.username}
 
@@ -64,4 +67,7 @@ func _read_json(path:String) -> Dictionary:
 
 func _write_json(path:String, value:Dictionary):
 	var file=FileAccess.open(path,FileAccess.WRITE)
+	if file==null:
+		return false
 	file.store_string(JSON.stringify(value))
+	return true

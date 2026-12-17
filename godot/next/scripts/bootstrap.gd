@@ -121,8 +121,9 @@ func show_register():
 	add_title("CREATE IRONCLAD ACCOUNT",23,Color("#ffe2a0"))
 	var user=LineEdit.new(); user.placeholder_text="Username"; user.custom_minimum_size.y=42; content.add_child(user)
 	var passcode=LineEdit.new(); passcode.placeholder_text="Password (6+ characters)"; passcode.secret=true; passcode.custom_minimum_size.y=42; content.add_child(passcode)
+	var confirm=LineEdit.new(); confirm.placeholder_text="Confirm password"; confirm.secret=true; confirm.custom_minimum_size.y=42; content.add_child(confirm)
 	var message=Label.new(); message.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; message.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART; message.add_theme_color_override("font_color",Color("#ffcf88")); content.add_child(message)
-	var create=Button.new(); create.text="CREATE ACCOUNT"; create.custom_minimum_size.y=44; create.pressed.connect(func(): var result=auth.register(user.text,passcode.text); message.text=result.message; if result.ok: show_home()); content.add_child(create)
+	var create=Button.new(); create.text="CREATE ACCOUNT"; create.custom_minimum_size.y=44; create.pressed.connect(func(): if passcode.text!=confirm.text: message.text="Passwords do not match."; return; var result=auth.register(user.text,passcode.text); message.text=result.message; if result.ok: show_home()); content.add_child(create)
 	add_button("BACK TO SIGN IN",show_login)
 
 func show_reset_password():
