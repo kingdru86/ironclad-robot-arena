@@ -9,7 +9,7 @@ signal update_applied(version:String)
 signal update_failed(reason:String)
 
 const CURRENT_VERSION := "0.1.0"
-const MANIFEST_URL := "https://raw.githubusercontent.com/kingdru86/ironclad-robot-arena/development/godot-core/updates/update.json"
+const MANIFEST_URL := "https://github.com/kingdru86/ironclad-robot-arena/releases/download/development-latest/update.json"
 const DOWNLOAD_DIR := "user://updates"
 
 var request:HTTPRequest

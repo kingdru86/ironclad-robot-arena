@@ -1,0 +1,47 @@
+name: Publish development content update
+
+on:
+  push:
+    branches: [development/godot-core]
+
+permissions:
+  contents: write
+
+jobs:
+  build-content-pack:
+    runs-on: ubuntu-latest
+    container: barichello/godot-ci:4.4.1
+    steps:
+      - uses: actions/checkout@v4
+      - name: Export resource pack
+        run: godot --headless --path godot/next --export-pack Android /tmp/content.pck
+      - name: Create update manifest
+        shell: bash
+        run: |
+          VERSION="0.1.${GITHUB_RUN_NUMBER}"
+          SHA256="$(sha256sum /tmp/content.pck | cut -d' ' -f1)"
+          printf '{"product":"ironclad-new-world","version":"%s","content_url":"https://github.com/kingdru86/ironclad-robot-arena/releases/download/development-latest/content.pck","sha256":"%s"}\n' "$VERSION" "$SHA256" > /tmp/update.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: development-content
+          path: |
+            /tmp/content.pck
+            /tmp/update.json
+
+  publish:
+    needs: build-content-pack
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: development-content
+          path: release-assets
+      - name: Publish rolling development release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: development-latest
+          name: Ironclad development latest
+          prerelease: true
+          make_latest: false
+          files: release-assets/*
+          body: Automatically generated from the latest development/godot-core push.

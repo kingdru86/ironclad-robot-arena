@@ -1,8 +1,13 @@
 # Client content updates
 
-The Godot client checks `update.json` on startup (and from Settings). Publish a
-new Godot resource pack (`.pck`; a resource-pack-compatible ZIP also works) and
-replace the manifest values:
+The Godot client checks the rolling `development-latest` GitHub Release
+manifest on startup (and from Settings). Every push to
+`development/godot-core` runs `.github/workflows/content-update.yml`, exports a
+resource pack, calculates its digest, and replaces that rolling release. The
+client then downloads it on the next reload without an APK reinstall.
+
+For manual publishing, use a Godot resource pack (`.pck`; a
+resource-pack-compatible ZIP also works) and replace the manifest values:
 
 - `version`: increasing semantic version, for example `0.1.1`.
 - `content_url`: HTTPS URL to the package, normally a GitHub Release asset.
