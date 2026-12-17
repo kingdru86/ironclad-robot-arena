@@ -8,24 +8,30 @@ var clients:Array[Dictionary] = []
 var accounts:Dictionary = {}
 var path := ""
 var port := 8080
+var credentials := preload("auth_crypto.gd").new()
+var login_attempts:Dictionary={}
 
 func start() -> bool:
 	randomize()
 	path = OS.get_environment("DATA_DIR") if OS.has_environment("DATA_DIR") else "user://"
 	DirAccess.make_dir_recursive_absolute(path)
-	_load()
+	if not _load(): return false
 	port = int(OS.get_environment("HTTP_PORT")) if OS.has_environment("HTTP_PORT") else 8080
 	return listener.listen(port) == OK
 
 func _process(_delta):
 	while listener.is_connection_available():
-		clients.append({"socket":listener.take_connection(), "buffer":PackedByteArray(), "started":Time.get_ticks_msec()})
+		var incoming=listener.take_connection()
+		if clients.size()>=64: incoming.disconnect_from_host(); continue
+		clients.append({"socket":incoming, "buffer":PackedByteArray(), "started":Time.get_ticks_msec()})
 	for client in clients.duplicate():
 		var socket:StreamPeerTCP = client.socket
 		if socket.get_status() == StreamPeerTCP.STATUS_NONE:
 			clients.erase(client); continue
 		if socket.get_available_bytes() > 0:
-			client.buffer.append_array(socket.get_data(socket.get_available_bytes())[1])
+			client.buffer.append_array(socket.get_data(mini(socket.get_available_bytes(),65537))[1])
+		if client.buffer.size()>65536:
+			_reply(socket,413,{"ok":false,"error":"Request too large."}); clients.erase(client); continue
 		if _handle(client): clients.erase(client)
 		elif Time.get_ticks_msec() - int(client.started) > 10000:
 			clients.erase(client); socket.disconnect_from_host()
@@ -39,14 +45,20 @@ func _handle(client:Dictionary) -> bool:
 	var request := lines[0].split(" ")
 	if request.size() < 2: return _reply(client.socket, 400, {"ok":false,"error":"bad request"})
 	var length := 0
+	var length_seen:=false
 	for line in lines:
-		if line.to_lower().begins_with("content-length:"): length = int(line.substr(line.find(":") + 1).strip_edges())
+		if line.to_lower().begins_with("transfer-encoding:"): return _reply(client.socket,400,{"ok":false,"error":"Unsupported transfer encoding."})
+		if line.to_lower().begins_with("content-length:"):
+			var value:=line.substr(line.find(":")+1).strip_edges()
+			if length_seen or not value.is_valid_int() or int(value)<0 or int(value)>60000: return _reply(client.socket,400,{"ok":false,"error":"Invalid content length."})
+			length_seen=true; length=int(value)
 	var body := raw.substr(split + 4)
 	if body.to_utf8_buffer().size() < length: return false
 	var json:Dictionary = {}
 	if not body.is_empty():
 		var parsed = JSON.parse_string(body)
-		if parsed is Dictionary: json = parsed
+		if not parsed is Dictionary: return _reply(client.socket,400,{"ok":false,"error":"JSON object required."})
+		json = parsed
 	var result := _route(request[0], request[1], lines, json)
 	return _reply(client.socket, int(result.code), result.body)
 
@@ -63,19 +75,31 @@ func _route(method:String, endpoint:String, headers:PackedStringArray, body:Dict
 		if not name.is_valid_ascii_identifier() or name.length() < 3 or name.length() > 24 or password.length() < 8: return {"code":400,"body":{"ok":false,"error":"Use a valid username and an 8+ character password."}}
 		if accounts.has(name): return {"code":409,"body":{"ok":false,"error":"Username is already registered."}}
 		accounts[name] = {"username":name,"user_id":_new_user_id(),"password":_hash_password(password),"status":"","bio":"","privacy":"public","friends":[],"requests":[],"characters":[]}
-		accounts[name].user_level = 40 if name == OS.get_environment("OWNER_USERNAME").strip_edges().to_lower() else 10
-		_save(); return _login(name)
+		accounts[name].user_level = 10
+		if not _save():
+			accounts.erase(name)
+			return {"code":503,"body":{"ok":false,"error":"Account storage unavailable."}}
+		return _login(name)
 	if endpoint == "/v1/auth/login" and method == "POST":
 		var name := str(body.get("username", "")).strip_edges().to_lower()
+		var attempts:Dictionary=login_attempts.get(name,{"count":0,"until":0})
+		if Time.get_unix_time_from_system()>float(attempts.until): attempts={"count":0,"until":Time.get_unix_time_from_system()+60}
+		if int(attempts.count)>=5: return {"code":429,"body":{"ok":false,"error":"Too many login attempts. Try again in one minute."}}
+		attempts.count+=1; login_attempts[name]=attempts
 		if not accounts.has(name) or not _verify_password(str(body.get("password", "")), str(accounts[name].get("password", ""))): return {"code":401,"body":{"ok":false,"error":"Invalid username or password."}}
-		if not str(accounts[name].password).contains(":"):
+		if not str(accounts[name].password).begins_with("pbkdf2-sha256$"):
 			accounts[name].password = _hash_password(str(body.get("password", ""))); _save()
+		login_attempts.erase(name)
 		return _login(name)
 	if endpoint == "/v1/auth/session" and username != "": return {"code":200,"body":{"ok":true,"account":_public_account(accounts[username])}}
 	if username == "": return {"code":401,"body":{"ok":false,"error":"Session required."}}
 	var account:Dictionary = accounts[username]
 	if endpoint == "/v1/auth/logout":
-		account.token = ""; account.token_expires = 0; _save()
+		var previous=account.duplicate(true)
+		account.token_hash = ""; account.token_expires = 0
+		if not _save():
+			accounts[username]=previous
+			return {"code":503,"body":{"ok":false,"error":"Session storage unavailable."}}
 		return {"code":200,"body":{"ok":true}}
 	if endpoint == "/v1/admin/accounts" and method == "GET":
 		if int(account.get("user_level", 10)) < 40: return {"code":403,"body":{"ok":false,"error":"Administrator permission required."}}
@@ -126,13 +150,18 @@ func _route(method:String, endpoint:String, headers:PackedStringArray, body:Dict
 	return {"code":404,"body":{"ok":false,"error":"Not found."}}
 
 func _login(name:String) -> Dictionary:
-	var token := (name + str(Time.get_ticks_usec()) + str(randi())).sha256_text()
-	accounts[name].token = token; accounts[name].token_expires = Time.get_unix_time_from_system() + 2592000; _save()
+	var token := credentials.token()
+	var previous=accounts[name].duplicate(true)
+	accounts[name].token_hash = token.sha256_text(); accounts[name].erase("token"); accounts[name].token_expires = Time.get_unix_time_from_system() + 2592000
+	if not _save():
+		accounts[name]=previous
+		return {"code":503,"body":{"ok":false,"error":"Session storage unavailable."}}
 	return {"code":200,"body":{"ok":true,"token":token,"account":_public_account(accounts[name])}}
 
 func _user_for_token(token:String) -> String:
+	if token.length()!=64 or not token.is_valid_hex_number(): return ""
 	for name in accounts:
-		if str(accounts[name].get("token", "")) == token and int(accounts[name].get("token_expires", 0)) > Time.get_unix_time_from_system(): return name
+		if str(accounts[name].get("token_hash", "")) == token.sha256_text() and int(accounts[name].get("token_expires", 0)) > Time.get_unix_time_from_system(): return name
 	return ""
 
 func _new_user_id() -> String:
@@ -148,10 +177,10 @@ func _new_user_id() -> String:
 	return "000-0000"
 
 func _hash_password(password:String) -> String:
-	var salt := (str(Time.get_ticks_usec()) + str(randi()) + str(randi())).sha256_text().substr(0, 32)
-	return salt + ":" + (salt + password).sha256_text()
+	return credentials.hash_password(password)
 
 func _verify_password(password:String, encoded:String) -> bool:
+	if encoded.begins_with("pbkdf2-sha256$"): return credentials.verify(password,encoded)
 	if encoded.contains(":"):
 		var salt := encoded.get_slice(":", 0)
 		return encoded == salt + ":" + (salt + password).sha256_text()
@@ -162,6 +191,9 @@ func _verify_password(password:String, encoded:String) -> bool:
 func _resolve_user(value:String) -> String:
 	var needle := value.strip_edges().to_lower()
 	for name in accounts:
+		# Old bearer tokens were generated with a predictable PRNG. Require sign-in.
+		if accounts[name].has("token"):
+			accounts[name].erase("token"); accounts[name].token_expires=0
 		if name == needle or str(accounts[name].get("user_id", "")).to_lower() == needle: return name
 	return ""
 
@@ -194,18 +226,28 @@ func _reply(socket:StreamPeerTCP, code:int, body:Dictionary) -> bool:
 	var response := "HTTP/1.1 %d OK\r\nContent-Type: application/json\r\nContent-Length: %d\r\nAccess-Control-Allow-Origin: *\r\nAccess-Control-Allow-Headers: Content-Type, Authorization\r\nConnection: close\r\n\r\n%s" % [code, text.to_utf8_buffer().size(), text]
 	socket.put_data(response.to_utf8_buffer()); socket.disconnect_from_host(); return true
 
-func _load():
+func _load() -> bool:
+	if not FileAccess.file_exists(path.path_join("accounts.json")): return true
 	var file := FileAccess.open(path.path_join("accounts.json"), FileAccess.READ)
-	if file:
-		var parsed=JSON.parse_string(file.get_as_text())
-		if parsed is Dictionary: accounts=parsed
+	if not file: return false
+	var parser:=JSON.new()
+	if parser.parse(file.get_as_text())!=OK: return false
+	var parsed=parser.data
+	if not parsed is Dictionary: return false
+	accounts=parsed
 	for name in accounts:
+		if not accounts[name] is Dictionary: return false
 		if not accounts[name].has("user_level"): accounts[name].user_level=10
 		if not accounts[name].has("user_id"): accounts[name].user_id=_new_user_id()
 		if not accounts[name].has("friends"): accounts[name].friends=[]
 		if not accounts[name].has("requests"): accounts[name].requests=[]
 		if not accounts[name].has("privacy"): accounts[name].privacy="public"
+	return true
 
-func _save():
+func _save() -> bool:
 	var file:=FileAccess.open(path.path_join("accounts.json.tmp"),FileAccess.WRITE)
-	if file: file.store_string(JSON.stringify(accounts)); file.close(); DirAccess.rename_absolute(path.path_join("accounts.json.tmp"),path.path_join("accounts.json"))
+	if not file: return false
+	file.store_string(JSON.stringify(accounts)); file.flush()
+	var success:=file.get_error()==OK
+	file.close()
+	return success and DirAccess.rename_absolute(path.path_join("accounts.json.tmp"),path.path_join("accounts.json"))==OK

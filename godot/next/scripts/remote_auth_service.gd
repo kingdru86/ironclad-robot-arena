@@ -9,6 +9,7 @@ var account:Dictionary={}
 var session_token := ""
 var request:HTTPRequest
 var pending_path := ""
+var queued_requests:Array[Dictionary]=[]
 
 func _init():
 	var cfg=ConfigFile.new()
@@ -60,27 +61,43 @@ func set_account_level(user_id:String, user_level:int):
 	_request("/v1/admin/account/level",{"user_id":user_id,"user_level":user_level},true)
 
 func _request(path:String,body:Dictionary,authorized:=false,method:=HTTPClient.METHOD_POST):
-	if request!=null and is_instance_valid(request): request.queue_free()
+	if request!=null and is_instance_valid(request):
+		queued_requests.append({"path":path,"body":body,"authorized":authorized,"method":method})
+		return
 	request=HTTPRequest.new(); add_child(request); request.request_completed.connect(_response)
+	request.timeout=30.0
 	pending_path=path
 	var headers=PackedStringArray(["Content-Type: application/json"])
 	if authorized: headers.append("Authorization: Bearer "+session_token)
 	var result=request.request(api_url+path,headers,method,JSON.stringify(body) if method!=HTTPClient.METHOD_GET else "")
-	if result!=OK: completed.emit({"ok":false,"message":"Authentication server is unavailable."})
+	if result!=OK:
+		request.queue_free(); request=null
+		completed.emit({"ok":false,"path":path,"message":"Authentication server is unavailable."})
+		call_deferred("_next_request")
 
 func _response(result:int,status:int,_headers:PackedStringArray,body:PackedByteArray):
 	if request!=null: request.queue_free(); request=null
+	call_deferred("_next_request")
 	var parsed=JSON.parse_string(body.get_string_from_utf8())
+	if status==401:
+		session_token=""; account={}; _save_session()
 	if result!=HTTPRequest.RESULT_SUCCESS or status<200 or status>=300 or not parsed is Dictionary:
-		completed.emit({"ok":false,"message":"Authentication server request failed (%s)." % status}); return
+		var message=str(parsed.get("error","Authentication server request failed (%s)." % status)) if parsed is Dictionary else "Authentication server request failed (%s)." % status
+		completed.emit({"ok":false,"path":pending_path,"status":status,"message":message}); return
 	if pending_path=="/v1/auth/session" and not bool(parsed.get("ok",false)):
 		session_token=""; account={}; _save_session()
 	if parsed.get("token","")!="": session_token=str(parsed.token); account=parsed.get("account",{}); _save_session()
+	elif parsed.has("account") and pending_path=="/v1/auth/session": account=parsed.account
 	if pending_path=="/v1/auth/logout": session_token=""; account={}; _save_session()
 	var result_payload:Dictionary={"ok":bool(parsed.get("ok",false)),"message":"Server authentication complete." if parsed.get("ok",false) else str(parsed.get("error","Authentication failed.")),"account":account,"path":pending_path}
 	for key in ["profile","friends","requests","characters","accepted","accounts"]:
 		if parsed.has(key): result_payload[key]=parsed[key]
 	completed.emit(result_payload)
+
+func _next_request():
+	if request!=null or queued_requests.is_empty(): return
+	var next:Dictionary=queued_requests.pop_front()
+	_request(next.path,next.body,next.authorized,next.method)
 
 func _save_session():
 	var cfg=ConfigFile.new(); cfg.set_value("session","token",session_token); cfg.set_value("session","api_url",api_url); cfg.save(SESSION_PREFS)

@@ -338,6 +338,7 @@ func show_social_section(title:String, description:String):
 
 func sign_out():
 	social.set_presence("offline")
+	remote_auth.logout()
 	auth.logout()
 	show_title()
 

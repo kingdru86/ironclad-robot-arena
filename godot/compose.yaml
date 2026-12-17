@@ -6,7 +6,6 @@ services:
     environment:
       PORT: "${PORT:-7400}"
       HTTP_PORT: "${HTTP_PORT:-8080}"
-      OWNER_USERNAME: "${OWNER_USERNAME:-}"
     ports:
       - "${BIND_IP:-127.0.0.1}:${PORT:-7400}:${PORT:-7400}/udp"
       - "${BIND_IP:-127.0.0.1}:${HTTP_PORT:-8080}:${HTTP_PORT:-8080}/tcp"
