@@ -185,7 +185,11 @@ func show_home():
 	var online=Label.new(); online.text="●  Online"; online.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; online.add_theme_font_size_override("font_size",16); online.add_theme_color_override("font_color",Color("#13d99b")); left_box.add_child(online)
 	left_box.add_child(HSeparator.new())
 	for item in ["HOME","PROFILE","FRIENDS","GROUPS","EVENTS","GAMES","SETTINGS"]:
-		var nav_button=Button.new(); nav_button.text=item; nav_button.alignment=HORIZONTAL_ALIGNMENT_LEFT; nav_button.custom_minimum_size.y=42; nav_button.add_theme_font_size_override("font_size",16); nav_button.add_theme_stylebox_override("normal",control_style(Color("#12344400"),Color("#12344400"),6,0)); left_box.add_child(nav_button)
+		var nav_button=Button.new(); nav_button.text=item; nav_button.alignment=HORIZONTAL_ALIGNMENT_LEFT; nav_button.custom_minimum_size.y=42; nav_button.add_theme_font_size_override("font_size",16); nav_button.add_theme_stylebox_override("normal",control_style(Color("#12344400"),Color("#12344400"),6,0));
+		if item=="GAMES":
+			nav_button.tooltip_text="Open the Ironclad game shelf"
+			nav_button.pressed.connect(show_game_selection)
+		left_box.add_child(nav_button)
 	var logout=Button.new(); logout.text="LOG OUT"; logout.custom_minimum_size.y=42; logout.pressed.connect(show_title); left_box.add_child(logout)
 
 	# Center feed: composer and posts.

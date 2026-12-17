@@ -12,6 +12,21 @@ func _verify():
 	await process_frame
 	get_root().get_node("SocialLayoutApp").show_home()
 	await process_frame
-	assert(get_root().get_node("SocialLayoutApp").screen==get_root().get_node("SocialLayoutApp").Screen.HOME)
+	var app=get_root().get_node("SocialLayoutApp")
+	assert(app.screen==app.Screen.HOME)
+	var games=find_button(app,"GAMES")
+	assert(games!=null)
+	games.emit_signal("pressed")
+	await process_frame
+	assert(app.screen==app.Screen.GAME_SELECT)
 	print("Social three-column layout contract OK")
 	quit()
+
+func find_button(node:Node, label:String):
+	if node is Button and node.text==label:
+		return node
+	for child in node.get_children():
+		var found=find_button(child,label)
+		if found!=null:
+			return found
+	return null
