@@ -9,8 +9,13 @@ var enemies = []
 var drops = []
 var elapsed = 0.0
 var tick = 0
+@onready var auth_http:Node = $AuthHttp
 
 func _ready():
+	if not auth_http.start():
+		push_error("Failed to start HTTP auth service")
+		get_tree().quit(1)
+		return
 	if DirAccess.dir_exists_absolute("res://plugins"):
 		for file in DirAccess.get_files_at("res://plugins"):
 			if file.ends_with(".gd") and not bus.register(load("res://plugins/"+file).new()):
@@ -25,7 +30,7 @@ func _ready():
 	multiplayer.peer_disconnected.connect(disconnect_pilot)
 	for pos in [Vector2i(6,8),Vector2i(12,5),Vector2i(11,13)]:
 		enemies.append({pos=pos, spawn=pos, hp=3, wake=0})
-	print("Arena ready ", port)
+	print("Arena ready ", port, " HTTP auth ", auth_http.port)
 	for address in IP.get_local_addresses():
 		if address.contains(".") and not address.contains(":") and not address.begins_with("127."):
 			print("LAN endpoint candidate ",address,"  UDP ",port)

@@ -35,6 +35,18 @@ func load_profile():
 func save_profile(status:String,bio:String):
 	_request("/v1/profile",{"status":status,"bio":bio},true)
 
+func list_friends():
+	_request("/v1/friends",{},true,HTTPClient.METHOD_GET)
+
+func send_friend_request(user_id:String):
+	_request("/v1/friends/request",{"user_id":user_id},true)
+
+func list_characters():
+	_request("/v1/characters",{},true,HTTPClient.METHOD_GET)
+
+func create_character(name:String,class_name:String,payload:Dictionary={}):
+	_request("/v1/characters",{"name":name,"class":class_name,"payload":payload},true)
+
 func _request(path:String,body:Dictionary,authorized:=false,method:=HTTPClient.METHOD_POST):
 	if request!=null and is_instance_valid(request): request.queue_free()
 	request=HTTPRequest.new(); add_child(request); request.request_completed.connect(_response)
