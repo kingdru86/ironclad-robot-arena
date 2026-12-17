@@ -1,0 +1,121 @@
+class_name IroncladUpdateService
+extends Node
+
+## Safe, optional content updater. It applies signed-by-hash Godot resource packs
+## without replacing the Android executable. APK updates remain installer-driven.
+signal status_changed(message:String)
+signal update_available(version:String)
+signal update_applied(version:String)
+signal update_failed(reason:String)
+
+const CURRENT_VERSION := "0.1.0"
+const MANIFEST_URL := "https://raw.githubusercontent.com/kingdru86/ironclad-robot-arena/development/godot-core/updates/update.json"
+const DOWNLOAD_DIR := "user://updates"
+
+var request:HTTPRequest
+var manifest:Dictionary = {}
+var downloading := false
+
+func check_for_updates() -> void:
+	if request != null and is_instance_valid(request):
+		return
+	request = HTTPRequest.new()
+	add_child(request)
+	request.request_completed.connect(_manifest_received)
+	status_changed.emit("Checking for client content updates…")
+	var result=request.request(MANIFEST_URL)
+	if result != OK:
+		_fail("Unable to contact the update service.")
+
+func _manifest_received(result:int, response_code:int, _headers:PackedStringArray, body:PackedByteArray) -> void:
+	_cleanup_request()
+	if result != HTTPRequest.RESULT_SUCCESS or response_code < 200 or response_code >= 300:
+		_fail("Update service returned no usable manifest.")
+		return
+	var parsed=JSON.parse_string(body.get_string_from_utf8())
+	if not parsed is Dictionary or not _valid_manifest(parsed):
+		_fail("Update manifest is invalid.")
+		return
+	manifest=parsed
+	var version=str(manifest.version)
+	if version == CURRENT_VERSION or not _is_newer(version,CURRENT_VERSION):
+		status_changed.emit("Client content is up to date.")
+		return
+	update_available.emit(version)
+	status_changed.emit("Content update %s is ready. Downloading…" % version)
+	_download_pack()
+
+func _download_pack() -> void:
+	var url=str(manifest.get("content_url",""))
+	if url.is_empty():
+		_fail("Update is available but has no content package.")
+		return
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(DOWNLOAD_DIR))
+	request=HTTPRequest.new()
+	add_child(request)
+	request.request_completed.connect(_pack_received)
+	downloading=true
+	var result=request.request(url)
+	if result != OK:
+		downloading=false
+		_fail("Unable to download the content package.")
+
+func _pack_received(result:int, response_code:int, _headers:PackedStringArray, body:PackedByteArray) -> void:
+	_cleanup_request()
+	downloading=false
+	if result != HTTPRequest.RESULT_SUCCESS or response_code < 200 or response_code >= 300:
+		_fail("Content package download failed.")
+		return
+	var expected=str(manifest.get("sha256",""))
+	if expected.is_empty() or _sha256(body) != expected.to_lower():
+		_fail("Content package verification failed.")
+		return
+	var version=str(manifest.version)
+	var path="%s/content-%s.pck" % [DOWNLOAD_DIR,version]
+	var file=FileAccess.open(path,FileAccess.WRITE)
+	if file == null:
+		_fail("Unable to store the content package.")
+		return
+	file.store_buffer(body)
+	file.close()
+	if not ProjectSettings.load_resource_pack(path,true):
+		_fail("Godot rejected the content package.")
+		return
+	status_changed.emit("Update installed. Restarting client…")
+	update_applied.emit(version)
+	get_tree().reload_current_scene()
+
+func _valid_manifest(value:Dictionary) -> bool:
+	return str(value.get("product","")) == "ironclad-new-world" and not str(value.get("version","" )).is_empty() and value.has("content_url") and value.has("sha256")
+
+func _is_newer(candidate:String, current:String) -> bool:
+	var a=_version_parts(candidate)
+	var b=_version_parts(current)
+	for index in range(3):
+		if a[index] != b[index]:
+			return a[index] > b[index]
+	return false
+
+func _version_parts(value:String) -> Array:
+	var result=[]
+	for part in value.trim_prefix("v").split("."):
+		result.append(int(part))
+	while result.size()<3:
+		result.append(0)
+	return result.slice(0,3)
+
+func _sha256(data:PackedByteArray) -> String:
+	var hash=HashingContext.new()
+	hash.start(HashingContext.HASH_SHA256)
+	hash.update(data)
+	return hash.finish().hex_encode()
+
+func _cleanup_request() -> void:
+	if request != null and is_instance_valid(request):
+		request.queue_free()
+	request=null
+
+func _fail(reason:String) -> void:
+	_cleanup_request()
+	status_changed.emit(reason)
+	update_failed.emit(reason)

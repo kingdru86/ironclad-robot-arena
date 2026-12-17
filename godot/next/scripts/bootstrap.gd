@@ -7,6 +7,7 @@ const CharacterServiceType = preload("res://scripts/character_service.gd")
 const AuthServiceType = preload("res://scripts/auth_service.gd")
 const EventBusType = preload("res://scripts/event_bus.gd")
 const ModuleManagerType = preload("res://scripts/module_manager.gd")
+const UpdateServiceType = preload("res://scripts/update_service.gd")
 
 enum Screen { TITLE, LOGIN, HOME, GAME_SELECT, SERVER, CHARACTER, GAME }
 
@@ -30,10 +31,13 @@ var characters := CharacterServiceType.new()
 var auth := AuthServiceType.new()
 var event_bus:IroncladEventBus
 var module_manager:ModuleManager
+var update_service
 
 func _ready():
 	event_bus=EventBusType.new()
 	module_manager=ModuleManagerType.new(event_bus)
+	update_service=UpdateServiceType.new()
+	add_child(update_service)
 	register_core_modules()
 	register_manifests()
 	add_child(world_root)
@@ -43,6 +47,13 @@ func _ready():
 	camera.fov = 55.0
 	add_child(ui)
 	show_title()
+	call_deferred("_check_updates_on_start")
+
+func _check_updates_on_start():
+	# Network failure is non-blocking; the client remains playable offline.
+	if DisplayServer.get_name() == "headless":
+		return
+	update_service.check_for_updates()
 
 func register_core_modules():
 	registry.register_plugin("core-ui", "0.1.0", ["ui_theme", "screen_flow"], self)
@@ -359,6 +370,10 @@ func show_settings():
 		else:
 			feedback.text="Unable to save appearance."
 	)
+	add_title("Client updates",18,appearance.accent())
+	var update_feedback=Label.new(); update_feedback.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART; update_feedback.add_theme_color_override("font_color",appearance.color_for("#c6d5dc")); content.add_child(update_feedback)
+	update_service.status_changed.connect(func(message): update_feedback.text=message)
+	var check_updates=Button.new(); check_updates.text="CHECK FOR CONTENT UPDATES"; check_updates.pressed.connect(update_service.check_for_updates); content.add_child(check_updates)
 	add_button("BACK TO COMMUNITY",show_home)
 
 func add_social_card(parent:Control, heading:String, body:String, action_text:String):
