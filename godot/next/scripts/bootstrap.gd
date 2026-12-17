@@ -175,9 +175,11 @@ func show_home():
 	if ResourceLoader.exists(artwork_path):
 		var artwork=TextureRect.new()
 		artwork.texture=load(artwork_path)
-		artwork.custom_minimum_size.y=150
+		# Keep the complete supplied header visible, including its medieval nameplate.
+		# Centered aspect fitting intentionally avoids cropping any zodiac artwork.
+		artwork.custom_minimum_size.y=180
 		artwork.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
-		artwork.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		artwork.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		page.add_child(artwork)
 	var header=HBoxContainer.new(); header.custom_minimum_size.y=70; header.add_theme_constant_override("separation",16); page.add_child(header)
 	var brand=Label.new(); brand.text="IRONCLAD"; brand.add_theme_font_size_override("font_size",34); brand.add_theme_color_override("font_color",appearance.color_for("#ffe2a0")); header.add_child(brand)
