@@ -46,6 +46,7 @@ func _ready():
 	update_service=UpdateServiceType.new()
 	add_child(update_service)
 	remote_auth=RemoteAuthServiceType.new(); add_child(remote_auth); remote_auth.completed.connect(_remote_auth_completed)
+	remote_auth.restore_session()
 	update_service.mandatory_update.connect(_show_required_update)
 	register_core_modules()
 	register_manifests()

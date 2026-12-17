@@ -4,9 +4,16 @@ extends Node
 signal completed(result:Dictionary)
 
 var api_url := str(ProjectSettings.get_setting("ironclad/api_url","http://127.0.0.1:8080"))
+const SESSION_PREFS := "user://ironclad_remote_session.cfg"
 var account:Dictionary={}
 var session_token := ""
 var request:HTTPRequest
+var pending_path := ""
+
+func _init():
+	var cfg=ConfigFile.new()
+	if cfg.load(SESSION_PREFS)==OK:
+		session_token=str(cfg.get_value("session","token","")); api_url=str(cfg.get_value("session","api_url",api_url))
 
 func request_register(username:String,password:String):
 	_request("/v1/auth/register",{"username":username,"password":password})
@@ -31,6 +38,7 @@ func save_profile(status:String,bio:String):
 func _request(path:String,body:Dictionary,authorized:=false,method:=HTTPClient.METHOD_POST):
 	if request!=null and is_instance_valid(request): request.queue_free()
 	request=HTTPRequest.new(); add_child(request); request.request_completed.connect(_response)
+	pending_path=path
 	var headers=PackedStringArray(["Content-Type: application/json"])
 	if authorized: headers.append("Authorization: Bearer "+session_token)
 	var result=request.request(api_url+path,headers,method,JSON.stringify(body) if method!=HTTPClient.METHOD_GET else "")
@@ -41,5 +49,9 @@ func _response(result:int,status:int,_headers:PackedStringArray,body:PackedByteA
 	var parsed=JSON.parse_string(body.get_string_from_utf8())
 	if result!=HTTPRequest.RESULT_SUCCESS or status<200 or status>=300 or not parsed is Dictionary:
 		completed.emit({"ok":false,"message":"Authentication server request failed (%s)." % status}); return
-	if parsed.get("token","")!="": session_token=str(parsed.token); account=parsed.get("account",{})
+	if parsed.get("token","")!="": session_token=str(parsed.token); account=parsed.get("account",{}); _save_session()
+	if pending_path=="/v1/auth/logout": session_token=""; account={}; _save_session()
 	completed.emit({"ok":bool(parsed.get("ok",false)),"message":"Server authentication complete." if parsed.get("ok",false) else str(parsed.get("error","Authentication failed.")),"account":account})
+
+func _save_session():
+	var cfg=ConfigFile.new(); cfg.set_value("session","token",session_token); cfg.set_value("session","api_url",api_url); cfg.save(SESSION_PREFS)
