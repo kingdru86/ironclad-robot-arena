@@ -50,8 +50,8 @@ func respond_friend_request(user_id:String, accept:bool):
 func list_characters():
 	_request("/v1/characters",{},true,HTTPClient.METHOD_GET)
 
-func create_character(name:String,class_name:String,payload:Dictionary={}):
-	_request("/v1/characters",{"name":name,"class":class_name,"payload":payload},true)
+func create_character(name:String,character_class:String,payload:Dictionary={}):
+	_request("/v1/characters",{"name":name,"class":character_class,"payload":payload},true)
 
 func _request(path:String,body:Dictionary,authorized:=false,method:=HTTPClient.METHOD_POST):
 	if request!=null and is_instance_valid(request): request.queue_free()
@@ -71,7 +71,7 @@ func _response(result:int,status:int,_headers:PackedStringArray,body:PackedByteA
 		session_token=""; account={}; _save_session()
 	if parsed.get("token","")!="": session_token=str(parsed.token); account=parsed.get("account",{}); _save_session()
 	if pending_path=="/v1/auth/logout": session_token=""; account={}; _save_session()
-	var result_payload:Dictionary={"ok":bool(parsed.get("ok",false)),"message":"Server authentication complete." if parsed.get("ok",false) else str(parsed.get("error","Authentication failed.")),"account":account}
+	var result_payload:Dictionary={"ok":bool(parsed.get("ok",false)),"message":"Server authentication complete." if parsed.get("ok",false) else str(parsed.get("error","Authentication failed.")),"account":account,"path":pending_path}
 	for key in ["profile","friends","requests","characters","accepted"]:
 		if parsed.has(key): result_payload[key]=parsed[key]
 	completed.emit(result_payload)

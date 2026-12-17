@@ -66,18 +66,28 @@ func _check_updates_on_start():
 	update_service.check_for_updates()
 
 func _remote_auth_completed(result:Dictionary):
-	if pending_auth_message==null: return
-	pending_auth_message.text=str(result.get("message","Authentication failed."))
-	if not result.get("ok",false): return
-	if pending_auth_mode=="register":
-		pending_auth_mode="login"
-		remote_auth.request_login(pending_auth_username,pending_auth_password)
-		pending_auth_message.text="Account created. Signing in…"
+	var path=str(result.get("path",""))
+	if path=="/v1/auth/register" and pending_auth_mode=="register":
+		if pending_auth_message!=null: pending_auth_message.text=str(result.get("message","Account creation failed."))
+		if not result.get("ok",false): return
+		pending_auth_mode="login"; remote_auth.request_login(pending_auth_username,pending_auth_password)
+		if pending_auth_message!=null: pending_auth_message.text="Account created. Signing in…"
 		return
-	auth.account=remote_auth.account
-	auth.session_token=remote_auth.session_token
-	pending_auth_message=null
-	show_home()
+	if path=="/v1/auth/login" or path=="/v1/auth/session":
+		if pending_auth_message!=null: pending_auth_message.text=str(result.get("message","Authentication failed."))
+		if not result.get("ok",false): return
+		auth.account=remote_auth.account; auth.session_token=remote_auth.session_token; pending_auth_message=null
+		show_home(); remote_auth.load_profile(); remote_auth.list_friends(); remote_auth.list_characters(); return
+	if not result.get("ok",false): return
+	if result.has("profile"): social.profile=result.profile
+	if result.has("friends"):
+		social.friends=[]; social.profiles.clear()
+		for friend in result.friends:
+			var name=str(friend.get("username","")); if name.is_empty(): continue
+			social.friends.append(name); social.profiles[name]=friend; social.presence[name]={"state":"online" if friend.get("online",false) else "offline","game":""}
+	if result.has("requests"):
+		social.friend_requests=[]
+		for request in result.requests: social.receive_friend_request(str(request.get("username",request)))
 
 func _show_required_update(version:String, _apk_url:String):
 	clear_ui()
@@ -337,7 +347,10 @@ func show_profile():
 	var status_edit=LineEdit.new(); status_edit.placeholder_text="Status"; status_edit.text=social.profile.get("status","Online"); status_edit.custom_minimum_size.y=42; content.add_child(status_edit)
 	var bio=TextEdit.new(); bio.placeholder_text="Tell the community about yourself"; bio.text=social.profile.get("bio",""); bio.custom_minimum_size.y=120; content.add_child(bio)
 	var message=Label.new(); message.add_theme_color_override("font_color",appearance.color_for("#ffcf88")); content.add_child(message)
-	var save=Button.new(); save.text="SAVE PROFILE"; save.pressed.connect(func(): message.text=social.update_profile(status_edit.text,bio.text).message); content.add_child(save); add_button("BACK TO COMMUNITY",show_home)
+	var save=Button.new(); save.text="SAVE PROFILE"; save.pressed.connect(func():
+		var result=social.update_profile(status_edit.text,bio.text); message.text=result.message
+		if result.ok and remote_auth.session_token!="": remote_auth.save_profile(status_edit.text,bio.text)
+	); content.add_child(save); add_button("BACK TO COMMUNITY",show_home)
 
 func show_player_profile(player_id:String):
 	if player_id=="You" or player_id==auth.account.get("username",""):
@@ -346,7 +359,10 @@ func show_player_profile(player_id:String):
 	var center=social_page("PLAYER PROFILE"); content=center; content.add_theme_constant_override("separation",12)
 	add_title("PLAYER PROFILE",26,appearance.color_for("#ffe2a0")); add_title(str(profile.username),23,appearance.color_for("#f2f5f3")); add_title("ID  "+str(profile.user_id),16,appearance.color_for("#ffe2a0")); add_title(social.presence_text(player_id),15,appearance.color_for("#75e5d5")); add_title(str(profile.bio),14,appearance.color_for("#c6d5dc"))
 	var message=Label.new(); message.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; message.add_theme_color_override("font_color",appearance.color_for("#ffcf88")); content.add_child(message)
-	var request=Button.new(); request.text="SEND FRIEND REQUEST"; request.disabled=player_id in social.friends; request.pressed.connect(func(): message.text=social.send_friend_request(player_id).message); content.add_child(request)
+	var request=Button.new(); request.text="SEND FRIEND REQUEST"; request.disabled=player_id in social.friends; request.pressed.connect(func():
+		var local_result=social.send_friend_request(player_id); message.text=local_result.message
+		if local_result.ok and remote_auth.session_token!="": remote_auth.send_friend_request(player_id)
+	); content.add_child(request)
 	add_button("BACK TO COMMUNITY",show_home)
 
 func show_friends():
@@ -368,8 +384,12 @@ func show_friends():
 	for request in social.friend_requests:
 		var request_row=HBoxContainer.new(); var request_label=Label.new(); request_label.text=("Incoming from " if request.direction=="incoming" else "Pending to ")+str(request.from if request.direction=="incoming" else request.target); request_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL; request_row.add_child(request_label)
 		if request.direction=="incoming":
-			var accept=Button.new(); accept.text="ACCEPT"; accept.pressed.connect(func(): social.accept_friend_request(request.id); show_friends()); request_row.add_child(accept)
-			var decline=Button.new(); decline.text="REFUSE"; decline.pressed.connect(func(): social.decline_friend_request(request.id); show_friends()); request_row.add_child(decline)
+			var accept=Button.new(); accept.text="ACCEPT"; accept.pressed.connect(func():
+				var local_result=social.accept_friend_request(request.id); if remote_auth.session_token!="": remote_auth.respond_friend_request(str(request.from),true); show_friends()
+			); request_row.add_child(accept)
+			var decline=Button.new(); decline.text="REFUSE"; decline.pressed.connect(func():
+				social.decline_friend_request(request.id); if remote_auth.session_token!="": remote_auth.respond_friend_request(str(request.from),false); show_friends()
+			); request_row.add_child(decline)
 		else:
 			var pending=Label.new(); pending.text="PENDING"; pending.add_theme_color_override("font_color",appearance.color_for("#ffe2a0")); request_row.add_child(pending)
 		content.add_child(request_row)
