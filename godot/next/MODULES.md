@@ -17,6 +17,12 @@ allows the core client to remain usable without them.
 - `cosmetic_pack`: character looks, pets, mounts, and effects
 - `social_provider`: friends, parties, guilds, and chat integrations
 
+The authentication module remembers only the username and, when explicitly
+enabled, a renewable device session token. It never stores a plaintext
+password. Native biometric providers can register a `BiometricAuth` singleton
+and use the same `biometric_login()` contract; builds without that bridge show
+a protected Device Unlock fallback instead of pretending biometrics are active.
+
 Each plugin should expose metadata, a version, required core API version, and
 an install-safe registration function. The core must continue to boot when an
 optional plugin is missing.
