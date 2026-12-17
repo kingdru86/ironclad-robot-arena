@@ -84,6 +84,7 @@ func clear_ui():
 
 func show_title():
 	screen=Screen.TITLE
+	social.set_presence("offline")
 	clear_ui()
 	var root=CenterContainer.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -164,6 +165,7 @@ func show_reset_password():
 
 func show_home():
 	screen=Screen.HOME
+	social.set_presence("online")
 	clear_ui()
 	var root=CenterContainer.new(); root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); ui.add_child(root)
 	var shell=PanelContainer.new(); shell.custom_minimum_size=Vector2(1040,600); shell.size_flags_horizontal=Control.SIZE_SHRINK_CENTER; shell.size_flags_vertical=Control.SIZE_SHRINK_CENTER; shell.add_theme_stylebox_override("panel",panel_style(Color("#081f2bf7"),Color("#d9a957"))); root.add_child(shell)
@@ -186,7 +188,7 @@ func show_home():
 	var avatar=Label.new(); avatar.text="◉"; avatar.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; avatar.add_theme_font_size_override("font_size",52); avatar.add_theme_color_override("font_color",Color("#ffe2a0")); left_box.add_child(avatar)
 	var username=Label.new(); username.text=auth.account.get("username","kingdru"); username.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; username.add_theme_font_size_override("font_size",22); username.add_theme_color_override("font_color",Color("#f2f5f3")); left_box.add_child(username)
 	var user_id=Label.new(); user_id.text="ID  "+auth.format_user_id(auth.get_user_id()); user_id.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; user_id.add_theme_font_size_override("font_size",13); user_id.add_theme_color_override("font_color",Color("#ffe2a0")); left_box.add_child(user_id)
-	var online=Label.new(); online.text="●  Online"; online.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; online.add_theme_font_size_override("font_size",16); online.add_theme_color_override("font_color",Color("#13d99b")); left_box.add_child(online)
+	var online=Label.new(); online.text="●  "+social.presence_text("You"); online.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; online.add_theme_font_size_override("font_size",16); online.add_theme_color_override("font_color",Color("#13d99b")); left_box.add_child(online)
 	left_box.add_child(HSeparator.new())
 	for item in ["HOME","PROFILE","FRIENDS","GROUPS","EVENTS","GAMES","SETTINGS"]:
 		var nav_button=Button.new(); nav_button.text=item; nav_button.alignment=HORIZONTAL_ALIGNMENT_LEFT; nav_button.custom_minimum_size.y=42; nav_button.add_theme_font_size_override("font_size",16); nav_button.add_theme_stylebox_override("normal",control_style(Color("#12344400"),Color("#12344400"),6,0));
@@ -198,7 +200,7 @@ func show_home():
 		if item=="GAMES": nav_button.pressed.connect(show_game_selection)
 		if item=="SETTINGS": nav_button.pressed.connect(show_settings)
 		left_box.add_child(nav_button)
-	var logout=Button.new(); logout.text="LOG OUT"; logout.custom_minimum_size.y=42; logout.pressed.connect(show_title); left_box.add_child(logout)
+	var logout=Button.new(); logout.text="LOG OUT"; logout.custom_minimum_size.y=42; logout.pressed.connect(sign_out); left_box.add_child(logout)
 
 	# Center feed: composer and posts.
 	var center=VBoxContainer.new(); center.size_flags_horizontal=Control.SIZE_EXPAND_FILL; center.custom_minimum_size.x=540; center.add_theme_constant_override("separation",12); columns.add_child(center)
@@ -220,7 +222,7 @@ func show_home():
 	var right_box=VBoxContainer.new(); right_box.add_theme_constant_override("separation",10); right.add_child(right_box)
 	var friends_title=Label.new(); friends_title.text="ONLINE FRIENDS"; friends_title.add_theme_font_size_override("font_size",18); friends_title.add_theme_color_override("font_color",Color("#ffe2a0")); right_box.add_child(friends_title)
 	for friend in social.friends:
-		var friend_row=Label.new(); friend_row.text="●  "+friend; friend_row.add_theme_font_size_override("font_size",17); friend_row.add_theme_color_override("font_color",Color("#13d99b")); right_box.add_child(friend_row)
+		var friend_presence=social.get_presence(str(friend)); var friend_row=Label.new(); friend_row.text="●  %s\n    %s" % [friend,social.presence_text(str(friend))]; friend_row.add_theme_font_size_override("font_size",15); friend_row.add_theme_color_override("font_color",Color("#13d99b") if friend_presence.state!="offline" else Color("#788b93")); right_box.add_child(friend_row)
 	right_box.add_child(HSeparator.new())
 	var games_title=Label.new(); games_title.text="MY GAMES"; games_title.add_theme_font_size_override("font_size",18); games_title.add_theme_color_override("font_color",Color("#ffe2a0")); right_box.add_child(games_title)
 	if social.my_games.is_empty():
@@ -236,6 +238,11 @@ func show_social_section(title:String, description:String):
 	var panel=PanelContainer.new(); panel.custom_minimum_size=Vector2(640,420); panel.add_theme_stylebox_override("panel",panel_style(Color("#0d2437ee"),Color("#d9a957"))); root.add_child(panel)
 	content=VBoxContainer.new(); content.add_theme_constant_override("separation",14); panel.add_child(content)
 	add_title(title,28,Color("#ffe2a0")); add_title(description,15,Color("#c6d5dc")); add_spacer(12); add_button("BACK TO COMMUNITY",show_home)
+
+func sign_out():
+	social.set_presence("offline")
+	auth.logout()
+	show_title()
 
 func show_profile():
 	clear_ui(); var root=CenterContainer.new(); root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); ui.add_child(root)
@@ -274,7 +281,7 @@ func show_friends():
 			var pending=Label.new(); pending.text="PENDING"; pending.add_theme_color_override("font_color",Color("#ffe2a0")); request_row.add_child(pending)
 		content.add_child(request_row)
 	for friend in social.friends:
-		var row=HBoxContainer.new(); var label=Label.new(); label.text="●  %s  •  Online" % friend; label.add_theme_color_override("font_color",Color("#13d99b")); label.size_flags_horizontal=Control.SIZE_EXPAND_FILL; row.add_child(label); var chat=Button.new(); chat.text="MESSAGE"; chat.pressed.connect(func(): show_messages_to(str(friend))); row.add_child(chat); content.add_child(row)
+		var friend_presence=social.get_presence(str(friend)); var row=HBoxContainer.new(); var label=Label.new(); label.text="●  %s  •  %s" % [friend,social.presence_text(str(friend))]; label.add_theme_color_override("font_color",Color("#13d99b") if friend_presence.state!="offline" else Color("#788b93")); label.size_flags_horizontal=Control.SIZE_EXPAND_FILL; row.add_child(label); var chat=Button.new(); chat.text="MESSAGE"; chat.pressed.connect(func(): show_messages_to(str(friend))); row.add_child(chat); content.add_child(row)
 	add_button("BACK TO COMMUNITY",show_home)
 
 func show_messages_to(friend:String):
@@ -301,6 +308,7 @@ func add_social_card(parent:Control, heading:String, body:String, action_text:St
 
 func show_game_selection():
 	screen=Screen.GAME_SELECT
+	social.set_presence("online")
 	clear_ui()
 	var root=CenterContainer.new(); root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); ui.add_child(root)
 	var panel=PanelContainer.new(); panel.custom_minimum_size=Vector2(650,470); panel.add_theme_stylebox_override("panel",panel_style(Color("#0d2437ee"),Color("#d9a957"))); root.add_child(panel)
@@ -350,6 +358,7 @@ func show_character():
 
 func show_game():
 	screen=Screen.GAME
+	social.set_presence("in_game","Ironclad New World")
 	clear_ui()
 	player.position=Vector3(0,0,4)
 	player.velocity=Vector3.ZERO

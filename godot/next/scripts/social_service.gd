@@ -6,6 +6,7 @@ signal chat_received(channel: String, message: String)
 signal feed_changed(posts: Array)
 signal friend_request_changed(requests: Array)
 signal friendship_changed(first_player:String, second_player:String)
+signal presence_changed(player_id:String, state:String, game_name:String)
 
 var party: Array = []
 var posts: Array = [
@@ -17,6 +18,35 @@ var friend_requests:Array=[]
 var my_games:Array=[]
 var messages:Array=[]
 var profile:Dictionary={"status":"Online","bio":"Survivor of Sharktooth Island."}
+var presence:Dictionary={
+	"Mara":{"state":"online","game":""},
+	"Damon":{"state":"in_game","game":"Ironclad New World"},
+	"Alex":{"state":"offline","game":""}
+}
+
+func set_presence(state:String, game_name:String="") -> Dictionary:
+	if state not in ["online","in_game","offline"]: return {"ok":false,"message":"Invalid presence state."}
+	if state=="in_game" and game_name not in ["Ironclad New World"]: return {"ok":false,"message":"Only registered Ironclad games can be shown."}
+	presence["You"]={"state":state,"game":game_name if state=="in_game" else ""}
+	profile["status"]="In-game: "+game_name if state=="in_game" else state.capitalize()
+	presence_changed.emit("You",state,presence["You"].game)
+	return {"ok":true,"message":"Presence updated."}
+
+func set_friend_presence(player_id:String, state:String, game_name:String="") -> Dictionary:
+	if player_id not in friends: return {"ok":false,"message":"Player is not on your friend list."}
+	if state not in ["online","in_game","offline"]: return {"ok":false,"message":"Invalid presence state."}
+	if state=="in_game" and game_name not in ["Ironclad New World"]: return {"ok":false,"message":"Only registered Ironclad games can be shown."}
+	presence[player_id]={"state":state,"game":game_name if state=="in_game" else ""}
+	presence_changed.emit(player_id,state,presence[player_id].game)
+	return {"ok":true,"message":"Presence updated."}
+
+func get_presence(player_id:String) -> Dictionary:
+	return presence.get(player_id,{"state":"offline","game":""}).duplicate(true)
+
+func presence_text(player_id:String) -> String:
+	var value=get_presence(player_id)
+	if value.state=="in_game": return "In-game • "+str(value.game)
+	return str(value.state).capitalize()
 
 func add_game(game_id:String) -> Dictionary:
 	if game_id.strip_edges().is_empty(): return {"ok":false,"message":"Invalid game."}
@@ -54,6 +84,7 @@ func accept_friend_request(request_id:String) -> Dictionary:
 		if request.id==request_id and request.direction=="incoming" and request.status=="pending":
 			request.status="accepted"
 			if request.from not in friends: friends.append(request.from)
+			if not presence.has(request.from): presence[request.from]={"state":"online","game":""}
 			friend_requests.erase(request); friend_request_changed.emit(friend_requests)
 			friendship_changed.emit("You",request.from)
 			return {"ok":true,"message":"Friend request accepted. You are now friends."}
